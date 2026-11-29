@@ -19,7 +19,7 @@ vi.mock('@/features/contracts/api/contracts.api', async () => {
     contractsApi: {
       ...actual.contractsApi,
       listContracts: vi.fn(),
-      getPdfUrl: vi.fn((id: string) => `/api/contracts/${id}/pdf`),
+      getPdf: vi.fn(async () => new Blob([], { type: 'application/pdf' })),
     },
   };
 });

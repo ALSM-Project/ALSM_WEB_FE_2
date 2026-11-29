@@ -44,6 +44,9 @@ jobs:
       - name: Code Linting
         run: npx oxlint
 
+      - name: Run Automated Tests
+        run: npm test
+
       - name: TypeScript Type Check
         run: npx tsc -b
 
