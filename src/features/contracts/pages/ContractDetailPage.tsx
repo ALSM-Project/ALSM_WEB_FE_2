@@ -1,3 +1,4 @@
+import { documentError, saveDocument, useDocumentPreview } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -37,6 +38,16 @@ export const ContractDetailPage: React.FC = () => {
   const [contract, setContract] = useState<EnterpriseContract | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<string>('OVERVIEW');
+  const preview = useDocumentPreview(activeTab === 'DOCUMENT_VIEWER' ? contract?.id : undefined, contractsApi.getPdf);
+  const downloadPdf = async () => {
+    if (!contract) return;
+    try {
+      saveDocument(await contractsApi.getPdf(contract.id, true), `ALSM-Contract-${contract.contractNumber}.pdf`);
+    } catch (error) {
+      toast.error(documentError(error));
+    }
+  };
+
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   // Modals
@@ -208,15 +219,13 @@ export const ContractDetailPage: React.FC = () => {
           </span>
 
           {/* Download PDF */}
-          <a
-            href={contractsApi.getPdfUrl(contract.id)}
-            target="_blank"
-            rel="noreferrer"
+          <button type="button"
+            onClick={() => void downloadPdf()}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#DCE3EC] text-xs font-semibold text-[#17263A] hover:bg-slate-50 transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             PDF Contract
-          </a>
+          </button>
         </div>
       </div>
 
@@ -568,22 +577,26 @@ export const ContractDetailPage: React.FC = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[#17263A]">Live Rendered Legal Document</h3>
-              <a
-                href={contractsApi.getPdfUrl(contract.id)}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-[#244A70] font-bold hover:underline inline-flex items-center gap-1"
-              >
-                <span>Open in Full Tab</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {preview?.url && (
+                <a
+                  href={preview.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-[#244A70] font-bold hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Open in Full Tab</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
             <div className="w-full h-[650px] border border-[#DCE3EC] rounded-xl overflow-hidden bg-white shadow-2xs">
-              <iframe
-                src={contractsApi.getPdfUrl(contract.id)}
-                title="Contract Document Viewer"
-                className="w-full h-full border-none"
-              />
+              {preview?.url ? (
+                <iframe src={preview.url} title="Contract Document Viewer" className="w-full h-full border-none" />
+              ) : (
+                <p role={preview?.error ? 'alert' : 'status'} className="p-4">
+                  {preview?.error ?? 'Loading contract document…'}
+                </p>
+              )}
             </div>
           </div>
         )}

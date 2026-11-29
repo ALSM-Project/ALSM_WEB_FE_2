@@ -1,3 +1,4 @@
+import { documentError, saveDocument } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -19,7 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { Button, Badge, PageHeader } from '@/shared/ui';
+import { Button, Badge, PageHeader, toast } from '@/shared/ui';
 import { formatVnd } from '@/shared/utils/currency';
 import { crmApi, LeadDto } from '../api/crm.api';
 import { contractsApi, EnterpriseContract } from '@/features/contracts/api/contracts.api';
@@ -152,6 +153,14 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
     </div>
   );
 };
+
+async function downloadContractPdf(contract: EnterpriseContract) {
+  try {
+    saveDocument(await contractsApi.getPdf(contract.id, true), `ALSM-Contract-${contract.contractNumber}.pdf`);
+  } catch (error) {
+    toast.error(documentError(error));
+  }
+}
 
 export const EnterpriseQuotesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -1064,9 +1073,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => {
-                                window.open(contractsApi.getPdfUrl(c.id), '_blank');
-                              }}
+                              onClick={() => void downloadContractPdf(c)}
                               className="text-xs px-2.5 text-slate-700 border-slate-300 hover:bg-slate-50"
                               title="Download certified PDF agreement"
                             >
@@ -1503,9 +1510,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => {
-                                window.open(contractsApi.getPdfUrl(c.id), '_blank');
-                              }}
+                              onClick={() => void downloadContractPdf(c)}
                               className="w-7 h-7 p-0 text-slate-700 border-slate-300 hover:bg-slate-50 inline-flex items-center justify-center"
                               title="Download certified PDF agreement"
                             >
