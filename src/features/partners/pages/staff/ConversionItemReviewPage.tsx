@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Play,
   RefreshCw,
   Sliders,
@@ -525,13 +524,7 @@ export const ConversionItemReviewPage: React.FC = () => {
       {/* 1. Header Toolbar (Exact Web 1 Match) */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
         <div>
-          <Link
-            to={`/partners/projects/${projectId}/workspace`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#244A70] hover:text-[#244A70] transition-colors mb-2 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Conversion Workspace</span>
-          </Link>
+      
 
           <div className="flex items-center space-x-3">
             <h1 className="text-2xl font-bold text-slate-900 font-mono">{screenName}</h1>
@@ -539,11 +532,7 @@ export const ConversionItemReviewPage: React.FC = () => {
               {isCobol ? 'Target: Java (Spring Boot Batch)' : 'Target: React 19 + TypeScript'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            {isCobol
-              ? 'Deterministic Conversion Engine: Translates COBOL Data & Procedure Divisions into Spring Boot Batch Models, Tasklets & Job Configurations.'
-              : 'Deterministic Conversion Engine: Parses BMS AST and converts into React TypeScript components & DTOs.'}
-          </p>
+
         </div>
 
         <div className="flex items-center space-x-3">

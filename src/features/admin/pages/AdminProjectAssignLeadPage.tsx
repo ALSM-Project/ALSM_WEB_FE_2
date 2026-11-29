@@ -454,11 +454,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-[#17263A]">
               {isReassigning ? 'Reassign Project to Team Lead' : 'Allocate Project to Team Lead'}
             </h1>
-            {project?.status && <StatusBadge status={project.status} />}
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Assign primary technical oversight, deliverable sign-off authority, and conversion staff dispatch rights.
-          </p>
         </div>
 
         <div className="flex items-center space-x-2.5">

@@ -86,7 +86,7 @@ describe('UC-95 Request Temporary Role Frontend Workflow', () => {
 
     fireEvent.click(screen.getByText('Request Elevation'));
 
-    expect(screen.getByText(/Submit a temporary role delegation request/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Request Temporary Role Elevation/i })).toBeInTheDocument();
 
     const submitBtn = screen.getByRole('button', { name: /Submit Elevation Request/i });
     expect(submitBtn).toBeDisabled();

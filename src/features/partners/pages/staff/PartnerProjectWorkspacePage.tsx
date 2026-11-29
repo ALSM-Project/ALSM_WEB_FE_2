@@ -12,7 +12,6 @@ import {
   Layers,
   AlertTriangle,
   XCircle,
-  ArrowLeft,
   Code2,
   Eye,
   Download,
@@ -463,17 +462,11 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
       <div className="bg-white border border-[#DCE3EC] rounded-xl p-5 shadow-2xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <Link
-              to={`/partners/projects/${project.id}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#244A70] hover:text-[#244A70] transition-colors mb-2 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Project Overview</span>
-            </Link>
+        
 
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-xs font-semibold text-[#244A70] bg-[#E8F1FF] px-2.5 py-0.5 rounded-full border border-[#D4E3FC]">
-                Contract 1: Platform-Based Modernization
+                Contract 2: Managed Modernization Services
               </span>
               <h1 className="text-xl font-bold text-[#17263A] tracking-tight">{workspaceMeta.title}</h1>
               <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">

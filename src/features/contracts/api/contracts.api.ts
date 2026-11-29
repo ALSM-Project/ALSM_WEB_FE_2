@@ -1,4 +1,5 @@
 import { apiClient } from '@/services/api/apiClient';
+import { env } from '@/shared/constants/env';
 
 export type ServiceMode = 'SELF_SERVICE_CONVERSION' | 'SELF_SERVICE' | 'WE_CONVERT_FOR_YOU' | 'HYBRID';
 
@@ -358,7 +359,7 @@ export const contractsApi = {
   },
 
   getPdfUrl: (contractId: string): string => {
-    const base = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
+    const base = env.apiBaseUrl;
     return `${base}/enterprise-contracts/${contractId}/pdf`;
   },
 };

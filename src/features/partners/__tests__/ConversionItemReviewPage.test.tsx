@@ -68,7 +68,7 @@ describe('ConversionItemReviewPage (Full-Width Workspace)', () => {
     expect(screen.getByText(/Target: React 19 \+ TypeScript/i)).toBeInTheDocument();
     // No generated files are loaded for the item, so no made-up size/line metrics are shown.
     expect(screen.queryByText('Deterministic Generation Metrics')).not.toBeInTheDocument();
-    expect(screen.getByText('Back to Conversion Workspace')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Run Conversion Algorithm/i })).toBeInTheDocument();
   });
 
   it('renders full-width tabs and toggles between Preview, Code, Mappings, and Validation', async () => {

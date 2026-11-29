@@ -18,6 +18,7 @@ import { StatusBadge } from '@/shared/ui/Badge';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { env } from '@/shared/constants/env';
 import { temporaryRolesApi } from '@/features/rbac/api/temporary-roles.api';
 
 export const ConversionStaffOverview: React.FC = () => {
@@ -99,7 +100,7 @@ export const ConversionStaffOverview: React.FC = () => {
     return filteredProjects.slice(startIndex, endIndex);
   }, [filteredProjects, startIndex, endIndex]);
 
-  const web1Url = import.meta.env.VITE_CONVERSION_WORKSPACE_URL || 'http://localhost:5173';
+  const web1Url = env.conversionWorkspaceUrl;
 
   return (
     <div className="space-y-5 animate-fade-in">

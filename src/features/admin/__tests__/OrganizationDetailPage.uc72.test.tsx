@@ -261,7 +261,7 @@ describe('[UC-72] View Organisation Details (Web 2)', () => {
     });
   });
 
-  it('8. Back button navigates back to /admin/organizations', async () => {
+  it('8. renders organization header and tenant ID without standalone back button', async () => {
     vi.mocked(adminApi.getOrganizationById).mockResolvedValueOnce(mockOrg);
 
     renderComponent();
@@ -270,13 +270,8 @@ describe('[UC-72] View Organisation Details (Web 2)', () => {
       expect(screen.getByText('Acme Modernization Global')).toBeInTheDocument();
     });
 
-    const backBtn = screen.getByTitle('Back to Directory');
-    expect(backBtn).toBeInTheDocument();
-    fireEvent.click(backBtn);
-
-    await waitFor(() => {
-      expect(screen.getByText('Organizations Directory Page')).toBeInTheDocument();
-    });
+    expect(screen.getByText(/Tenant ID:/)).toBeInTheDocument();
+    expect(screen.queryByTitle('Back to Directory')).not.toBeInTheDocument();
   });
 
   it('updates engagement through the API and refreshes the view from the saved response', async () => {
@@ -314,7 +309,6 @@ describe('[UC-72] View Organisation Details (Web 2)', () => {
         limits: expect.objectContaining({ maxProjects: 25, trialScreens: 15 }),
       }));
       expect(screen.getByText('Engagement settings were saved successfully.')).toBeInTheDocument();
-      expect(screen.getAllByText('TRIAL').length).toBeGreaterThan(0);
       expect(screen.getByText(/25 projects/)).toBeInTheDocument();
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

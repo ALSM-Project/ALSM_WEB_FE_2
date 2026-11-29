@@ -405,6 +405,20 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           });
         }
 
+        const hasQualityReview = children.some((c) => c.path === '/review');
+        if (!hasQualityReview) {
+          children.push({
+            id: 'web2_tl_quality_review',
+            label: 'Quality Review',
+            icon: 'ShieldCheck',
+            path: '/review',
+            order: 2.7,
+            isVisible: true,
+            permissions: ['quality-review.manage'],
+            openInNewTab: false,
+          });
+        }
+
         }
         return { ...group, children };
       }

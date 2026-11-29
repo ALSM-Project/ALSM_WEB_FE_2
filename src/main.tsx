@@ -4,10 +4,11 @@ import App from './app/App';
 import './index.css';
 import { apiClient } from './services/api/apiClient';
 import { tokenStore } from './services/api/tokenStore';
+import { env } from './shared/constants/env';
 
 apiClient.setAuthFailureHandler(() => {
   tokenStore.clear();
-  const loginUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
+  const loginUrl = env.userPortalUrl;
   if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/auth')) {
     window.location.href = `${loginUrl}/login`;
   }

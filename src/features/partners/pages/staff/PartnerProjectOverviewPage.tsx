@@ -135,23 +135,13 @@ export const PartnerProjectOverviewPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs text-[#526071]">
-            <Link to="/partners" className="hover:text-[#244A70] transition-colors">
-              Partners
-            </Link>
-            <span>/</span>
-            <Link to={`/partners/${project.partnerId}`} className="hover:text-[#244A70] transition-colors">
-              {project.partnerName}
-            </Link>
-            <span>/</span>
-            <span className="text-[#17263A] font-semibold">{project.name}</span>
+           
+           
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#17263A]">{project.name}</h1>
-            <PartnerStatusBadge status={project.status} type="project" />
-            <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-[#526071]">
-              {project.conversionType === 'COBOL_TO_JAVA' ? 'COBOL -> Java' : 'BMS/DSPF -> React'}
-            </span>
+
           </div>
         </div>
 
