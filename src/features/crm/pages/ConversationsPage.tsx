@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { env } from '@/shared/constants/env';
 import {
   MessageSquare,
   Search,
@@ -58,10 +59,7 @@ export const ConversationsPage: React.FC = () => {
   const resolveAttachmentUrl = (url?: string) => {
     if (!url) return '#';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
-    const cleanBase = rawBase.replace(/\/+$/, '');
-    const apiRoot = cleanBase.endsWith('/api/v1') ? cleanBase : `${cleanBase}/api/v1`;
-    return `${apiRoot}${url.startsWith('/') ? url : `/${url}`}`;
+    return `${env.apiBaseUrl}${url.startsWith('/') ? url : `/${url}`}`;
   };
 
   // Convert to Lead Modal

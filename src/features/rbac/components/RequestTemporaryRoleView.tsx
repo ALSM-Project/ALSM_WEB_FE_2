@@ -286,9 +286,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
           <h1 className="text-2xl font-bold text-[#17263A] tracking-tight">
             Request Temporary Role Elevation
           </h1>
-          <p className="text-xs text-slate-600 max-w-prose leading-relaxed">
-            Submit a temporary role delegation request for review by your Team Lead or Platform Administrator. Requests are strictly capped at 24 hours.
-          </p>
+ 
         </div>
       </div>
 

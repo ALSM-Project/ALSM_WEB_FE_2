@@ -227,6 +227,27 @@ const setupTestContext = (permissions: string[], isPlatformAdmin: boolean = fals
       ],
     },
     {
+      id: 'web2_group_team_lead',
+      key: 'group.team_lead',
+      label: 'Team Lead',
+      icon: 'Users',
+      order: 6,
+      visibility: true,
+      requiredPermissions: [],
+      children: [
+        {
+          id: 'web2_tl_projects',
+          key: 'team_lead.projects',
+          label: 'Employee Allocation',
+          icon: 'Users',
+          route: '/team-lead/projects',
+          order: 1,
+          visibility: true,
+          requiredPermissions: ['teams.manage'],
+        },
+      ],
+    },
+    {
       id: 'web2_group_administration',
       key: 'group.administration',
       label: 'Administration',
@@ -356,6 +377,7 @@ describe('Database-Driven Navigation & Role-Based Permissions', () => {
     expect(screen.getByTestId('group-web2_group_administration')).toBeInTheDocument();
     expect(screen.getByTestId('group-web2_group_commercial')).toBeInTheDocument();
     expect(screen.getByText('Demo Projects')).toBeInTheDocument();
+    expect(screen.getByText('Quality Review')).toBeInTheDocument();
   });
 
   it('renders the CRM & Sales group for SALES_MANAGER and hides unauthorized reports', () => {

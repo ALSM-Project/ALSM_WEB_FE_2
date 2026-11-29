@@ -9,6 +9,7 @@ import {
   Star,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { env } from '@/shared/constants/env';
 import {
   supportFeedbackApi,
   type FeedbackStatus,
@@ -59,10 +60,7 @@ export const SupportFeedbackPage: React.FC = () => {
   const resolveAttachmentUrl = (url?: string) => {
     if (!url) return '#';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
-    const cleanBase = rawBase.replace(/\/+$/, '');
-    const apiRoot = cleanBase.endsWith('/api/v1') ? cleanBase : `${cleanBase}/api/v1`;
-    return `${apiRoot}${url.startsWith('/') ? url : `/${url}`}`;
+    return `${env.apiBaseUrl}${url.startsWith('/') ? url : `/${url}`}`;
   };
 
   const fetchFeedback = async () => {

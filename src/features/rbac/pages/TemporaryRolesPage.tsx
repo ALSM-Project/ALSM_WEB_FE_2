@@ -1255,9 +1255,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
       {/* 3.E Request Temporary Role Modal (Self-Service - UC-95) */}
       <Modal isOpen={showRequestModal} onClose={() => setShowRequestModal(false)} title="Request Temporary Role Elevation">
         <form onSubmit={handleRequestSubmit} className="space-y-4 text-xs">
-          <p className="text-xs text-[#8491A3]">
-            Submit a temporary role delegation request for review by your Team Lead or Platform Administrator. Requests are strictly capped at 24 hours.
-          </p>
+
 
           {myActiveRole && (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 space-y-1">

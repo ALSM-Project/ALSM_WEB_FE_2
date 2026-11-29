@@ -9,6 +9,7 @@ import { notificationsApi, type UserNotification } from '@/features/notification
 
 import { ImpersonationBanner } from '@/features/admin/components/ImpersonationBanner';
 import { SupportViewProvider } from '@/features/admin/context/SupportViewContext';
+import { env } from '@/shared/constants/env';
 
 const getInitials = (name?: string) => {
   if (!name) return 'SA';
@@ -78,7 +79,7 @@ export const AppLayout: React.FC = () => {
     try {
       setLogoutError(null);
       await authApi.logout();
-      const loginUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
+      const loginUrl = env.userPortalUrl;
       window.location.href = `${loginUrl}/login`;
     } catch {
       setLogoutError('Sign out could not be confirmed. Please try Sign Out again.');

@@ -1284,12 +1284,12 @@ export const CreateContractWizardPage: React.FC = () => {
                 <ShieldCheck className="w-5 h-5 text-[#244A70]" />
                 Step 5: Approved Legal Clauses & Compliance Terms
               </h2>
-              <p className="text-xs text-slate-600 mt-1 max-w-prose leading-relaxed">
+              <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                 Select legally reviewed clauses for intellectual property protection, confidentiality, data security, and governing law.
               </p>
             </div>
 
-            <div className="space-y-3">
+            <div className="divide-y divide-[#DCE3EC] border-t border-b border-[#DCE3EC]">
               {clauseLibrary.map((clause, idx) => {
                 const clauseTitle = clause.titleEn || clause.title;
                 const clauseDesc = clause.descriptionEn || clause.description;
@@ -1304,27 +1304,27 @@ export const CreateContractWizardPage: React.FC = () => {
                         setSelectedClauses([...selectedClauses, clause]);
                       }
                     }}
-                    className={`p-4 rounded-lg border-l-4 text-xs cursor-pointer transition-all ${
+                    className={`py-4 px-3 cursor-pointer transition-colors ${
                       isSelected
-                        ? 'border-l-[#244A70] bg-blue-50/40'
-                        : 'border-l-slate-300 bg-[#F8FAFC] hover:bg-slate-100/70'
+                        ? 'bg-blue-50/40'
+                        : 'bg-white hover:bg-slate-50/80'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => {}}
-                          className="rounded text-[#244A70] focus:ring-[#244A70]"
+                          className="rounded text-[#244A70] focus:ring-[#244A70] w-4 h-4 shrink-0"
                         />
-                        <span className="font-bold text-[#17263A]">{clauseTitle}</span>
+                        <span className="text-sm font-bold text-[#17263A]">{clauseTitle}</span>
                       </div>
                       <Badge variant="secondary">
                         {clause.category.replace(/_/g, ' ')}
                       </Badge>
                     </div>
-                    <p className="text-slate-700 mt-2 leading-relaxed pl-5 max-w-prose">
+                    <p className="text-sm text-slate-700 mt-2 leading-relaxed pl-6">
                       {clauseDesc}
                     </p>
                   </div>
