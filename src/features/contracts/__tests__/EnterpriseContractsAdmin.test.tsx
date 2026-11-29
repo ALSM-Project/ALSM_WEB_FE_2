@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CreateContractWizardPage } from '../pages/CreateContractWizardPage';
@@ -17,11 +17,16 @@ vi.mock('../api/contracts.api', () => ({
     activateContract: vi.fn(),
     amendContract: vi.fn(),
     sendToCustomer: vi.fn(),
-    getPdfUrl: vi.fn(() => 'http://localhost:3000/api/v1/enterprise-contracts/mock/pdf'),
+    getPdf: vi.fn(async () => new Blob([], { type: 'application/pdf' })),
   },
 }));
 
 describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     (contractsApi.getSelectableCustomers as any).mockResolvedValue({
@@ -165,7 +170,17 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
     expect(screen.getByText('Milestones & Handover')).toBeInTheDocument();
     expect(screen.getByText('Amendments & Audit')).toBeInTheDocument();
 
-    // Check PDF contract download presence
-    expect(screen.getByRole('link', { name: /pdf contract/i })).toBeInTheDocument();
+    const createObjectURL = vi.fn(() => 'blob:fixture-contract');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = createObjectURL;
+      static revokeObjectURL = revokeObjectURL;
+    });
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByRole('button', { name: /pdf contract/i }));
+    await waitFor(() => expect(download).toHaveBeenCalledOnce());
+    expect(contractsApi.getPdf).toHaveBeenCalledWith('ctr-123', true);
+    expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+    await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:fixture-contract'), { timeout: 2500 });
   });
 });

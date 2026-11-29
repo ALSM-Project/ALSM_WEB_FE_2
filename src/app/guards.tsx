@@ -1,38 +1,32 @@
 import React, { useEffect, useRef } from 'react';
-import { Outlet, useSearchParams } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { consumeHandoff, staffDestination, staffLoginUrl } from './handoffUrl';
 import { tokenStore } from '@/services/api/tokenStore';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { env } from '@/shared/constants/env';
+
+const userPortalOrigin = () => import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
 
 export const AuthCallbackPage = () => {
-  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const handled = useRef(false);
 
   useEffect(() => {
     if (handled.current) return;
     handled.current = true;
-    const hashParams = new URLSearchParams(window.location.hash.slice(1));
-    const accessToken = searchParams.get('access_token') || hashParams.get('access_token');
-    const refreshToken = searchParams.get('refresh_token') || hashParams.get('refresh_token');
-
-    if (accessToken && refreshToken) {
-      console.log('[FE2 AuthCallbackPage] Received tokens, accepting tokens...');
-      void tokenStore.acceptTokens({ accessToken, refreshToken })
-        .then(() => {
-          console.log('[FE2 AuthCallbackPage] Tokens accepted successfully! Navigating to /dashboard');
-          window.location.href = '/dashboard';
-        })
-        .catch((err) => {
-          console.error('[FE2 AuthCallbackPage] tokenStore.acceptTokens failed:', err);
-          const loginUrl = env.userPortalUrl;
-          window.location.href = `${loginUrl}/login`;
-        });
-    } else {
-      console.warn('[FE2 AuthCallbackPage] Missing accessToken or refreshToken in URL, bouncing back to FE1 login');
-      const loginUrl = env.userPortalUrl;
-      window.location.href = `${loginUrl}/login`;
+    // Older FE1 releases may still send a query pair during the rollout.
+    const { accessToken, refreshToken, next } = consumeHandoff();
+    const destination = staffDestination(next);
+    const login = () => window.location.replace(destination
+      ? staffLoginUrl(userPortalOrigin(), window.location.origin, destination)
+      : new URL('/login', userPortalOrigin()).href);
+    if (!accessToken || !refreshToken) {
+      login();
+      return;
     }
-  }, [searchParams]);
+    void tokenStore.acceptTokens({ accessToken, refreshToken })
+      .then(() => navigate(destination ?? '/dashboard', { replace: true }))
+      .catch(login);
+  }, [navigate]);
 
   return (
     <div className="flex h-screen w-screen items-center justify-center">
@@ -42,8 +36,15 @@ export const AuthCallbackPage = () => {
 };
 
 export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
-  const { user, isLoading, error } = useAuth();
-  
+  const { user, isLoading } = useAuth();
+  const { pathname, search, hash } = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      window.location.replace(staffLoginUrl(userPortalOrigin(), window.location.origin, pathname + search + hash));
+    }
+  }, [user, isLoading, pathname, search, hash]);
+
   if (isLoading) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
@@ -51,17 +52,7 @@ export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => 
       </div>
     );
   }
-
-  if (!user) {
-    console.warn('[FE2 ProtectedRoute] No user found (error:', error, '), redirecting to login');
-    const loginUrl = env.userPortalUrl;
-    const staffUrl = typeof window !== 'undefined' ? window.location.origin : '';
-    window.location.href = staffUrl
-      ? `${loginUrl}/login?returnTo=${encodeURIComponent(`${staffUrl}/auth/callback`)}`
-      : `${loginUrl}/login`;
-    return null;
-  }
-
+  if (!user) return null;
   return children ? <>{children}</> : <Outlet />;
 };
 
