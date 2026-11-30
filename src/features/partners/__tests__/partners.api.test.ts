@@ -107,6 +107,7 @@ describe('partnersApi (UC-44)', () => {
 
   it('lists backend partners first in the directory', async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.startsWith('/enterprise-contracts?')) return { items: [], pagination: { totalPages: 1 } };
       if (url === '/partners') return [record];
       throw new Error('offline');
     });
@@ -204,6 +205,7 @@ describe('partnersApi without sample data', () => {
   it('counts only real projects and exports per partner', async () => {
     localStorage.clear();
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.startsWith('/enterprise-contracts?')) return { items: [], pagination: { totalPages: 1 } };
       if (url === '/partners') return [{ ...record, completedExportCount: 2, latestActivity: 'Exported x.zip' }];
       if (url === '/projects') return [];
       throw new Error('offline');
