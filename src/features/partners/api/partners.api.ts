@@ -501,7 +501,7 @@ export const partnersApi = {
 
     let contractsList: any[] = [];
     try {
-      const contractsRes = await apiClient.get<any>('/crm/contracts?limit=100').catch(() => ({ items: [] }));
+      const contractsRes = await apiClient.get<any>('/enterprise-contracts?limit=100').catch(() => ({ items: [] }));
       contractsList = Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || []);
     } catch {
       contractsList = [];
