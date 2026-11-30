@@ -315,7 +315,7 @@ export const RevenueDashboardPage: React.FC = () => {
             </h2>
           </div>
           <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-            Designated Corporate Account: MB Bank (STK: 0899886249)
+            Receiving account requires administrator confirmation
           </span>
         </div>
 

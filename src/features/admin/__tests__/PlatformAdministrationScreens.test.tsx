@@ -393,7 +393,7 @@ describe('Platform Administration UI Enhancements', () => {
 
       // Bank Transfer stats
       expect(screen.getByText('Bank Transfer Payment Infrastructure Statistics')).toBeInTheDocument();
-      expect(screen.getByText(/MB Bank \(STK: 0899886249\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Receiving account requires administrator confirmation/i)).toBeInTheDocument();
 
       // Payment method breakdown
       expect(screen.getByText('Revenue by Payment Method')).toBeInTheDocument();
