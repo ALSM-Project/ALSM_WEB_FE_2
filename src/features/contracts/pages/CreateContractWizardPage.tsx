@@ -127,9 +127,7 @@ export const CreateContractWizardPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<string>('Bank Wire Transfer');
   const [paymentTermsDays, setPaymentTermsDays] = useState<string>('Net 30');
   const [paymentStructure, setPaymentStructure] = useState<'ONE_TIME' | 'MILESTONE_BASED' | 'MONTHLY_SUBSCRIPTION'>('MILESTONE_BASED');
-  const [bankAccountInfo] = useState<string>(
-    'Vietcombank — Account: 1029384756 (ALSM Technology Solutions JSC)',
-  );
+  const [bankAccountInfo] = useState<string>('');
 
   // Computed Commercials
   const discountAmount = Math.round((subtotal * discountPercent) / 100);
