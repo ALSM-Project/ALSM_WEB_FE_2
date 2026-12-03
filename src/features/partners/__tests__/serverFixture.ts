@@ -100,6 +100,9 @@ export function mockServer(data: ServerData = {}): void {
       if (rest === '/conversions') return jobs;
       if (rest === '/partner-export/bundles') return bundles;
     }
+    if (url === '/conversions/job-inq/result') {
+      return { files: [] };
+    }
     throw new Error(`unmocked GET ${url}`);
   });
 }
