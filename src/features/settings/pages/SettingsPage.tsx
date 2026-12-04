@@ -199,7 +199,7 @@ export const SettingsPage: React.FC = () => {
   const defaultAccount =
     bankAccountsData?.items?.find((a) => a.isDefault) || bankAccountsData?.items?.[0];
   const totalBankAccounts =
-    bankAccountsData?.pagination?.total ?? bankAccountsData?.items?.length ?? 0;
+    bankAccountsData?.summary?.total ?? bankAccountsData?.items?.length ?? 0;
 
   return (
     <div className="w-full space-y-6">

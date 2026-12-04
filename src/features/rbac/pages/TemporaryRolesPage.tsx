@@ -1,5 +1,10 @@
 import { GrantTemporaryRoleView } from '../components/GrantTemporaryRoleView';
 import { RequestTemporaryRoleView } from '../components/RequestTemporaryRoleView';
+import {
+  ProjectOption,
+  formatProjectFramework,
+  formatProjectOrganization,
+} from '../components/TargetProjectSelector';
 import { useLocation, useNavigate } from 'react-router-dom';
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
@@ -81,15 +86,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
   
   
   
-  const [projectOptions, setProjectOptions] = useState<Array<{
-    id: string;
-    name: string;
-    assignedStaffId?: string;
-    assignedStaffName?: string;
-    status?: string;
-    targetFramework?: string;
-    partnerName?: string;
-  }>>([]);
+  const [projectOptions, setProjectOptions] = useState<ProjectOption[]>([]);
   
   
 
@@ -139,7 +136,6 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
           (r) => !PLATFORM_ADMIN_ROLE_IDS.has(String(r.id).toLowerCase()) && !PLATFORM_ADMIN_ROLE_IDS.has(String(r.key ?? '').toLowerCase()),
         ),
       );
-
       // Filter to only internal employees / staff for elevation workflows
       const internalIds = new Set(
         (Array.isArray(internalStaffRes) ? internalStaffRes : []).map((s) => s.userId || s.id)
@@ -181,17 +177,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         }
       }
       setUsers(internalUsers);
-      setProjectOptions(
-        projects.map((p) => ({
-          id: p.id,
-          name: p.name,
-          assignedStaffId: p.assignedStaffId,
-          assignedStaffName: p.assignedStaffName,
-          status: p.status,
-          targetFramework: p.targetFramework,
-          partnerName: p.partnerName,
-        }))
-      );
+      setProjectOptions(projects);
     } catch (err: any) {
       console.error('Failed to load temporary roles:', err);
       setErrorMsg(err.message || 'Failed to load temporary role records');
@@ -220,6 +206,16 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
   };
 
   
+
+  const resolveProjectLabel = (targetProject?: string): string | null => {
+    if (!targetProject) return null;
+    const matched = projectOptions.find((p) => p.id === targetProject);
+    if (!matched) return targetProject;
+    const details = [formatProjectFramework(matched), formatProjectOrganization(matched)]
+      .filter(Boolean)
+      .join(' — ');
+    return details ? `${matched.name} [${details}]` : matched.name;
+  };
 
   // Current logged in user's active elevation & pending requests (UC-95)
   const myActiveRole = useMemo(() => {
@@ -820,8 +816,11 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                               {item.role}
                             </span>
                             {item.targetProject && (
-                              <div className="text-[10px] text-[#8491A3] mt-0.5 truncate max-w-xs">
-                                Project: {item.targetProject}
+                              <div
+                                className="text-[10px] text-[#8491A3] mt-0.5 truncate max-w-xs"
+                                title={resolveProjectLabel(item.targetProject) || item.targetProject}
+                              >
+                                Project: {resolveProjectLabel(item.targetProject)}
                               </div>
                             )}
                           </td>
@@ -973,7 +972,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                           {req.durationHours} hours
                         </td>
                         <td className="py-3.5 px-4 text-[#17263A] font-medium">
-                          {req.targetProject || 'Workspace Operations'}
+                          {resolveProjectLabel(req.targetProject) || 'Workspace Operations'}
                         </td>
                         <td className="py-3.5 px-4 text-[#8491A3] max-w-xs truncate" title={req.reason}>
                           {req.reason}
@@ -1504,7 +1503,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
           </p>
           <div className="p-3 bg-slate-50 rounded-xl border border-[#DCE3EC] space-y-1">
             <div><strong>Role:</strong> <span className="font-mono text-[#244A70]">{approveTarget?.role}</span></div>
-            <div><strong>Project:</strong> {approveTarget?.targetProject || 'Workspace'}</div>
+            <div><strong>Project:</strong> {resolveProjectLabel(approveTarget?.targetProject) || 'Workspace'}</div>
             <div><strong>Justification:</strong> {approveTarget?.reason}</div>
           </div>
           <div>
@@ -1623,7 +1622,9 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
               {viewDetailsTarget.targetProject && (
                 <div className="col-span-2">
                   <span className="text-[10px] text-[#8491A3] uppercase font-bold block">Target Project</span>
-                  <span className="text-[#17263A] font-medium">{viewDetailsTarget.targetProject}</span>
+                  <span className="text-[#17263A] font-medium">
+                    {resolveProjectLabel(viewDetailsTarget.targetProject)}
+                  </span>
                 </div>
               )}
             </div>

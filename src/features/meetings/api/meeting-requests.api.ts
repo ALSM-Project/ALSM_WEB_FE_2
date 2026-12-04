@@ -18,7 +18,7 @@ export const meetingRequestsApi = {
     assignedSalesId?: string;
     startDate?: string;
     endDate?: string;
-    page?: number;
+    cursor?: string;
     limit?: number;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
@@ -31,7 +31,7 @@ export const meetingRequestsApi = {
     if (params?.assignedSalesId) qs.append('assignedSalesId', params.assignedSalesId);
     if (params?.startDate) qs.append('startDate', params.startDate);
     if (params?.endDate) qs.append('endDate', params.endDate);
-    if (params?.page) qs.append('page', String(params.page));
+    if (params?.cursor) qs.append('cursor', params.cursor);
     if (params?.limit) qs.append('limit', String(params.limit));
     if (params?.sortBy) qs.append('sortBy', params.sortBy);
     if (params?.sortOrder) qs.append('sortOrder', params.sortOrder);

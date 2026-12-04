@@ -20,5 +20,11 @@ export interface QuoteRequest {
 
 export interface ListQuoteRequestsResponse {
   items: QuoteRequest[];
-  total: number;
+  limit?: number;
+  pagination: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }

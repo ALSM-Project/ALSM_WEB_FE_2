@@ -4,7 +4,7 @@ import type { CreateMeetingRequest, MeetingStatus, UpdateMeetingRequest } from '
 
 export const MEETINGS_QUERY_KEY = ['meetings'] as const;
 
-export function useMeetingsList(params?: { status?: string; page?: number; limit?: number }) {
+export function useMeetingsList(params?: { status?: string; cursor?: string; limit?: number }) {
   return useQuery({
     queryKey: [...MEETINGS_QUERY_KEY, params],
     queryFn: () => meetingsApi.list(params),

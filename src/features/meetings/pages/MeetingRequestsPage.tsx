@@ -49,7 +49,7 @@ export const MeetingRequestsPage: React.FC = () => {
   const [endDate, setEndDate] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [page, setPage] = useState(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [limit, setLimit] = useState(10);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
@@ -78,7 +78,7 @@ export const MeetingRequestsPage: React.FC = () => {
       endDate,
       sortBy,
       sortOrder,
-      page,
+      cursor,
       limit,
       searchTerm,
     ],
@@ -91,7 +91,7 @@ export const MeetingRequestsPage: React.FC = () => {
         startDate: startDate || undefined,
         endDate: endDate || undefined,
         search: searchTerm.trim() || undefined,
-        page,
+        cursor,
         limit,
         sortBy,
         sortOrder,
@@ -303,7 +303,7 @@ export const MeetingRequestsPage: React.FC = () => {
     setEndDate('');
     setSortBy('createdAt');
     setSortOrder('desc');
-    setPage(1);
+    setCursor(undefined);
   };
 
   const hasActiveFilters = Boolean(
@@ -319,11 +319,16 @@ export const MeetingRequestsPage: React.FC = () => {
   );
 
   const items = data?.items || [];
+  const pagination = data?.pagination;
   const statusCounts = data?.statusCounts || {};
   const calendarConnected = data?.calendarIntegration?.isEnabled ?? false;
 
   // Real KPI calculations
-  const totalRequests = data?.total ?? items.length;
+  const statusTotal = Object.values(statusCounts).reduce(
+    (sum, count) => sum + (Number(count) || 0),
+    0,
+  );
+  const totalRequests = Object.keys(statusCounts).length > 0 ? statusTotal : items.length;
   const pendingReview = (statusCounts['NEW_REQUEST'] || 0) + (statusCounts['PENDING_SCHEDULING'] || 0) + (statusCounts['RESCHEDULE_REQUESTED'] || 0);
   
   // Scheduled today calculation
@@ -450,7 +455,7 @@ export const MeetingRequestsPage: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* Total Requests */}
         <div
-          onClick={() => { setSelectedStatus(''); setPage(1); }}
+          onClick={() => { setSelectedStatus(''); setCursor(undefined); }}
           className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-[#244A70] ${
             selectedStatus === '' ? 'ring-2 ring-[#244A70]/20 border-[#244A70]' : 'border-slate-200'
           }`}
@@ -466,7 +471,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
         {/* Pending Review */}
         <div
-          onClick={() => { setSelectedStatus('PENDING_SCHEDULING'); setPage(1); }}
+          onClick={() => { setSelectedStatus('PENDING_SCHEDULING'); setCursor(undefined); }}
           className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-amber-400 ${
             selectedStatus === 'PENDING_SCHEDULING' || selectedStatus === 'NEW_REQUEST'
               ? 'ring-2 ring-amber-400/20 border-amber-400 bg-amber-50/20'
@@ -495,7 +500,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
         {/* Upcoming Meetings */}
         <div
-          onClick={() => { setSelectedStatus('SCHEDULED'); setPage(1); }}
+          onClick={() => { setSelectedStatus('SCHEDULED'); setCursor(undefined); }}
           className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-blue-400 ${
             selectedStatus === 'SCHEDULED' || selectedStatus === 'CONFIRMED'
               ? 'ring-2 ring-blue-400/20 border-blue-400 bg-blue-50/20'
@@ -513,7 +518,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
         {/* Completed */}
         <div
-          onClick={() => { setSelectedStatus('COMPLETED'); setPage(1); }}
+          onClick={() => { setSelectedStatus('COMPLETED'); setCursor(undefined); }}
           className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-emerald-500 ${
             selectedStatus === 'COMPLETED' ? 'ring-2 ring-emerald-500/20 border-emerald-500 bg-emerald-50/20' : 'border-slate-200'
           }`}
@@ -529,7 +534,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
         {/* Cancelled */}
         <div
-          onClick={() => { setSelectedStatus('CANCELLED'); setPage(1); }}
+          onClick={() => { setSelectedStatus('CANCELLED'); setCursor(undefined); }}
           className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-rose-400 ${
             selectedStatus === 'CANCELLED' ? 'ring-2 ring-rose-400/20 border-rose-400 bg-rose-50/20' : 'border-slate-200'
           }`}
@@ -549,7 +554,7 @@ export const MeetingRequestsPage: React.FC = () => {
         <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-600 min-w-max">
           <button
             type="button"
-            onClick={() => { setSelectedStatus(''); setPage(1); }}
+            onClick={() => { setSelectedStatus(''); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               selectedStatus === '' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -559,7 +564,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => { setSelectedStatus('NEW_REQUEST'); setPage(1); }}
+            onClick={() => { setSelectedStatus('NEW_REQUEST'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
               selectedStatus === 'NEW_REQUEST' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -574,7 +579,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => { setSelectedStatus('PENDING_SCHEDULING'); setPage(1); }}
+            onClick={() => { setSelectedStatus('PENDING_SCHEDULING'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
               selectedStatus === 'PENDING_SCHEDULING' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -589,7 +594,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => { setSelectedStatus('CONFIRMED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('CONFIRMED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               selectedStatus === 'CONFIRMED' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -599,7 +604,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => { setSelectedStatus('SCHEDULED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('SCHEDULED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               selectedStatus === 'SCHEDULED' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -609,7 +614,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => { setSelectedStatus('IN_PROGRESS'); setPage(1); }}
+            onClick={() => { setSelectedStatus('IN_PROGRESS'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               selectedStatus === 'IN_PROGRESS' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -619,7 +624,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => { setSelectedStatus('COMPLETED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('COMPLETED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               selectedStatus === 'COMPLETED' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -629,7 +634,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => { setSelectedStatus('CANCELLED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('CANCELLED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               selectedStatus === 'CANCELLED' ? 'bg-white text-[#17263A] shadow-2xs font-bold' : 'hover:text-slate-900'
             }`}
@@ -648,7 +653,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+              onChange={(e) => { setSearchTerm(e.target.value); setCursor(undefined); }}
               placeholder="Search customer, lead, organization, email..."
               className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:bg-white"
             />
@@ -658,7 +663,7 @@ export const MeetingRequestsPage: React.FC = () => {
           <div>
             <select
               value={consultationType}
-              onChange={(e) => { setConsultationType(e.target.value); setPage(1); }}
+              onChange={(e) => { setConsultationType(e.target.value); setCursor(undefined); }}
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
               <option value="">All Meeting Types</option>
@@ -675,7 +680,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <input
               type="text"
               value={salesRepFilter}
-              onChange={(e) => { setSalesRepFilter(e.target.value); setPage(1); }}
+              onChange={(e) => { setSalesRepFilter(e.target.value); setCursor(undefined); }}
               placeholder="Sales representative..."
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             />
@@ -685,7 +690,7 @@ export const MeetingRequestsPage: React.FC = () => {
           <div>
             <select
               value={priority}
-              onChange={(e) => { setPriority(e.target.value as MeetingPriority | ''); setPage(1); }}
+              onChange={(e) => { setPriority(e.target.value as MeetingPriority | ''); setCursor(undefined); }}
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
               <option value="">All Priorities</option>
@@ -704,7 +709,7 @@ export const MeetingRequestsPage: React.FC = () => {
                 const [sb, so] = e.target.value.split('-');
                 setSortBy(sb);
                 setSortOrder(so as 'asc' | 'desc');
-                setPage(1);
+                setCursor(undefined);
               }}
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
@@ -723,7 +728,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <input
               type="date"
               value={startDate}
-              onChange={(e) => { setStartDate(e.target.value); setPage(1); }}
+              onChange={(e) => { setStartDate(e.target.value); setCursor(undefined); }}
               className="px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700"
               title="From Date"
             />
@@ -731,7 +736,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <input
               type="date"
               value={endDate}
-              onChange={(e) => { setEndDate(e.target.value); setPage(1); }}
+              onChange={(e) => { setEndDate(e.target.value); setCursor(undefined); }}
               className="px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700"
               title="To Date"
             />
@@ -934,8 +939,7 @@ export const MeetingRequestsPage: React.FC = () => {
           <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
             <div className="flex items-center gap-2">
               <span>
-                Showing {items.length > 0 ? (page - 1) * limit + 1 : 0} to{' '}
-                {Math.min(page * limit, data?.total || items.length)} of {data?.total || items.length} requests
+                Showing {items.length} request{items.length === 1 ? '' : 's'}
               </span>
               <span className="text-slate-300">|</span>
               <span>Rows per page:</span>
@@ -943,7 +947,7 @@ export const MeetingRequestsPage: React.FC = () => {
                 value={limit}
                 onChange={(e) => {
                   setLimit(Number(e.target.value));
-                  setPage(1);
+                  setCursor(undefined);
                 }}
                 className="px-2 py-0.5 text-xs bg-white border border-slate-200 rounded font-semibold text-slate-700"
               >
@@ -957,21 +961,18 @@ export const MeetingRequestsPage: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
+                onClick={() => pagination?.previousCursor && setCursor(pagination.previousCursor)}
+                disabled={!pagination?.hasPreviousPage || !pagination?.previousCursor}
                 className="text-xs px-2.5 py-1 bg-white"
               >
                 <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Previous</span>
               </Button>
-              <span className="px-2 font-semibold text-slate-700">
-                Page {page} of {data?.totalPages || 1}
-              </span>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage((p) => Math.min(data?.totalPages || 1, p + 1))}
-                disabled={page >= (data?.totalPages || 1)}
+                onClick={() => pagination?.nextCursor && setCursor(pagination.nextCursor)}
+                disabled={!pagination?.hasNextPage || !pagination?.nextCursor}
                 className="text-xs px-2.5 py-1 bg-white"
               >
                 <span>Next</span>

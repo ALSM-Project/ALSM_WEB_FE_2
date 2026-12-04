@@ -19,7 +19,7 @@ export const ContractLaunchPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    leadsApi.list({ page: 1, limit: 100, sortBy: 'createdAt', sortOrder: 'desc' }).then((response) => {
+    leadsApi.list({ limit: 100, sortBy: 'createdAt', sortOrder: 'desc' }).then((response) => {
       if (active) setLeads(response.items);
     }).catch(() => {
       if (active) setError('Could not load Leads. Please refresh and try again.');
@@ -56,7 +56,7 @@ export const ContractLaunchPage: React.FC = () => {
     setError('');
     try {
       const crmLead = await crmApi.adoptLegacyLead(lead.id);
-      navigate(`/sales/leads/${encodeURIComponent(crmLead.id)}?tab=contracts&action=create`);
+      navigate(`/sales/contracts/new?leadId=${encodeURIComponent(crmLead.id)}`);
     } catch (cause: any) {
       setError(cause?.response?.data?.message || cause?.message || 'Could not link this Lead to the CRM contract workspace.');
     } finally {

@@ -47,10 +47,13 @@ export interface EligibleStaffItem {
 
 export interface EligibleStaffResponse {
   items: EligibleStaffItem[];
-  total: number;
-  page: number;
   limit: number;
-  totalPages: number;
+  pagination: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
   departmentOptions: string[];
   roleOptions: string[];
 }
@@ -61,7 +64,7 @@ export interface EligibleStaffQueryParams {
   currentRole?: string;
   accountStatus?: string;
   eligibility?: string;
-  page?: number;
+  cursor?: string;
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';

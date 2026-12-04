@@ -13,12 +13,12 @@ export const meetingsApi = {
 
   list: (params?: {
     status?: string;
-    page?: number;
+    cursor?: string;
     limit?: number;
   }): Promise<ListMeetingsResponse> => {
     const qs = new URLSearchParams();
     if (params?.status) qs.append('status', params.status);
-    if (params?.page) qs.append('page', String(params.page));
+    if (params?.cursor) qs.append('cursor', params.cursor);
     if (params?.limit) qs.append('limit', String(params.limit));
     const query = qs.toString();
     return apiClient.get<ListMeetingsResponse>(`/meetings${query ? `?${query}` : ''}`);

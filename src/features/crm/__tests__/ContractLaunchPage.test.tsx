@@ -40,10 +40,13 @@ describe('ContractLaunchPage', () => {
           createdAt: new Date().toISOString(),
         } as any,
       ],
-      total: 1,
-      page: 1,
       limit: 100,
-      totalPages: 1,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
     } as any);
 
     render(
@@ -75,10 +78,13 @@ describe('ContractLaunchPage', () => {
 
     vi.mocked(leadsApi.list).mockResolvedValueOnce({
       items: mockItems,
-      total: 15,
-      page: 1,
       limit: 100,
-      totalPages: 1,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
     } as any);
 
     render(
