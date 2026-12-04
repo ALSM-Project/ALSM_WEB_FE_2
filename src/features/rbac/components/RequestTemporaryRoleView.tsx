@@ -102,11 +102,6 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
     });
   }, [projectsList, user, currentUserId, currentUserFullName, currentUserEmail]);
 
-  // Other system projects not assigned to this staff member
-  const otherProjects = useMemo(() => {
-    const assignedIds = new Set(assignedProjects.map((p) => p.id));
-    return projectsList.filter((p) => !assignedIds.has(p.id));
-  }, [projectsList, assignedProjects]);
 
   // Role Catalog Data
   const [roleCatalog, setRoleCatalog] = useState<ElevationRoleCatalogItem[]>([]);
@@ -124,21 +119,6 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
     }
   }, [assignedProjects, targetProjectId]);
 
-  const handleProjectSelect = (val: string) => {
-    if (val === '__CUSTOM__' || val === '') {
-      setTargetProjectId('');
-      const isPresetName = projectsList.some((p) => p.name === targetWorkflow);
-      if (isPresetName) {
-        setTargetWorkflow('');
-      }
-    } else {
-      setTargetProjectId(val);
-      const found = projectsList.find((p) => p.id === val);
-      if (found) {
-        setTargetWorkflow(found.name);
-      }
-    }
-  };
 
   // Confirmation & State
   const [confirmCheckbox, setConfirmCheckbox] = useState<boolean>(false);
