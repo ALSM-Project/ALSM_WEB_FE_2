@@ -176,7 +176,7 @@ export const UploadSourceFilesPage: React.FC = () => {
 
     for (const file of candidateFiles) {
       const lowerName = file.name.toLowerCase();
-      if (seenInBatch.has(lowerName)) {
+      if (isFromFolderOrDrop && seenInBatch.has(lowerName)) {
         // Skip duplicate basename across subfolders gracefully
         continue;
       }
@@ -395,13 +395,22 @@ export const UploadSourceFilesPage: React.FC = () => {
       {/* Drag & Drop Area */}
       <div
         data-testid="drop-zone"
+        onClick={(e) => {
+          if (locked) return;
+          const target = e.target as HTMLElement | null;
+          if (target?.closest?.('button') || target?.closest?.('label')) {
+            return;
+          }
+          const fileInput = document.querySelector<HTMLInputElement>('input[data-testid="file-input"]');
+          fileInput?.click();
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           if (!locked) setIsDragging(true);
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`p-8 rounded-xl border-2 border-dashed transition-all text-center ${
+        className={`p-8 rounded-xl border-2 border-dashed transition-all text-center cursor-pointer ${
           isDragging
             ? 'border-[#244A70] bg-blue-50/70'
             : 'border-[#DCE3EC] bg-white hover:border-[#244A70]/50'
@@ -409,7 +418,7 @@ export const UploadSourceFilesPage: React.FC = () => {
       >
         <UploadCloud className="w-12 h-12 text-[#244A70] mx-auto mb-3" />
         <h3 className="text-sm font-bold text-[#17263A]">
-          Drag and drop {project.conversionType === 'COBOL_TO_JAVA' ? 'COBOL programs and copybooks' : 'BMS / DSPF screen files'} here
+          Drag and drop {project.conversionType === 'COBOL_TO_JAVA' ? 'COBOL programs, copybooks, or ZIP archives' : 'BMS / DSPF screen files or ZIP archives'} here
         </h3>
         <p className="text-xs text-[#8491A3] max-w-md mx-auto mt-1 mb-4">
           Accepted: {acceptedLabel(project.conversionType)}. Up to 50 MB per file; empty files are

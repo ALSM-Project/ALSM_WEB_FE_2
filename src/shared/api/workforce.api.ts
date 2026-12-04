@@ -32,16 +32,19 @@ export interface WorkforceSearchQuery {
   organizationId?: string;
   memberType?: MemberType;
   status?: EmploymentStatus;
-  page?: number;
+  cursor?: string;
   limit?: number;
 }
 
 export interface WorkforceSearchResponse {
   items: WorkforceEmployee[];
-  total: number;
-  page: number;
   limit: number;
-  totalPages: number;
+  pagination: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 export const workforceApi = {
@@ -52,7 +55,7 @@ export const workforceApi = {
     if (query.organizationId) params.append('organizationId', query.organizationId);
     if (query.memberType) params.append('memberType', query.memberType);
     if (query.status) params.append('status', query.status);
-    if (query.page) params.append('page', String(query.page));
+    if (query.cursor) params.append('cursor', query.cursor);
     if (query.limit) params.append('limit', String(query.limit));
 
     const queryString = params.toString();

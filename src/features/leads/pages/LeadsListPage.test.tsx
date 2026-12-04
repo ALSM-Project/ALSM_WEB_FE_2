@@ -68,9 +68,17 @@ const mockLeads: Lead[] = [
   },
 ];
 
+const emptyPagination = {
+  nextCursor: null,
+  previousCursor: null,
+  hasNextPage: false,
+  hasPreviousPage: false,
+};
+
 const mockResponse: ListLeadsResponse = {
   items: mockLeads,
-  total: 2,
+  limit: 20,
+  pagination: emptyPagination,
   statusCounts: {
     NEW: 1,
     QUALIFIED: 1,
@@ -127,7 +135,8 @@ describe('LeadsListPage (UC-58)', () => {
   it('displays empty state when no leads are found', async () => {
     vi.mocked(leadsApi.list).mockResolvedValueOnce({
       items: [],
-      total: 0,
+      limit: 20,
+      pagination: emptyPagination,
       statusCounts: {},
     });
 
@@ -252,7 +261,8 @@ describe('UpdateLeadStatusModal (UC-66)', () => {
   it('opens update status modal via detail modal Update Status button', async () => {
     vi.mocked(leadsApi.list).mockResolvedValue({
       items: [mockLeads[0]],
-      total: 1,
+      limit: 20,
+      pagination: emptyPagination,
       statusCounts: { QUALIFIED: 1 },
     });
 
@@ -282,7 +292,8 @@ describe('UpdateLeadStatusModal (UC-66)', () => {
   it('shows allowed status options for a QUALIFIED lead', async () => {
     vi.mocked(leadsApi.list).mockResolvedValue({
       items: [mockLeads[0]], // QUALIFIED
-      total: 1,
+      limit: 20,
+      pagination: emptyPagination,
       statusCounts: { QUALIFIED: 1 },
     });
 
@@ -307,7 +318,8 @@ describe('UpdateLeadStatusModal (UC-66)', () => {
   it('submits status update and shows success message', async () => {
     vi.mocked(leadsApi.list).mockResolvedValue({
       items: [mockLeads[0]], // QUALIFIED
-      total: 1,
+      limit: 20,
+      pagination: emptyPagination,
       statusCounts: { QUALIFIED: 1 },
     });
     vi.mocked(leadsApi.updateStatus).mockResolvedValue({
@@ -351,7 +363,8 @@ describe('UpdateLeadStatusModal (UC-66)', () => {
   it('shows error message when update fails', async () => {
     vi.mocked(leadsApi.list).mockResolvedValue({
       items: [mockLeads[0]],
-      total: 1,
+      limit: 20,
+      pagination: emptyPagination,
       statusCounts: { QUALIFIED: 1 },
     });
     vi.mocked(leadsApi.updateStatus).mockRejectedValue(
@@ -381,7 +394,8 @@ describe('UpdateLeadStatusModal (UC-66)', () => {
   it('closes modal when cancel button is clicked', async () => {
     vi.mocked(leadsApi.list).mockResolvedValue({
       items: [mockLeads[0]],
-      total: 1,
+      limit: 20,
+      pagination: emptyPagination,
       statusCounts: { QUALIFIED: 1 },
     });
 

@@ -208,7 +208,7 @@ export const CreateContractWizardPage: React.FC = () => {
           const targetLead = leadDetail || matchedLead;
           if (targetLead) {
             setSelectedLeadId(targetLead.id || targetLead._id);
-            const comp = targetLead.company || targetLead.companyName || targetLead.contactName || paramCompany || 'Enterprise Customer';
+            const comp = targetLead.company || targetLead.companyName || (targetLead.title && !/^[a-f\d]{24}$/i.test(targetLead.title) ? targetLead.title : '') || targetLead.contactName || paramCompany || 'Enterprise Customer';
             setTitle(`Enterprise Modernization Agreement - ${comp}`);
             setCustomer({
               companyName: comp,
@@ -526,6 +526,20 @@ export const CreateContractWizardPage: React.FC = () => {
             </h1>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (paramLeadId) {
+                  navigate(`/sales/leads/${paramLeadId}?tab=contracts`);
+                } else {
+                  navigate('/sales/contracts');
+                }
+              }}
+              className="text-xs"
+            >
+              Cancel
+            </Button>
             <span className="text-xs font-semibold text-[#244A70] bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
               Step {currentStep} of {STEPS.length}: {STEPS[currentStep - 1]?.title}
             </span>
@@ -596,25 +610,6 @@ export const CreateContractWizardPage: React.FC = () => {
                 Choose an existing Organization or active CRM Lead to prefill corporate identity, tax number, and signatory data.
               </p>
             </div>
-
-            {/* Informative Guidance Banner for Sales */}
-            {selectedLeadId ? (
-              <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-900 flex items-start gap-3">
-                <Sparkles className="w-5 h-5 text-[#244A70] shrink-0 mt-0.5" />
-                <div className="space-y-1 text-xs">
-                  <div className="font-bold text-[#244A70] flex items-center gap-1.5">
-                    <span>New Enterprise Contract from CRM Lead</span>
-                    <span className="px-2 py-0.2 bg-blue-100 text-[#244A70] text-[10px] font-semibold rounded-full border border-blue-200">
-                      CRM Sales Link
-                    </span>
-                  </div>
-                  <p className="text-slate-600 leading-relaxed text-[11px]">
-                    Thông tin pháp lý của khách hàng đã được đồng bộ từ CRM Lead. Hợp đồng sẽ được gắn với <strong>Organization Tenant</strong> bên dưới để quản lý quyền sở hữu, hạn mức quota và tài khoản Web 3 khi hợp đồng hoàn tất.
-                  </p>
-                </div>
-              </div>
-            ) : null}
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1">

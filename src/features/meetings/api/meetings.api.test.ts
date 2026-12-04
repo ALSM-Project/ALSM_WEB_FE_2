@@ -52,14 +52,20 @@ describe('meetingsApi (UC-43 API Client)', () => {
   it('calls GET /meetings with query params', async () => {
     const mockList = {
       items: [],
-      total: 0,
+      limit: 10,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
     };
 
     vi.mocked(apiClient.get).mockResolvedValue(mockList);
 
-    const res = await meetingsApi.list({ status: 'SCHEDULED', page: 1, limit: 10 });
+    const res = await meetingsApi.list({ status: 'SCHEDULED', cursor: 'cur-1', limit: 10 });
 
-    expect(apiClient.get).toHaveBeenCalledWith('/meetings?status=SCHEDULED&page=1&limit=10');
+    expect(apiClient.get).toHaveBeenCalledWith('/meetings?status=SCHEDULED&cursor=cur-1&limit=10');
     expect(res).toEqual(mockList);
   });
 });

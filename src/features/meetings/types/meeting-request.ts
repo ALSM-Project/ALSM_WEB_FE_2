@@ -133,10 +133,13 @@ export interface MeetingRequest {
 
 export interface ListMeetingRequestsResponse {
   items: MeetingRequest[];
-  total: number;
-  page: number;
   limit: number;
-  totalPages: number;
+  pagination: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
   statusCounts: Record<string, number>;
   calendarIntegration: {
     isEnabled: boolean;

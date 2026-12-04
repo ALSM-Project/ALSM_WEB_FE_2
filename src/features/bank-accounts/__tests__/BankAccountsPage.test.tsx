@@ -71,10 +71,11 @@ const mockAccounts: BankAccount[] = [
 const mockListResponse: BankAccountsListResponse = {
   items: mockAccounts,
   pagination: {
-    page: 1,
     limit: 10,
-    total: 3,
-    totalPages: 1,
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
   },
   summary: {
     total: 3,

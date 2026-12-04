@@ -25,7 +25,6 @@ export const BankAccountsSection: React.FC<BankAccountsSectionProps> = ({ showHe
   const canCreate = Boolean(user?.isPlatformAdmin || hasPermission('bank_accounts.create'));
 
   const [queryParams, setQueryParams] = useState<BankAccountsQueryParams>({
-    page: 1,
     limit: 10,
     status: 'all',
     sortBy: 'createdAt',
@@ -71,7 +70,20 @@ export const BankAccountsSection: React.FC<BankAccountsSectionProps> = ({ showHe
   };
 
   const handleQueryChange = (updates: Partial<BankAccountsQueryParams>) => {
-    setQueryParams((prev) => ({ ...prev, ...updates }));
+    setQueryParams((prev) => {
+      const isFilterOrSortChange =
+        'search' in updates ||
+        'status' in updates ||
+        'currency' in updates ||
+        'limit' in updates ||
+        'sortBy' in updates ||
+        'sortOrder' in updates;
+      return {
+        ...prev,
+        ...updates,
+        ...(isFilterOrSortChange && !('cursor' in updates) ? { cursor: undefined } : {}),
+      };
+    });
   };
 
   const handleOpenAdd = () => {
@@ -146,7 +158,13 @@ export const BankAccountsSection: React.FC<BankAccountsSectionProps> = ({ showHe
   };
 
   const accounts = data?.items || [];
-  const pagination = data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
+  const pagination = data?.pagination || {
+    limit: 10,
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  };
   const summary = data?.summary;
 
   return (
@@ -199,7 +217,7 @@ export const BankAccountsSection: React.FC<BankAccountsSectionProps> = ({ showHe
       <BankAccountSummaryCards
         summary={summary}
         activeStatusFilter={queryParams.status}
-        onSelectStatus={(status) => handleQueryChange({ status, page: 1 })}
+        onSelectStatus={(status) => handleQueryChange({ status, cursor: undefined })}
         isLoading={isLoading}
       />
 

@@ -31,7 +31,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<QuoteStatus | ''>('');
-  const [page, setPage] = useState(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [searchTerm, setSearchTerm] = useState('');
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
   const [selectedQuoteForMeeting, setSelectedQuoteForMeeting] = useState<QuoteRequest | null>(null);
@@ -70,8 +70,8 @@ export const AdminQuoteRequestsPage: React.FC = () => {
 
   // Fetch list of quote requests
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['billing', 'quote-requests', selectedStatus, page],
-    queryFn: () => quoteApi.listQuoteRequests({ status: selectedStatus, page, limit: 10 }),
+    queryKey: ['billing', 'quote-requests', selectedStatus, cursor],
+    queryFn: () => quoteApi.listQuoteRequests({ status: selectedStatus, cursor, limit: 10 }),
     staleTime: 1000 * 30, // 30 seconds
     retry: (failureCount, queryError) => !isForbiddenError(queryError) && failureCount < 2,
   });
@@ -179,30 +179,30 @@ export const AdminQuoteRequestsPage: React.FC = () => {
         <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-600">
           <button
             type="button"
-            onClick={() => { setSelectedStatus(''); setPage(1); }}
+            onClick={() => { setSelectedStatus(''); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors ${
               selectedStatus === '' ? 'bg-white text-[#17263A] shadow-xs' : 'hover:text-slate-900'
             }`}
           >
-            All Requests ({data?.total ?? 0})
+            All Requests
           </button>
           <button
             type="button"
-            onClick={() => { setSelectedStatus('PENDING'); setPage(1); }}
+            onClick={() => { setSelectedStatus('PENDING'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
               selectedStatus === 'PENDING' ? 'bg-white text-[#17263A] shadow-xs' : 'hover:text-slate-900'
             }`}
           >
             <span>Pending Review</span>
-            {selectedStatus === 'PENDING' && (data?.total ?? 0) > 0 && (
+            {selectedStatus === 'PENDING' && allItems.length > 0 && (
               <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white">
-                {data?.total}
+                {allItems.length}
               </span>
             )}
           </button>
           <button
             type="button"
-            onClick={() => { setSelectedStatus('CONTACTED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('CONTACTED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors ${
               selectedStatus === 'CONTACTED' ? 'bg-white text-[#17263A] shadow-xs' : 'hover:text-slate-900'
             }`}
@@ -211,7 +211,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => { setSelectedStatus('APPROVED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('APPROVED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors ${
               selectedStatus === 'APPROVED' ? 'bg-white text-[#17263A] shadow-xs' : 'hover:text-slate-900'
             }`}
@@ -220,7 +220,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => { setSelectedStatus('REJECTED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('REJECTED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors ${
               selectedStatus === 'REJECTED' ? 'bg-white text-[#17263A] shadow-xs' : 'hover:text-slate-900'
             }`}
@@ -229,7 +229,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => { setSelectedStatus('SUSPENDED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('SUSPENDED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors ${
               selectedStatus === 'SUSPENDED' ? 'bg-white text-[#17263A] shadow-xs' : 'hover:text-slate-900'
             }`}
@@ -238,7 +238,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => { setSelectedStatus('CLOSED'); setPage(1); }}
+            onClick={() => { setSelectedStatus('CLOSED'); setCursor(undefined); }}
             className={`px-3 py-1.5 rounded-lg transition-colors ${
               selectedStatus === 'CLOSED' ? 'bg-white text-[#17263A] shadow-xs' : 'hover:text-slate-900'
             }`}
@@ -544,14 +544,24 @@ export const AdminQuoteRequestsPage: React.FC = () => {
           })}
         </div>
       )}
-      {(data?.total ?? 0) > 10 && (
+      {(data?.pagination?.hasPreviousPage || data?.pagination?.hasNextPage) && (
         <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>Showing page {page} of {Math.ceil((data?.total ?? 0) / 10)} · {data?.total} requests</span>
+          <span>Showing {filteredItems.length} request(s)</span>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" disabled={page <= 1 || isFetching} onClick={() => setPage((current) => current - 1)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!data?.pagination?.hasPreviousPage || !data?.pagination?.previousCursor || isFetching}
+              onClick={() => data?.pagination?.previousCursor && setCursor(data.pagination.previousCursor)}
+            >
               Previous
             </Button>
-            <Button variant="secondary" size="sm" disabled={page >= Math.ceil((data?.total ?? 0) / 10) || isFetching} onClick={() => setPage((current) => current + 1)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!data?.pagination?.hasNextPage || !data?.pagination?.nextCursor || isFetching}
+              onClick={() => data?.pagination?.nextCursor && setCursor(data.pagination.nextCursor)}
+            >
               Next
             </Button>
           </div>

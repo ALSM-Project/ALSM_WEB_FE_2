@@ -68,7 +68,7 @@ export const LeadDetailPage: React.FC = () => {
   const [reviewAction, setReviewAction] = useState<'APPROVE' | 'RETURN' | 'REJECT' | null>(null);
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewPdfDownloadId, setReviewPdfDownloadId] = useState<string | null>(null);
-  const [initialContractQuoteId, setInitialContractQuoteId] = useState<string | undefined>();
+  const [initialContractQuoteId] = useState<string | undefined>();
 
   const fetchLead = async () => {
     if (!leadId) return;
@@ -93,8 +93,10 @@ export const LeadDetailPage: React.FC = () => {
 
   useEffect(() => {
     if (searchParams.get('tab') === 'contracts') setActiveTab('contracts');
-    if (searchParams.get('action') === 'create') setShowCreateContractModal(true);
-  }, [searchParams]);
+    if (searchParams.get('action') === 'create' && leadId) {
+      navigate(`/sales/contracts/new?leadId=${encodeURIComponent(leadId)}`, { replace: true });
+    }
+  }, [searchParams, leadId, navigate]);
 
   if (loading) {
     return (
@@ -353,10 +355,11 @@ export const LeadDetailPage: React.FC = () => {
 
           {canCreateContracts && (
             <button
-              onClick={() => { setContractToRevise(null); setInitialContractQuoteId(undefined); setShowCreateContractModal(true); }}
-              disabled={!customerAccountReady}
-              title={customerAccountReady ? 'Create a contract draft' : 'Invite the Lead contact and have them verify their ALSM account first.'}
-              className={`flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-[#091E42] rounded-xl text-xs font-semibold shadow-xs ${customerAccountReady ? 'hover:bg-[#F7F9FC] cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
+              onClick={() => {
+                navigate(`/sales/contracts/new?leadId=${encodeURIComponent(lead.id)}`);
+              }}
+              title="Create an enterprise contract draft"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-[#091E42] rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
             >
               <FileText className="w-4 h-4 text-blue-600" />
               Create Contract
@@ -726,7 +729,18 @@ export const LeadDetailPage: React.FC = () => {
               {(!lead.contracts || lead.contracts.length === 0) && legalContracts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-[#6B778C]">
-                    No contract records yet. Create a metadata draft to start internal review.
+                    <p className="mb-3 text-xs">No contract records yet.</p>
+                    {canCreateContracts && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="text-xs inline-flex items-center gap-1.5"
+                        onClick={() => navigate(`/sales/contracts/new?leadId=${encodeURIComponent(lead.id)}`)}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        Create Contract Draft
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -737,7 +751,16 @@ export const LeadDetailPage: React.FC = () => {
                     const canRevise = item.contract.lifecycleStatus === 'CHANGES_REQUESTED';
                     return (
                       <tr key={item.contract.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-3 px-3 font-mono font-semibold text-[#091E42]">{item.contract.contractNumber}</td>
+                        <td className="py-3 px-3 font-mono font-semibold text-[#091E42]">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/sales/contracts/${item.contract.id}`)}
+                            className="text-blue-600 hover:text-blue-800 hover:underline font-semibold text-left cursor-pointer"
+                            title="View contract details"
+                          >
+                            {item.contract.contractNumber}
+                          </button>
+                        </td>
                         <td className="py-3 px-3">
                           <div className="font-semibold text-[#091E42]">{item.version.title}</div>
                           <div className="text-[11px] text-[#6B778C]">{item.version.plan} · v{item.version.versionNumber}</div>
@@ -766,6 +789,14 @@ export const LeadDetailPage: React.FC = () => {
                           )}
                         </td>
                         <td className="py-3 px-3 text-right whitespace-nowrap">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="mr-2 text-xs"
+                            onClick={() => navigate(`/sales/contracts/${item.contract.id}`)}
+                          >
+                            View details
+                          </Button>
                           <Button variant="outline" size="sm" className="mr-2 text-xs" onClick={() => setPreviewContract(contract)}>
                             Review draft
                           </Button>
@@ -1000,15 +1031,8 @@ export const LeadDetailPage: React.FC = () => {
           fetchLead();
         }}
         onCreateContractFromQuote={(quote) => {
-          if (!customerAccountReady) {
-            setPreviewQuote(null);
-            setActiveTab('contracts');
-            setErrorMsg('Invite the Lead contact and have them verify and accept the ALSM invitation before creating a contract draft.');
-            return;
-          }
-          setContractToRevise(null);
-          setInitialContractQuoteId(quote.id);
-          setShowCreateContractModal(true);
+          setPreviewQuote(null);
+          navigate(`/sales/contracts/new?leadId=${encodeURIComponent(lead.id)}&quoteId=${encodeURIComponent(quote.id)}`);
         }}
       />
 

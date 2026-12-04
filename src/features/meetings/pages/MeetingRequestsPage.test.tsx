@@ -85,10 +85,13 @@ describe('MeetingRequestsPage (Enterprise Consultation Management)', () => {
     vi.clearAllMocks();
     vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
       items: [mockMeeting],
-      total: 1,
-      page: 1,
       limit: 10,
-      totalPages: 1,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
       statusCounts: { NEW_REQUEST: 1 },
       calendarIntegration: { isEnabled: true },
     });

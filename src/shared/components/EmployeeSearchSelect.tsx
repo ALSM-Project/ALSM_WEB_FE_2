@@ -13,6 +13,7 @@ import {
 import {
   workforceApi,
   WorkforceEmployee,
+  WorkforceSearchResponse,
   PortalType,
   MemberType,
   EmploymentStatus,
@@ -51,9 +52,13 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
   helperText = 'Live search with strict organization tenancy enforcement.',
 }) => {
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [, setCursor] = useState<string | undefined>(undefined);
+  const [pagination, setPagination] = useState<WorkforceSearchResponse['pagination']>({
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
   const [results, setResults] = useState<WorkforceEmployee[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -93,12 +98,17 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
   }, []);
 
   // Stable performSearch function with zero loop dependencies
-  const performSearch = useCallback(async (searchTerm: string, targetPage: number) => {
+  const performSearch = useCallback(async (searchTerm: string, targetCursor?: string) => {
     const trimmed = searchTerm.trim();
     if (trimmed.length < 2) {
       setResults([]);
-      setTotal(0);
-      setTotalPages(1);
+      setCursor(undefined);
+      setPagination({
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      });
       setIsLoading(false);
       return;
     }
@@ -114,7 +124,7 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
         organizationId: currentParams.organizationId,
         memberType: currentParams.allowedMemberType,
         status: currentParams.allowedEmploymentStatus,
-        page: targetPage,
+        cursor: targetCursor,
         limit: 10,
       });
 
@@ -124,9 +134,15 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
       );
 
       setResults(filtered);
-      setTotal(resp.total || 0);
-      setTotalPages(resp.totalPages || 1);
-      setPage(resp.page || targetPage);
+      setCursor(targetCursor);
+      setPagination(
+        resp.pagination || {
+          nextCursor: null,
+          previousCursor: null,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+      );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Search failed. Please try again.';
       setErrorMsg(message);
@@ -145,12 +161,17 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
     const trimmed = query.trim();
     if (trimmed.length >= 2) {
       debounceTimerRef.current = setTimeout(() => {
-        performSearch(trimmed, 1);
+        performSearch(trimmed, undefined);
       }, 300);
     } else {
       setResults([]);
-      setTotal(0);
-      setTotalPages(1);
+      setCursor(undefined);
+      setPagination({
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      });
       setIsLoading(false);
     }
 
@@ -174,9 +195,9 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
     setIsOpen(false);
   };
 
-  const handlePageChange = (newPage: number) => {
-    if (newPage < 1 || newPage > totalPages) return;
-    performSearch(query, newPage);
+  const handlePageChange = (targetCursor: string | null) => {
+    if (!targetCursor) return;
+    performSearch(query, targetCursor);
   };
 
   return (
@@ -249,7 +270,8 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
                 <div>
                   <div className="px-3.5 py-2 bg-slate-50/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-between border-b border-slate-100">
                     <span>
-                      Matching Workforce ({results.length} of {total})
+                      Matching Workforce ({results.length}
+                      {pagination.hasNextPage ? '+' : ''})
                     </span>
                     <span className="text-blue-600 font-medium">Click to select</span>
                   </div>
@@ -315,24 +337,24 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
                   </div>
 
                   {/* Pagination Footer */}
-                  {totalPages > 1 && (
+                  {(pagination.hasPreviousPage || pagination.hasNextPage) && (
                     <div className="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
                       <span>
-                        Page {page} of {totalPages}
+                        Showing {results.length} result{results.length === 1 ? '' : 's'}
                       </span>
                       <div className="flex items-center space-x-1">
                         <button
                           type="button"
-                          onClick={() => handlePageChange(page - 1)}
-                          disabled={page <= 1}
+                          onClick={() => handlePageChange(pagination.previousCursor)}
+                          disabled={!pagination.hasPreviousPage || isLoading}
                           className="p-1 rounded hover:bg-white border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => handlePageChange(page + 1)}
-                          disabled={page >= totalPages}
+                          onClick={() => handlePageChange(pagination.nextCursor)}
+                          disabled={!pagination.hasNextPage || isLoading}
                           className="p-1 rounded hover:bg-white border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />

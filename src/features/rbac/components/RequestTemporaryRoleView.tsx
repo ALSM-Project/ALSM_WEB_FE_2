@@ -15,11 +15,17 @@ import {
   TemporaryRoleDto,
   ElevationRoleCatalogItem,
 } from '../api/temporary-roles.api';
+import {
+  TargetProjectSelector,
+  ProjectOption,
+  formatProjectFramework,
+  formatProjectOrganization,
+} from './TargetProjectSelector';
 
 export interface RequestTemporaryRoleViewProps {
   onBack: () => void;
   onSuccess: (message?: string) => void;
-  projectOptions?: Array<{ id: string; name: string }>;
+  projectOptions?: ProjectOption[];
   myActiveRole?: TemporaryRoleDto | null;
   userHasPendingRequest?: boolean;
 }
@@ -343,39 +349,53 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
               </div>
             </div>
 
-            {/* Target Project or Workflow Inputs (7 cols on lg) */}
+            {/* Target Workflow & Selected Project Summary (7 cols on lg) */}
             <div className="lg:col-span-7 space-y-4">
-              <div>
-                <label
-                  htmlFor="target-project-select"
-                  className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1.5"
-                >
-                  Target Project (Optional Linkage)
-                </label>
-                <div className="relative">
-                  <FolderGit2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-                  <select
-                    id="target-project-select"
-                    value={targetProjectId}
-                    onChange={(e) => {
-                      const pId = e.target.value;
-                      setTargetProjectId(pId);
-                      const found = projectOptions.find((p) => p.id === pId);
-                      if (found && !targetWorkflow) {
-                        setTargetWorkflow(found.name);
-                      }
-                    }}
-                    disabled={!!myActiveRole || userHasPendingRequest}
-                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
-                  >
-                    <option value="">Global / Workspace Operational Queue (No specific project)</option>
-                    {projectOptions.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        Project: {p.name}
-                      </option>
-                    ))}
-                  </select>
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider flex items-center gap-1.5">
+                    <FolderGit2 className="w-4 h-4 text-[#244A70]" />
+                    <span>Selected Project Scope</span>
+                  </span>
+                  {targetProjectId && !myActiveRole && !userHasPendingRequest && (
+                    <button
+                      type="button"
+                      onClick={() => setTargetProjectId('')}
+                      className="text-[11px] font-semibold text-[#244A70] hover:underline cursor-pointer"
+                    >
+                      Clear to Global Queue
+                    </button>
+                  )}
                 </div>
+
+                {(() => {
+                  const chosen = projectOptions.find((p) => p.id === targetProjectId);
+                  if (!chosen) {
+                    return (
+                      <div className="text-xs text-[#17263A]">
+                        <div className="font-semibold">
+                          Global / Workspace Operational Queue (No specific project)
+                        </div>
+                        <p className="text-[11px] text-[#8491A3] mt-0.5">
+                          Choose a project from the searchable directory below if your elevation is scoped to a specific project.
+                        </p>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="text-xs space-y-0.5">
+                      <div className="font-bold text-[#17263A]">
+                        {chosen.name}{' '}
+                        <span className="font-mono text-[10px] text-slate-500">
+                          #{chosen.id.slice(-8).toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-600">
+                        [{formatProjectFramework(chosen)}] — {formatProjectOrganization(chosen)}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>
@@ -395,10 +415,31 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
                   className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
                 />
                 <p className="text-[11px] text-[#8491A3] mt-1.5">
-                  Specify the target modernization project, pipeline queue, or operational task that requires elevated privileges.
+                  Confirm the modernization project, pipeline queue, or operational task that requires elevated privileges.
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Searchable Target Project Directory */}
+          <div className="pt-4 border-t border-[#DCE3EC]">
+            <TargetProjectSelector
+              projects={projectOptions}
+              value={targetProjectId}
+              onChange={(projectId, project) => {
+                const prevProject = projectOptions.find((p) => p.id === targetProjectId);
+                setTargetProjectId(projectId);
+                if (project && (!targetWorkflow || targetWorkflow === prevProject?.name)) {
+                  setTargetWorkflow(project.name);
+                }
+              }}
+              disabled={!!myActiveRole || userHasPendingRequest}
+              label="Target Project (Assigned & Queue Scope)"
+              globalLabel="Global / Workspace Operational Queue (No specific project)"
+              globalDescription="Request temporary elevation across your authorized operational queue without binding to a single project."
+              highlightUserId={user?.id}
+              highlightUserLabel="your"
+            />
           </div>
         </div>
 
