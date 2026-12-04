@@ -102,7 +102,9 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
               {partners.length} Total
             </span>
           </div>
-          
+          <p className="text-xs text-slate-500 mt-1">
+            Enterprise partners with active Managed Modernization Services (Contract Type 2) agreements
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -171,7 +173,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
           </div>
           <div className="text-2xl font-bold text-slate-900 tracking-tight">{totalPartners}</div>
           <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-            <span>Registered enterprise accounts</span>
+            <span>Managed Modernization accounts</span>
             <span className="text-[#244A70] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">View all →</span>
           </div>
         </div>
@@ -286,10 +288,11 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
       </div>
 
       {/* Partner Data Table */}
-      <div className="alsm-table-container rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+      <div className="alsm-table-container rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
+        <div className="overflow-x-auto">
         <table className="alsm-table w-full text-xs text-left border-collapse">
           <thead>
-            <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+            <tr className="border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
               <th className="py-3.5 px-4">Partner Name & Domain</th>
               <th className="py-3.5 px-4">Engagement Tier</th>
               <th className="py-3.5 px-4">Assigned Conversion Lead</th>
@@ -390,6 +393,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Centered Register Partner Modal */}

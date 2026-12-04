@@ -1,4 +1,5 @@
 import { apiClient } from '@/services/api/apiClient';
+import { contractPdf } from '@/shared/utils/documentBlob';
 
 export type ServiceMode = 'SELF_SERVICE_CONVERSION' | 'SELF_SERVICE' | 'WE_CONVERT_FOR_YOU' | 'HYBRID';
 
@@ -18,6 +19,7 @@ export interface CustomerDetails {
   representativeTitle: string;
   contactEmail: string;
   contactPhone?: string;
+  contactPerson?: string;
   powerOfAttorneyRef?: string;
 }
 
@@ -367,8 +369,8 @@ export const contractsApi = {
     return apiClient.get<{ organizations: any[]; leads: any[] }>('/enterprise-contracts/customers');
   },
 
-  getPdfUrl: (contractId: string): string => {
-    const base = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
-    return `${base}/enterprise-contracts/${contractId}/pdf`;
+  getPdf: (contractId: string, download = false): Promise<Blob> => {
+    const path = `/enterprise-contracts/${encodeURIComponent(contractId)}/pdf`;
+    return contractPdf(apiClient.get<Blob>(download ? `${path}?download=true` : path, { responseType: 'blob' }));
   },
 };

@@ -6,6 +6,7 @@ import RolesPage from '@/features/rbac/pages/RolesPage';
 import UserRolesPage from '@/features/rbac/pages/UserRolesPage';
 import UserDetailPage from '@/features/users/pages/UserDetailPage';
 import { OnboardUserPage } from '@/features/users/pages/OnboardUserPage';
+import { UserOffboardPage } from '@/features/users/pages/UserOffboardPage';
 import { TemporaryRolesPage } from '@/features/rbac';
 import { AdminQualityReviewPage } from '@/features/conversions/pages/AdminQualityReviewPage';
 import ConversionQueuePage from '@/features/conversions/pages/ConversionQueuePage';
@@ -61,6 +62,7 @@ import {
 } from '@/features/partners';
 import { AuthCallbackPage, ProtectedRoute, PermissionGuard } from './guards';
 import { SupportPortalPage } from '@/features/support/pages/SupportPortalPage';
+import { SupportFeedbackPage } from '@/features/support/pages/SupportFeedbackPage';
 import { BankAccountsPage } from '@/features/bank-accounts';
 
 
@@ -149,6 +151,14 @@ export const router = createBrowserRouter([
         element: (
           <PermissionGuard permission="users.manage">
             <UserDetailPage />
+          </PermissionGuard>
+        ) 
+      },
+      { 
+        path: '/admin/users/:userId/offboard', 
+        element: (
+          <PermissionGuard permission="users.offboard">
+            <UserOffboardPage />
           </PermissionGuard>
         ) 
       },
@@ -329,6 +339,14 @@ export const router = createBrowserRouter([
           </PermissionGuard>
         ),
       },
+      {
+        path: '/team-lead/users/:userId/offboard',
+        element: (
+          <PermissionGuard permission="users.offboard">
+            <UserOffboardPage />
+          </PermissionGuard>
+        ),
+      },
       { path: '/validation', element: <StaffDashboardPage /> },
       { path: '/review', element: <PermissionGuard permission="quality-review.manage"><ConversionQueuePage reviewOnly /></PermissionGuard> },
       
@@ -374,9 +392,17 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: '/support/feedback',
+        element: (
+          <PermissionGuard anyPermissions={['feedback.view', 'conversations.view', 'organizations.impersonate', 'users.manage']}>
+            <SupportFeedbackPage />
+          </PermissionGuard>
+        ),
+      },
+      {
         path: '/crm/conversations',
         element: (
-          <PermissionGuard permission="sales.leads.view">
+          <PermissionGuard anyPermissions={['sales.leads.view', 'conversations.view', 'organizations.impersonate']}>
             <ConversationsPage />
           </PermissionGuard>
         ),
@@ -384,7 +410,7 @@ export const router = createBrowserRouter([
       {
         path: '/sales/conversations',
         element: (
-          <PermissionGuard permission="sales.leads.view">
+          <PermissionGuard anyPermissions={['sales.leads.view', 'conversations.view', 'organizations.impersonate']}>
             <ConversationsPage />
           </PermissionGuard>
         ),
@@ -460,6 +486,14 @@ export const router = createBrowserRouter([
         element: (
           <PermissionGuard permission="organizations.manage" platformAdminOnly>
             <AdminProjectAssignLeadPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: '/admin/projects/:projectId/transfer',
+        element: (
+          <PermissionGuard permission="organizations.manage" platformAdminOnly>
+            <TransferProjectOwnershipPage />
           </PermissionGuard>
         ),
       },

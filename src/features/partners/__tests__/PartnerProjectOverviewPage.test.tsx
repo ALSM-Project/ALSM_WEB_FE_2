@@ -91,7 +91,7 @@ describe('PartnerProjectOverviewPage', () => {
     // Header info
     expect(await screen.findByRole('heading', { name: 'Core Banking Customer Portal' })).toBeInTheDocument();
     expect(screen.getAllByText('Fintech Nexus International')[0]).toBeInTheDocument();
-    expect(screen.getByText('BMS/DSPF -> React')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Workspace/i })).toBeInTheDocument();
 
     // Quick metric cards
     expect(screen.getByText('Total Assets')).toBeInTheDocument();

@@ -1,11 +1,8 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { tokenStore, type AuthTokens } from './tokenStore';
+import { env } from '@/shared/constants/env';
 
-const getApiBaseUrl = (): string => {
-  const envUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
-  const cleanUrl = envUrl.replace(/\/+$/, '');
-  return cleanUrl.endsWith('/api/v1') ? cleanUrl : `${cleanUrl}/api/v1`;
-};
+const getApiBaseUrl = (): string => env.apiBaseUrl;
 
 export interface ApiErrorResponse {
   code?: string;
@@ -89,7 +86,7 @@ class ApiClient {
   }
 
   public routePasswordChange(): void {
-    const portal = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
+    const portal = env.userPortalUrl;
     const hasPassword = tokenStore.hasPassword();
     void tokenStore.handoff(({ accessToken, refreshToken }) => {
       window.location.href = `${portal}/auth/password-callback#access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(refreshToken)}&has_password=${hasPassword}`;

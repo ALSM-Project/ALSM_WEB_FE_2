@@ -1,3 +1,4 @@
+import { documentError, saveDocument } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -19,7 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { Button, Badge, PageHeader } from '@/shared/ui';
+import { Button, Badge, PageHeader, toast } from '@/shared/ui';
 import { formatVnd } from '@/shared/utils/currency';
 import { crmApi, LeadDto } from '../api/crm.api';
 import { contractsApi, EnterpriseContract } from '@/features/contracts/api/contracts.api';
@@ -152,6 +153,14 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
     </div>
   );
 };
+
+async function downloadContractPdf(contract: EnterpriseContract) {
+  try {
+    saveDocument(await contractsApi.getPdf(contract.id, true), `ALSM-Contract-${contract.contractNumber}.pdf`);
+  } catch (error) {
+    toast.error(documentError(error));
+  }
+}
 
 export const EnterpriseQuotesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -699,8 +708,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-[#DCE3EC]">
+                <div className="sm:pr-5 space-y-1.5">
                   <span className="text-xs text-slate-600 uppercase tracking-wider block font-semibold">
                     1. Proposed Quotes
                   </span>
@@ -708,16 +717,16 @@ export const EnterpriseQuotesPage: React.FC = () => {
                   <span className="text-xs text-slate-600 font-medium block">{formatVnd(totalPipelineValue)}</span>
                 </div>
 
-                <div className="p-4 bg-amber-50/50 rounded-xl border border-amber-100 space-y-1.5">
-                  <span className="text-xs text-amber-900 uppercase tracking-wider block font-semibold">
+                <div className="sm:px-5 space-y-1.5">
+                  <span className="text-xs text-amber-800 uppercase tracking-wider block font-semibold">
                     2. Awaiting Signature
                   </span>
                   <div className="text-xl font-bold text-amber-950">{pendingSignatureContracts} contracts</div>
                   <span className="text-xs text-amber-800 font-medium block">Awaiting customer countersign</span>
                 </div>
 
-                <div className="p-4 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-1.5">
-                  <span className="text-xs text-emerald-900 uppercase tracking-wider block font-semibold">
+                <div className="sm:pl-5 space-y-1.5">
+                  <span className="text-xs text-emerald-800 uppercase tracking-wider block font-semibold">
                     3. Executed & Active MSAs
                   </span>
                   <div className="text-xl font-bold text-emerald-950">{activeContracts} executed</div>
@@ -746,8 +755,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
                 <Layers className="w-4 h-4 text-purple-600" />
                 Service Model Breakdown
               </h2>
-              <div className="space-y-3 text-xs">
-                <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1">
+              <div className="divide-y divide-[#F4F7FB] text-xs">
+                <div className="pb-3 space-y-1">
                   <div className="flex items-center justify-between font-bold text-slate-800">
                     <span>Platform-Based Modernization</span>
                     <span className="text-[#244A70] font-bold">
@@ -759,7 +768,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-100 space-y-1">
+                <div className="pt-3 space-y-1">
                   <div className="flex items-center justify-between font-bold text-slate-800">
                     <span>Managed Modernization Services</span>
                     <span className="text-emerald-800 font-bold">
@@ -790,7 +799,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                       {pendingSignatureContracts} Pending Customer Signature
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 font-medium mt-1 max-w-2xl leading-relaxed">
+                  <p className="text-xs text-slate-600 font-medium mt-1 max-w-[65ch] leading-relaxed">
                     Contracts currently in signature routing, countersigned by ALSM and awaiting customer representative signature to activate service entitlements.
                   </p>
                 </div>
@@ -1064,9 +1073,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => {
-                                window.open(contractsApi.getPdfUrl(c.id), '_blank');
-                              }}
+                              onClick={() => void downloadContractPdf(c)}
                               className="text-xs px-2.5 text-slate-700 border-slate-300 hover:bg-slate-50"
                               title="Download certified PDF agreement"
                             >
@@ -1503,9 +1510,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => {
-                                window.open(contractsApi.getPdfUrl(c.id), '_blank');
-                              }}
+                              onClick={() => void downloadContractPdf(c)}
                               className="w-7 h-7 p-0 text-slate-700 border-slate-300 hover:bg-slate-50 inline-flex items-center justify-center"
                               title="Download certified PDF agreement"
                             >

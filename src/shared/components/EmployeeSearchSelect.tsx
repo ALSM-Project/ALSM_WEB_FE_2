@@ -65,7 +65,7 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Keep search parameters in a ref to avoid callback recreation and render loops
   const searchParamsRef = useRef({
@@ -243,7 +243,7 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
             ) : null}
           </div>
 
-          {helperText && <p className="text-xs text-slate-500 mt-1">{helperText}</p>}
+          {helperText && <p className="text-xs text-slate-600 mt-1 max-w-prose leading-relaxed">{helperText}</p>}
 
           {/* Autocomplete Results Popover */}
           {isOpen && query.trim().length >= 2 && (

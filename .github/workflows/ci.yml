@@ -44,8 +44,79 @@ jobs:
       - name: Code Linting
         run: npx oxlint
 
+      - name: Run Automated Tests
+        run: npm test
+
       - name: TypeScript Type Check
         run: npx tsc -b
 
+      - name: Run Automated Tests
+        run: npm run test
+
       - name: Build Frontend Application
         run: npm run build
+
+  publish_release:
+    name: Publish verified Staff Portal source release
+    needs: validate
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Ensure tested SHA is develop HEAD
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CI_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          HEAD_SHA="$(gh api "repos/$REPO/branches/develop" --jq '.commit.sha')"
+          if [[ "$HEAD_SHA" == "$CI_SHA" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Superseded commit: $CI_SHA"
+          fi
+
+      - name: Checkout tested commit
+        if: steps.current.outputs.publish == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Package source and checksum
+        if: steps.current.outputs.publish == 'true'
+        env:
+          CI_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="alsm-staff-source-${CI_SHA}.tar.gz"
+          git archive --format=tar.gz --output="$ARCHIVE" HEAD
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+
+      - name: Publish immutable GitHub Release
+        if: steps.current.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CI_SHA: ${{ github.sha }}
+          CI_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="alsm-staff-${CI_SHA}"
+          ARCHIVE="alsm-staff-source-${CI_SHA}.tar.gz"
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists: $TAG"
+            exit 0
+          fi
+
+          gh release create "$TAG"             "$ARCHIVE"             "$ARCHIVE.sha256"             --repo "$REPO"             --target "$CI_SHA"             --title "ALSM Staff Portal $CI_SHA"             --notes "Verified source release. CI: $CI_URL. No AWS Production deployment."             --latest=false

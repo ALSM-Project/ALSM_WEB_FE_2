@@ -1,31 +1,32 @@
 import React, { useEffect, useRef } from 'react';
-import { Outlet, useSearchParams } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { consumeHandoff, staffDestination, staffLoginUrl } from './handoffUrl';
 import { tokenStore } from '@/services/api/tokenStore';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
+const userPortalOrigin = () => import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
+
 export const AuthCallbackPage = () => {
-  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const handled = useRef(false);
 
   useEffect(() => {
     if (handled.current) return;
     handled.current = true;
-    const hashParams = new URLSearchParams(window.location.hash.slice(1));
-    const accessToken = searchParams.get('access_token') || hashParams.get('access_token');
-    const refreshToken = searchParams.get('refresh_token') || hashParams.get('refresh_token');
-
-    if (accessToken && refreshToken) {
-      void tokenStore.acceptTokens({ accessToken, refreshToken })
-        .then(() => { window.location.href = '/dashboard'; })
-        .catch(() => {
-          const loginUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
-          window.location.href = `${loginUrl}/login`;
-        });
-    } else {
-      const loginUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
-      window.location.href = `${loginUrl}/login`;
+    // Older FE1 releases may still send a query pair during the rollout.
+    const { accessToken, refreshToken, next } = consumeHandoff();
+    const destination = staffDestination(next);
+    const login = () => window.location.replace(destination
+      ? staffLoginUrl(userPortalOrigin(), window.location.origin, destination)
+      : new URL('/login', userPortalOrigin()).href);
+    if (!accessToken || !refreshToken) {
+      login();
+      return;
     }
-  }, [searchParams]);
+    void tokenStore.acceptTokens({ accessToken, refreshToken })
+      .then(() => navigate(destination ?? '/dashboard', { replace: true }))
+      .catch(login);
+  }, [navigate]);
 
   return (
     <div className="flex h-screen w-screen items-center justify-center">
@@ -36,7 +37,14 @@ export const AuthCallbackPage = () => {
 
 export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
   const { user, isLoading } = useAuth();
-  
+  const { pathname, search, hash } = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      window.location.replace(staffLoginUrl(userPortalOrigin(), window.location.origin, pathname + search + hash));
+    }
+  }, [user, isLoading, pathname, search, hash]);
+
   if (isLoading) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
@@ -44,22 +52,31 @@ export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => 
       </div>
     );
   }
-
-  if (!user) {
-    const loginUrl = import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
-    const staffUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3002';
-    window.location.href = `${loginUrl}/login?returnTo=${encodeURIComponent(`${staffUrl}/auth/callback`)}`;
-    return null;
-  }
-
+  if (!user) return null;
   return children ? <>{children}</> : <Outlet />;
 };
 
-export const PermissionGuard = ({ permission, children, platformAdminOnly = false }: { permission: string; children?: React.ReactNode; platformAdminOnly?: boolean }) => {
+export const PermissionGuard = ({
+  permission,
+  anyPermissions,
+  children,
+  platformAdminOnly = false,
+}: {
+  permission?: string;
+  anyPermissions?: string[];
+  children?: React.ReactNode;
+  platformAdminOnly?: boolean;
+}) => {
   const { user, hasPermission } = useAuth();
 
+  const hasSingle = permission ? hasPermission(permission) : true;
+  const hasAny =
+    anyPermissions && anyPermissions.length > 0
+      ? anyPermissions.some((p) => hasPermission(p))
+      : true;
+
   // Presentation only: the backend independently checks persisted authority.
-  if ((platformAdminOnly && user?.isPlatformAdmin !== true) || !hasPermission(permission)) {
+  if ((platformAdminOnly && user?.isPlatformAdmin !== true) || !hasSingle || !hasAny) {
     return (
       <div className="flex flex-col items-center justify-center h-screen space-y-4">
         <div className="text-red-500 text-6xl">🔒</div>
