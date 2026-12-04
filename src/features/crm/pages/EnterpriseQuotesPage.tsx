@@ -307,9 +307,20 @@ export const EnterpriseQuotesPage: React.FC = () => {
   const acceptedQuotes = quotes.filter((q) => q.status === 'ACCEPTED' || q.status === 'CONVERTED_TO_CONTRACT').length;
   const totalContracts = contracts.length;
 
-  const pendingSignatureList = contracts.filter(isContractPendingCustomerSign);
-  const activeContractsList = contracts.filter(isContractCustomerSigned);
-  const expiredContractsList = contracts.filter((c) => {
+  const sortedContracts = useMemo(() => {
+    return [...contracts].sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : NaN;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : NaN;
+      if (Number.isFinite(ta) && Number.isFinite(tb)) {
+        return ta - tb;
+      }
+      return 0;
+    });
+  }, [contracts]);
+
+  const pendingSignatureList = sortedContracts.filter(isContractPendingCustomerSign);
+  const activeContractsList = sortedContracts.filter(isContractCustomerSigned);
+  const expiredContractsList = sortedContracts.filter((c) => {
     const s = String(c.status || '').toUpperCase();
     const cs = String(c.contractStatus || '').toUpperCase();
     return s === 'EXPIRED' || s === 'TERMINATED' || cs === 'EXPIRED' || cs === 'TERMINATED';
@@ -411,7 +422,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
 
   // Filtered lists for the 7 tabs
   const pendingApprovalQuotes = quotes.filter((q) => q.status === 'PENDING_APPROVAL');
-  const pendingApprovalContracts = contracts.filter((c) => c.lifecycleStatus === 'INTERNAL_REVIEW' || c.status === 'DRAFT');
+  const pendingApprovalContracts = sortedContracts.filter((c) => c.lifecycleStatus === 'INTERNAL_REVIEW' || c.status === 'DRAFT');
 
   // Filtered contracts for the table
   const tableContracts = useMemo(() => {
@@ -420,8 +431,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
     if (activeTab === 'EXPIRED_TERMINATED') return expiredContractsList;
     if (contractSignatureFilter === 'SIGNED') return activeContractsList;
     if (contractSignatureFilter === 'UNSIGNED') return pendingSignatureList;
-    return contracts;
-  }, [activeTab, contractSignatureFilter, pendingSignatureList, activeContractsList, expiredContractsList, contracts]);
+    return sortedContracts;
+  }, [activeTab, contractSignatureFilter, pendingSignatureList, activeContractsList, expiredContractsList, sortedContracts]);
 
   // Paginated slices
   const paginatedPendingSignatures = useMemo(() => {
@@ -535,9 +546,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
         {/* 1. Total Quotes */}
         <div
           onClick={() => setActiveTab('QUOTES')}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${
-            activeTab === 'QUOTES' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${activeTab === 'QUOTES' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">
             Total Quotes
@@ -551,9 +561,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
         {/* 2. Pending Approval */}
         <div
           onClick={() => setActiveTab('PENDING_APPROVAL')}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${
-            activeTab === 'PENDING_APPROVAL' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${activeTab === 'PENDING_APPROVAL' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider block">
             Pending Approval
@@ -584,9 +593,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
             setActiveTab('CONTRACTS');
             setContractSignatureFilter('ALL');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${
-            activeTab === 'CONTRACTS' && contractSignatureFilter === 'ALL' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${activeTab === 'CONTRACTS' && contractSignatureFilter === 'ALL' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-[#244A70] uppercase tracking-wider block">
             Total Contracts
@@ -602,9 +610,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
           onClick={() => {
             setActiveTab('PENDING_SIGNATURE');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${
-            activeTab === 'PENDING_SIGNATURE' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${activeTab === 'PENDING_SIGNATURE' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider block">
             Awaiting Signature
@@ -620,9 +627,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
           onClick={() => {
             setActiveTab('ACTIVE_CONTRACTS');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-emerald-500 ${
-            activeTab === 'ACTIVE_CONTRACTS' ? 'border-emerald-500 ring-2 ring-emerald-300/20 bg-emerald-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-emerald-500 ${activeTab === 'ACTIVE_CONTRACTS' ? 'border-emerald-500 ring-2 ring-emerald-300/20 bg-emerald-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-emerald-800 uppercase tracking-wider block">
             Active Contracts
@@ -669,20 +675,18 @@ export const EnterpriseQuotesPage: React.FC = () => {
                 else if (tab.id === 'ACTIVE_CONTRACTS') setContractSignatureFilter('SIGNED');
                 else setContractSignatureFilter('ALL');
               }}
-              className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === tab.id
+              className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === tab.id
                   ? 'border-[#244A70] text-[#244A70] font-bold'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
+                }`}
             >
               <span>{tab.label}</span>
               {tab.count !== null && (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                    activeTab === tab.id
+                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${activeTab === tab.id
                       ? 'bg-blue-100 text-[#244A70]'
                       : 'bg-slate-100 text-slate-700'
-                  }`}
+                    }`}
                 >
                   {tab.count}
                 </span>
@@ -1296,249 +1300,245 @@ export const EnterpriseQuotesPage: React.FC = () => {
         activeTab === 'PENDING_SIGNATURE' ||
         activeTab === 'ACTIVE_CONTRACTS' ||
         activeTab === 'EXPIRED_TERMINATED') && (
-        <div className="space-y-4">
-          {/* Contracts Filter Toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-slate-200 shadow-2xs">
-            <div className="flex-1 max-w-md relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none shrink-0" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search contract number, title, customer legal entity..."
-                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {/* Quick Filter Buttons without nested card look */}
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant={contractSignatureFilter === 'ALL' ? 'secondary' : 'outline'}
-                  size="sm"
-                  onClick={() => setContractSignatureFilter('ALL')}
-                  className={`h-8 text-xs px-3 cursor-pointer font-medium ${
-                    contractSignatureFilter === 'ALL'
-                      ? 'bg-slate-200 text-slate-900 border-slate-300 font-bold'
-                      : 'bg-white text-slate-600 border-slate-300 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  All ({totalContracts})
-                </Button>
-                <Button
-                  variant={contractSignatureFilter === 'SIGNED' ? 'secondary' : 'outline'}
-                  size="sm"
-                  onClick={() => setContractSignatureFilter('SIGNED')}
-                  className={`h-8 text-xs px-3 cursor-pointer font-medium inline-flex items-center gap-1.5 ${
-                    contractSignatureFilter === 'SIGNED'
-                      ? 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold'
-                      : 'bg-white text-slate-600 border-slate-300 hover:text-emerald-800 hover:bg-emerald-50/50'
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Signed ({activeContracts})</span>
-                </Button>
-                <Button
-                  variant={contractSignatureFilter === 'UNSIGNED' ? 'secondary' : 'outline'}
-                  size="sm"
-                  onClick={() => setContractSignatureFilter('UNSIGNED')}
-                  className={`h-8 text-xs px-3 cursor-pointer font-medium inline-flex items-center gap-1.5 ${
-                    contractSignatureFilter === 'UNSIGNED'
-                      ? 'bg-amber-100 text-amber-900 border-amber-300 font-bold'
-                      : 'bg-white text-slate-600 border-slate-300 hover:text-amber-800 hover:bg-amber-50/50'
-                  }`}
-                >
-                  <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>Awaiting Customer ({pendingSignatureContracts})</span>
-                </Button>
+          <div className="space-y-4">
+            {/* Contracts Filter Toolbar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-slate-200 shadow-2xs">
+              <div className="flex-1 max-w-md relative">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none shrink-0" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search contract number, title, customer legal entity..."
+                  className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                />
               </div>
 
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => navigate('/sales/contracts/new')}
-                className="h-8 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-3 inline-flex items-center gap-1.5 shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>Create Contract</span>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Quick Filter Buttons without nested card look */}
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant={contractSignatureFilter === 'ALL' ? 'secondary' : 'outline'}
+                    size="sm"
+                    onClick={() => setContractSignatureFilter('ALL')}
+                    className={`h-8 text-xs px-3 cursor-pointer font-medium ${contractSignatureFilter === 'ALL'
+                        ? 'bg-slate-200 text-slate-900 border-slate-300 font-bold'
+                        : 'bg-white text-slate-600 border-slate-300 hover:text-slate-900 hover:bg-slate-50'
+                      }`}
+                  >
+                    All ({totalContracts})
+                  </Button>
+                  <Button
+                    variant={contractSignatureFilter === 'SIGNED' ? 'secondary' : 'outline'}
+                    size="sm"
+                    onClick={() => setContractSignatureFilter('SIGNED')}
+                    className={`h-8 text-xs px-3 cursor-pointer font-medium inline-flex items-center gap-1.5 ${contractSignatureFilter === 'SIGNED'
+                        ? 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold'
+                        : 'bg-white text-slate-600 border-slate-300 hover:text-emerald-800 hover:bg-emerald-50/50'
+                      }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Signed ({activeContracts})</span>
+                  </Button>
+                  <Button
+                    variant={contractSignatureFilter === 'UNSIGNED' ? 'secondary' : 'outline'}
+                    size="sm"
+                    onClick={() => setContractSignatureFilter('UNSIGNED')}
+                    className={`h-8 text-xs px-3 cursor-pointer font-medium inline-flex items-center gap-1.5 ${contractSignatureFilter === 'UNSIGNED'
+                        ? 'bg-amber-100 text-amber-900 border-amber-300 font-bold'
+                        : 'bg-white text-slate-600 border-slate-300 hover:text-amber-800 hover:bg-amber-50/50'
+                      }`}
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span>Awaiting Customer ({pendingSignatureContracts})</span>
+                  </Button>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigate('/sales/contracts/new')}
+                  className="h-8 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-3 inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Create Contract</span>
+                </Button>
+              </div>
             </div>
-          </div>
 
-          {/* Contracts Table */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap">
-                    <th className="py-3.5 px-4 min-w-[160px]">Contract Number</th>
-                    <th className="py-3.5 px-4 min-w-[200px]">Contract Name</th>
-                    <th className="py-3.5 px-4 min-w-[170px]">Customer</th>
-                    <th className="py-3.5 px-4 min-w-[150px]">Organization</th>
-                    <th className="py-3.5 px-4 min-w-[160px]">Contract Type</th>
-                    <th className="py-3.5 px-4 min-w-[140px]">Service Model</th>
-                    <th className="py-3.5 px-4 min-w-[160px]">Plan</th>
-                    <th className="py-3.5 px-4 min-w-[130px]">Contract Value</th>
-                    <th className="py-3.5 px-4 min-w-[120px]">Effective Date</th>
-                    <th className="py-3.5 px-4 min-w-[120px]">Expiration Date</th>
-                    <th className="py-3.5 px-4 min-w-[170px]">Signature Status</th>
-                    <th className="py-3.5 px-4 min-w-[120px]">Contract Status</th>
-                    <th className="py-3.5 px-4 text-right min-w-[130px]">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {contractsLoading && contracts.length === 0 ? (
-                    <tr>
-                      <td colSpan={13} className="py-8 text-center text-slate-500">
-                        Loading legal enterprise contracts...
-                      </td>
+            {/* Contracts Table */}
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap">
+                      <th className="py-3.5 px-4 min-w-[160px]">Contract Number</th>
+                      <th className="py-3.5 px-4 min-w-[200px]">Contract Name</th>
+                      <th className="py-3.5 px-4 min-w-[170px]">Customer</th>
+                      <th className="py-3.5 px-4 min-w-[150px]">Organization</th>
+                      <th className="py-3.5 px-4 min-w-[160px]">Contract Type</th>
+                      <th className="py-3.5 px-4 min-w-[140px]">Service Model</th>
+                      <th className="py-3.5 px-4 min-w-[160px]">Plan</th>
+                      <th className="py-3.5 px-4 min-w-[130px]">Contract Value</th>
+                      <th className="py-3.5 px-4 min-w-[120px]">Effective Date</th>
+                      <th className="py-3.5 px-4 min-w-[120px]">Expiration Date</th>
+                      <th className="py-3.5 px-4 min-w-[170px]">Signature Status</th>
+                      <th className="py-3.5 px-4 min-w-[120px]">Contract Status</th>
+                      <th className="py-3.5 px-4 text-right min-w-[130px]">Actions</th>
                     </tr>
-                  ) : tableContracts.length === 0 ? (
-                    <tr>
-                      <td colSpan={13} className="py-8 text-center text-slate-500">
-                        No contracts found in this category.
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedTableContracts.map((c) => (
-                      <tr
-                        key={c.id}
-                        onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                        className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                      >
-                        {/* 1. Contract Number */}
-                        <td className="py-4 px-4 font-mono font-bold text-[#17263A] group-hover:text-[#244A70] whitespace-nowrap">
-                          {c.contractNumber}
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {contractsLoading && contracts.length === 0 ? (
+                      <tr>
+                        <td colSpan={13} className="py-8 text-center text-slate-500">
+                          Loading legal enterprise contracts...
                         </td>
-
-                        {/* 2. Contract Name */}
-                        <td className="py-4 px-4 max-w-[240px]">
-                          <span className="font-semibold text-slate-900 truncate block" title={c.title}>
-                            {c.title || 'Enterprise Modernization Agreement'}
-                          </span>
+                      </tr>
+                    ) : tableContracts.length === 0 ? (
+                      <tr>
+                        <td colSpan={13} className="py-8 text-center text-slate-500">
+                          No contracts found in this category.
                         </td>
+                      </tr>
+                    ) : (
+                      paginatedTableContracts.map((c) => (
+                        <tr
+                          key={c.id}
+                          onClick={() => navigate(`/sales/contracts/${c.id}`)}
+                          className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                        >
+                          {/* 1. Contract Number */}
+                          <td className="py-4 px-4 font-mono font-bold text-[#17263A] group-hover:text-[#244A70] whitespace-nowrap">
+                            {c.contractNumber}
+                          </td>
 
-                        {/* 3. Customer */}
-                        <td className="py-4 px-4">
-                          <span className="font-bold text-slate-800 block">
-                            {c.customer?.companyName || c.customer?.representativeName || c.organizationName || 'Customer'}
-                          </span>
-                        </td>
+                          {/* 2. Contract Name */}
+                          <td className="py-4 px-4 max-w-[240px]">
+                            <span className="font-semibold text-slate-900 truncate block" title={c.title}>
+                              {c.title || 'Enterprise Modernization Agreement'}
+                            </span>
+                          </td>
 
-                        {/* 4. Organization */}
-                        <td className="py-4 px-4">
-                          <span className="text-slate-700 font-mono text-xs block">
-                            {c.organizationName || c.organizationId?.slice(0, 8) || 'Tenant'}
-                          </span>
-                        </td>
+                          {/* 3. Customer */}
+                          <td className="py-4 px-4">
+                            <span className="font-bold text-slate-800 block">
+                              {c.customer?.companyName || c.customer?.representativeName || c.organizationName || 'Customer'}
+                            </span>
+                          </td>
 
-                        {/* 5. Contract Type */}
-                        <td className="py-4 px-4 text-slate-700">
-                          {(c.contractType || 'ENTERPRISE_MSA').replace(/_/g, ' ')}
-                        </td>
+                          {/* 4. Organization */}
+                          <td className="py-4 px-4">
+                            <span className="text-slate-700 font-mono text-xs block">
+                              {c.organizationName || c.organizationId?.slice(0, 8) || 'Tenant'}
+                            </span>
+                          </td>
 
-                        {/* 6. Service Model */}
-                        <td className="py-4 px-4">
-                          <span
-                            className={`inline-block px-2.5 py-1 rounded text-xs font-semibold ${
-                              c.serviceMode === 'WE_CONVERT_FOR_YOU' || c.serviceMode === 'HYBRID'
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                : 'bg-blue-50 text-[#244A70] border border-blue-200'
-                            }`}
-                          >
-                            {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Modernization Services' : 'Platform-Based Modernization'}
-                          </span>
-                        </td>
+                          {/* 5. Contract Type */}
+                          <td className="py-4 px-4 text-slate-700">
+                            {(c.contractType || 'ENTERPRISE_MSA').replace(/_/g, ' ')}
+                          </td>
 
-                        {/* 7. Plan */}
-                        <td className="py-4 px-4 font-semibold text-slate-800">
-                          {c.plan || 'Enterprise Core Modernization'}
-                        </td>
+                          {/* 6. Service Model */}
+                          <td className="py-4 px-4">
+                            <span
+                              className={`inline-block px-2.5 py-1 rounded text-xs font-semibold ${c.serviceMode === 'WE_CONVERT_FOR_YOU' || c.serviceMode === 'HYBRID'
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  : 'bg-blue-50 text-[#244A70] border border-blue-200'
+                                }`}
+                            >
+                              {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Modernization Services' : 'Platform-Based Modernization'}
+                            </span>
+                          </td>
 
-                        {/* 8. Contract Value */}
-                        <td className="py-4 px-4 font-mono font-bold text-emerald-800 whitespace-nowrap">
-                          {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
-                        </td>
+                          {/* 7. Plan */}
+                          <td className="py-4 px-4 font-semibold text-slate-800">
+                            {c.plan || 'Enterprise Core Modernization'}
+                          </td>
 
-                        {/* 9. Effective Date */}
-                        <td className="py-4 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
-                          {c.effectiveDate ? new Date(c.effectiveDate).toLocaleDateString('en-US') : 'Immediate'}
-                        </td>
+                          {/* 8. Contract Value */}
+                          <td className="py-4 px-4 font-mono font-bold text-emerald-800 whitespace-nowrap">
+                            {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
+                          </td>
 
-                        {/* 10. Expiration Date */}
-                        <td className="py-4 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
-                          {c.endDate ? new Date(c.endDate).toLocaleDateString('en-US') : '12 months'}
-                        </td>
+                          {/* 9. Effective Date */}
+                          <td className="py-4 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
+                            {c.effectiveDate ? new Date(c.effectiveDate).toLocaleDateString('en-US') : 'Immediate'}
+                          </td>
 
-                        {/* 11. Signature Status */}
-                        <td className="py-4 px-4 whitespace-nowrap">
-                          {getSignatureBadge(c)}
-                        </td>
+                          {/* 10. Expiration Date */}
+                          <td className="py-4 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
+                            {c.endDate ? new Date(c.endDate).toLocaleDateString('en-US') : '12 months'}
+                          </td>
 
-                        {/* 12. Contract Status */}
-                        <td className="py-4 px-4 whitespace-nowrap">
-                          {getContractStatusBadge(c)}
-                        </td>
+                          {/* 11. Signature Status */}
+                          <td className="py-4 px-4 whitespace-nowrap">
+                            {getSignatureBadge(c)}
+                          </td>
 
-                        {/* 13. Actions */}
-                        <td className="py-4 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1.5">
-                            {isContractPendingCustomerSign(c) && (
+                          {/* 12. Contract Status */}
+                          <td className="py-4 px-4 whitespace-nowrap">
+                            {getContractStatusBadge(c)}
+                          </td>
+
+                          {/* 13. Actions */}
+                          <td className="py-4 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-end gap-1.5">
+                              {isContractPendingCustomerSign(c) && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleCopySigningLink(c)}
+                                  className="text-xs px-2 py-1 text-slate-700 border-slate-300 hover:bg-slate-50"
+                                  title="Copy e-signature link to clipboard"
+                                >
+                                  {copiedContractId === c.id ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </Button>
+                              )}
+
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handleCopySigningLink(c)}
-                                className="text-xs px-2 py-1 text-slate-700 border-slate-300 hover:bg-slate-50"
-                                title="Copy e-signature link to clipboard"
+                                onClick={() => navigate(`/sales/contracts/${c.id}`)}
+                                className="text-xs px-2.5 text-slate-700 border-slate-300 hover:bg-slate-50"
                               >
-                                {copiedContractId === c.id ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                ) : (
-                                  <Copy className="w-3.5 h-3.5" />
-                                )}
+                                View
                               </Button>
-                            )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => void downloadContractPdf(c)}
+                                className="w-7 h-7 p-0 text-slate-700 border-slate-300 hover:bg-slate-50 inline-flex items-center justify-center"
+                                title="Download certified PDF agreement"
+                              >
+                                <Download className="w-3.5 h-3.5 shrink-0" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="text-xs px-2.5 text-slate-700 border-slate-300 hover:bg-slate-50"
-                            >
-                              View
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => void downloadContractPdf(c)}
-                              className="w-7 h-7 p-0 text-slate-700 border-slate-300 hover:bg-slate-50 inline-flex items-center justify-center"
-                              title="Download certified PDF agreement"
-                            >
-                              <Download className="w-3.5 h-3.5 shrink-0" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              {!contractsLoading && tableContracts.length > 0 && (
+                <TablePagination
+                  currentPage={contractsTablePage}
+                  pageSize={contractsTablePageSize}
+                  totalItems={tableContracts.length}
+                  itemName="contracts"
+                  onPageChange={setContractsTablePage}
+                  onPageSizeChange={setContractsTablePageSize}
+                  ariaLabel="Contracts per page"
+                />
+              )}
             </div>
-
-            {!contractsLoading && tableContracts.length > 0 && (
-              <TablePagination
-                currentPage={contractsTablePage}
-                pageSize={contractsTablePageSize}
-                totalItems={tableContracts.length}
-                itemName="contracts"
-                onPageChange={setContractsTablePage}
-                onPageSizeChange={setContractsTablePageSize}
-                ariaLabel="Contracts per page"
-              />
-            )}
           </div>
-        </div>
-      )}
+        )}
 
       {/* Quote Preview Modal */}
       {previewQuote && (

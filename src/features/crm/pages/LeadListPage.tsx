@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Search, Plus, Filter, Phone, Mail, Building, 
+import {
+  Search, Plus, Filter, Phone, Mail, Building,
   ArrowRight, TrendingUp, Users, ArrowUpDown, UserCheck,
   ChevronLeft, ChevronRight
 } from 'lucide-react';
@@ -16,7 +16,8 @@ export const LeadListPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState('ALL');
-  const [sortByScoreDesc, setSortByScoreDesc] = useState(true);
+  type LeadSortMode = 'CREATED_ASC' | 'CREATED_DESC' | 'SCORE_DESC' | 'SCORE_ASC';
+  const [sortMode, setSortMode] = useState<LeadSortMode>('CREATED_ASC');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
@@ -48,19 +49,50 @@ export const LeadListPage: React.FC = () => {
     fetchLeads();
   };
 
+  const getLeadTimestamp = (lead: LeadDto): number => {
+    const raw = lead.createdAt || lead.lastContactAt || lead.updatedAt;
+    if (!raw) return 0;
+    const ts = new Date(raw).getTime();
+    return Number.isFinite(ts) ? ts : 0;
+  };
+
   const sortedLeads = useMemo(() => {
     return [...leads].sort((a, b) => {
-      if (sortByScoreDesc) {
+      if (sortMode === 'CREATED_ASC') {
+        return getLeadTimestamp(a) - getLeadTimestamp(b);
+      }
+      if (sortMode === 'CREATED_DESC') {
+        return getLeadTimestamp(b) - getLeadTimestamp(a);
+      }
+      if (sortMode === 'SCORE_DESC') {
         return (b.score || 0) - (a.score || 0);
       }
       return (a.score || 0) - (b.score || 0);
     });
-  }, [leads, sortByScoreDesc]);
+  }, [leads, sortMode]);
+
+  const cycleSortMode = () => {
+    setSortMode((prev) => {
+      if (prev === 'CREATED_ASC') return 'CREATED_DESC';
+      if (prev === 'CREATED_DESC') return 'SCORE_DESC';
+      if (prev === 'SCORE_DESC') return 'SCORE_ASC';
+      return 'CREATED_ASC';
+    });
+  };
+
+  const sortLabel =
+    sortMode === 'CREATED_ASC'
+      ? 'Oldest to Newest'
+      : sortMode === 'CREATED_DESC'
+        ? 'Newest to Oldest'
+        : sortMode === 'SCORE_DESC'
+          ? 'Score: High-to-Low'
+          : 'Score: Low-to-High';
 
   // Reset to first page when filtering or searching
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, stageFilter, sortByScoreDesc]);
+  }, [searchTerm, stageFilter, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(sortedLeads.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -150,23 +182,23 @@ export const LeadListPage: React.FC = () => {
               <button
                 key={st}
                 onClick={() => { setStageFilter(st); setCurrentPage(1); }}
-                className={`h-8 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center transition-all cursor-pointer ${
-                  stageFilter === st
+                className={`h-8 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center transition-all cursor-pointer ${stageFilter === st
                     ? 'bg-[#244A70] text-white shadow-2xs'
                     : 'bg-[#F8FAFC] text-slate-700 hover:bg-[#DCE3EC]'
-                }`}
+                  }`}
               >
                 {st.charAt(0) + st.slice(1).toLowerCase()}
               </button>
             ))}
 
             <button
-              onClick={() => setSortByScoreDesc(!sortByScoreDesc)}
-              className="ml-2 h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shadow-2xs"
-              title="Toggle sort by lead qualification score"
+              type="button"
+              onClick={cycleSortMode}
+              className="ml-2 h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shadow-2xs whitespace-nowrap"
+              title="Change lead sort order"
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span>Score: {sortByScoreDesc ? 'High-to-Low' : 'Low-to-High'}</span>
+              <span>{sortLabel}</span>
             </button>
           </div>
         </div>
