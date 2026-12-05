@@ -137,6 +137,12 @@ export function findActiveMenuItemId(items: MenuItem[], pathname: string): strin
   const exact = leafNodes.find((n) => n.path === cleanPath);
   if (exact) return exact.id;
 
+  // Quality review oversight route belongs to Quality Review (/review), not Team Lead Assignment (/admin/projects)
+  if (/^\/admin\/projects\/[^/]+\/conversions\/[^/]+\/quality-review$/.test(cleanPath)) {
+    const reviewNode = leafNodes.find((n) => n.path === '/review' || n.path === '/conversions/quality-review');
+    if (reviewNode) return reviewNode.id;
+  }
+
   // 2. Longest prefix match for sub-paths (excluding root '/')
   let bestMatch: { id: string; path: string } | null = null;
   let maxLen = 0;

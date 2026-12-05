@@ -368,9 +368,7 @@ export const SettingsPage: React.FC = () => {
                       <h2 className="text-sm font-bold text-[#17263A]">
                         Settlement Bank Accounts
                       </h2>
-                      <p className="text-xs text-slate-600 max-w-[65ch] mt-0.5">
-                        Enterprise bank accounts for customer invoice receipts & contract settlements.
-                      </p>
+                     
                     </div>
                   </div>
                 </div>

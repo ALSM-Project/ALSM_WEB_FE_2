@@ -16,7 +16,8 @@ export const LeadListPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState('ALL');
-  const [sortByScoreDesc, setSortByScoreDesc] = useState(true);
+  type LeadSortOption = 'date_desc' | 'date_asc' | 'score_desc' | 'score_asc';
+  const [sortOption, setSortOption] = useState<LeadSortOption>('date_desc');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
@@ -49,18 +50,32 @@ export const LeadListPage: React.FC = () => {
   };
 
   const sortedLeads = useMemo(() => {
+    const getLeadTimestamp = (lead: LeadDto) => {
+      const raw = lead.lastContactAt || lead.updatedAt || lead.createdAt;
+      if (!raw) return 0;
+      const ms = new Date(raw).getTime();
+      return Number.isNaN(ms) ? 0 : ms;
+    };
+
     return [...leads].sort((a, b) => {
-      if (sortByScoreDesc) {
-        return (b.score || 0) - (a.score || 0);
+      switch (sortOption) {
+        case 'date_desc':
+          return getLeadTimestamp(b) - getLeadTimestamp(a);
+        case 'date_asc':
+          return getLeadTimestamp(a) - getLeadTimestamp(b);
+        case 'score_asc':
+          return (a.score || 0) - (b.score || 0);
+        case 'score_desc':
+        default:
+          return (b.score || 0) - (a.score || 0);
       }
-      return (a.score || 0) - (b.score || 0);
     });
-  }, [leads, sortByScoreDesc]);
+  }, [leads, sortOption]);
 
   // Reset to first page when filtering or searching
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, stageFilter, sortByScoreDesc]);
+  }, [searchTerm, stageFilter, sortOption]);
 
   const totalPages = Math.max(1, Math.ceil(sortedLeads.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -160,14 +175,20 @@ export const LeadListPage: React.FC = () => {
               </button>
             ))}
 
-            <button
-              onClick={() => setSortByScoreDesc(!sortByScoreDesc)}
-              className="ml-2 h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shadow-2xs"
-              title="Toggle sort by lead qualification score"
-            >
+            <div className="ml-2 h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0">
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span>Score: {sortByScoreDesc ? 'High-to-Low' : 'Low-to-High'}</span>
-            </button>
+              <select
+                aria-label="Sort leads"
+                value={sortOption}
+                onChange={(e) => setSortOption(e.target.value as LeadSortOption)}
+                className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1"
+              >
+                <option value="date_desc">Date: Newest First</option>
+                <option value="date_asc">Date: Oldest First</option>
+                <option value="score_desc">Score: High-to-Low</option>
+                <option value="score_asc">Score: Low-to-High</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>

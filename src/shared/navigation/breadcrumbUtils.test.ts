@@ -409,7 +409,7 @@ describe('breadcrumbUtils & Enterprise Navigation Hierarchy', () => {
         }
       );
       expect(res.breadcrumbs).toEqual([
-        { label: 'Team Lead Assignment', path: '/admin/projects' },
+        { label: 'Quality Review', path: '/review' },
         { label: 'Oracle Migration - Batch 01' },
       ]);
     });

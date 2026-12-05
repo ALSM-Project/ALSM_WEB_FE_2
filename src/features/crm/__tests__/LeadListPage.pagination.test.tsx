@@ -66,7 +66,7 @@ describe('LeadListPage Pagination Suite', () => {
     expect(screen.queryByText('Contact Person 1')).not.toBeInTheDocument();
 
     // Change page size to 5
-    const pageSizeSelect = screen.getByRole('combobox');
+    const pageSizeSelect = screen.getByDisplayValue('10');
     fireEvent.change(pageSizeSelect, { target: { value: '5' } });
 
     // Resets to Page 1 with 5 items

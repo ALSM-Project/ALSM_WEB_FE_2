@@ -127,9 +127,6 @@ export const SupportFeedbackPage: React.FC = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-[#17263A] tracking-tight">
             Feedback &amp; Reviews
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-600">
-            Review customer feedback submissions, manage resolution status, and monitor satisfaction ratings.
-          </p>
         </div>
 
         <button
