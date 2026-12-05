@@ -30,10 +30,11 @@ export interface BankAccountsSummary {
 export interface BankAccountsListResponse {
   items: BankAccount[];
   pagination: {
-    page: number;
     limit: number;
-    total: number;
-    totalPages: number;
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
   };
   summary: BankAccountsSummary;
 }
@@ -74,7 +75,7 @@ export interface BankAccountsQueryParams {
   search?: string;
   status?: 'active' | 'inactive' | 'all';
   currency?: string;
-  page?: number;
+  cursor?: string;
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';

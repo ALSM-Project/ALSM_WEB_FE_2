@@ -67,10 +67,13 @@ export interface OrganizationUsageItem {
 
 export interface ListOrganizationUsageResponse {
   items: OrganizationUsageItem[];
-  total: number;
-  page: number;
   limit: number;
-  totalPages: number;
+  pagination: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
   thresholds: UsageThresholds;
   lastSyncTime: string;
 }

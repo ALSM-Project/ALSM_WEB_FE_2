@@ -18,8 +18,12 @@ import {
   EligibleStaffItem,
   ElevationRoleCatalogItem,
 } from '../api/temporary-roles.api';
+import {
+  TargetProjectSelector,
+  formatProjectOrganization,
+} from './TargetProjectSelector';
 
-import { ProjectScopeDirectory, ProjectDirectoryItem } from './ProjectScopeDirectory';
+import { ProjectDirectoryItem } from './ProjectScopeDirectory';
 
 export interface GrantTemporaryRoleViewProps {
   onBack: () => void;
@@ -43,9 +47,18 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
 }) => {
   // Staff Directory Data
   const [staffList, setStaffList] = useState<EligibleStaffItem[]>([]);
-  const [totalStaff, setTotalStaff] = useState<number>(0);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [page, setPage] = useState<number>(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [pagination, setPagination] = useState<{
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  }>({
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
   const [loadingStaff, setLoadingStaff] = useState<boolean>(false);
   const [staffError, setStaffError] = useState<string | null>(null);
 
@@ -82,7 +95,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-      setPage(1);
+      setCursor(undefined);
     }, 300);
     return () => clearTimeout(timer);
   }, [search]);
@@ -98,14 +111,20 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
         currentRole: roleFilter !== 'ALL' ? roleFilter : undefined,
         accountStatus: accountStatusFilter !== 'ALL' ? accountStatusFilter : undefined,
         eligibility: eligibilityFilter !== 'ALL' ? eligibilityFilter : undefined,
-        page,
+        cursor,
         limit: 6,
       });
 
       if (res && Array.isArray(res.items) && res.items.length > 0) {
         setStaffList(res.items);
-        setTotalStaff(res.total);
-        setTotalPages(res.totalPages);
+        setPagination(
+          res.pagination || {
+            nextCursor: null,
+            previousCursor: null,
+            hasNextPage: false,
+            hasPreviousPage: false,
+          },
+        );
         if (res.departmentOptions?.length) setDepartmentOptions(res.departmentOptions);
         if (res.roleOptions?.length) setRoleOptions(res.roleOptions);
       } else {
@@ -187,8 +206,12 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
     }
 
     setStaffList(filtered);
-    setTotalStaff(filtered.length);
-    setTotalPages(Math.max(1, Math.ceil(filtered.length / 6)));
+    setPagination({
+      nextCursor: null,
+      previousCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    });
   };
 
   // Load elevation catalog from backend API
@@ -213,7 +236,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
     fetchStaff();
     fetchCatalog();
   }, [
-    page,
+    cursor,
     debouncedSearch,
     departmentFilter,
     roleFilter,
@@ -520,7 +543,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   value={departmentFilter}
                   onChange={(e) => {
                     setDepartmentFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
                 >
@@ -538,7 +561,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   value={roleFilter}
                   onChange={(e) => {
                     setRoleFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
                 >
@@ -556,7 +579,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   value={accountStatusFilter}
                   onChange={(e) => {
                     setAccountStatusFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
                 >
@@ -572,7 +595,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   value={eligibilityFilter}
                   onChange={(e) => {
                     setEligibilityFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
                 >
@@ -587,9 +610,9 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
           {/* Directory Table and Dossier Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Table (8 cols on lg) */}
-            <div className="lg:col-span-8 border-t border-b border-slate-200 overflow-hidden">
-              <div className="py-2.5 flex items-center justify-between text-xs border-b border-slate-200">
-                <span className="font-bold text-[#17263A]">Internal Staff Directory ({totalStaff})</span>
+            <div className="lg:col-span-8 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
+                <span className="font-bold text-[#17263A]">Internal Staff Directory ({staffList.length})</span>
                 <span className="text-xs text-slate-600">Click a staff member below to inspect</span>
               </div>
 
@@ -716,18 +739,18 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               )}
 
               {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between py-2.5 border-t border-[#DCE3EC]">
+              {(pagination.hasPreviousPage || pagination.hasNextPage) && (
+                <div className="flex items-center justify-between px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC]">
                   <span className="text-xs text-slate-600">
-                    Page {page} of {totalPages}
+                    Showing {staffList.length} staff member{staffList.length === 1 ? '' : 's'}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
+                      onClick={() => pagination.previousCursor && setCursor(pagination.previousCursor)}
                     >
                       <ChevronLeft className="w-3 h-3 shrink-0" />
                       <span>Prev</span>
@@ -736,8 +759,8 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={page >= totalPages}
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      disabled={!pagination.hasNextPage || !pagination.nextCursor}
+                      onClick={() => pagination.nextCursor && setCursor(pagination.nextCursor)}
                     >
                       <span>Next</span>
                       <ChevronRight className="w-3 h-3 shrink-0" />
@@ -954,10 +977,15 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               </div>
             </div>
 
-            <ProjectScopeDirectory
+            <TargetProjectSelector
               projects={projectOptions}
-              selectedProjectId={targetProjectId}
-              onSelectProject={setTargetProjectId}
+              value={targetProjectId}
+              onChange={(projectId) => setTargetProjectId(projectId)}
+              label="Target Project or Context (Optional)"
+              globalLabel="Global / Not tied to a specific project"
+              globalDescription="The temporary role applies across authorized workspace queues without restricting to a single project."
+              highlightUserId={selectedStaff?.id}
+              highlightUserLabel={selectedStaff?.fullName}
             />
           </div>
 
@@ -1002,7 +1030,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
           </div>
 
           {/* Summary Preview Box */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-slate-200 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl text-xs">
             <div>
               <span className="text-xs text-slate-600 font-semibold block">Designated Staff</span>
               <span className="font-bold text-[#17263A]">
@@ -1012,6 +1040,16 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
             <div>
               <span className="text-xs text-slate-600 font-semibold block">Temporary Privilege</span>
               <span className="font-bold text-[#244A70] font-mono">{activeRoleDetails.code}</span>
+            </div>
+            <div>
+              <span className="text-xs text-slate-600 font-semibold block">Target Scope</span>
+              <span className="font-bold text-[#17263A] truncate block">
+                {(() => {
+                  if (!targetProjectId) return 'Global Workspace';
+                  const p = projectOptions.find((proj) => proj.id === targetProjectId);
+                  return p ? `${p.name} (${formatProjectOrganization(p)})` : targetProjectId;
+                })()}
+              </span>
             </div>
             <div>
               <span className="text-xs text-slate-600 font-semibold block">Duration Granted</span>

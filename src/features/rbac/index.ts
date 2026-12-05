@@ -7,3 +7,4 @@ export * from './components/GrantTemporaryRoleWizardModal';
 export * from './components/GrantTemporaryRoleView';
 export * from './components/RequestTemporaryRoleView';
 export * from './components/ProjectScopeDirectory';
+export * from './components/TargetProjectSelector';

@@ -22,10 +22,11 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 interface BankAccountsTableProps {
   accounts: BankAccount[];
   pagination: {
-    page: number;
     limit: number;
-    total: number;
-    totalPages: number;
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
   };
   queryParams: BankAccountsQueryParams;
   onQueryChange: (updates: Partial<BankAccountsQueryParams>) => void;
@@ -98,7 +99,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
             <input
               type="text"
               value={queryParams.search || ''}
-              onChange={(e) => onQueryChange({ search: e.target.value, page: 1 })}
+              onChange={(e) => onQueryChange({ search: e.target.value, cursor: undefined })}
               placeholder="Search by bank, account holder, branch, or last 4..."
               className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
             />
@@ -107,7 +108,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
           {/* Status Filter */}
           <select
             value={queryParams.status || 'all'}
-            onChange={(e) => onQueryChange({ status: e.target.value as any, page: 1 })}
+            onChange={(e) => onQueryChange({ status: e.target.value as any, cursor: undefined })}
             className="px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70]"
           >
             <option value="all">All Statuses</option>
@@ -118,7 +119,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
           {/* Currency Filter */}
           <select
             value={queryParams.currency || ''}
-            onChange={(e) => onQueryChange({ currency: e.target.value || undefined, page: 1 })}
+            onChange={(e) => onQueryChange({ currency: e.target.value || undefined, cursor: undefined })}
             className="px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70]"
           >
             <option value="">All Currencies</option>
@@ -133,7 +134,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
           {hasActiveFilters && (
             <button
               type="button"
-              onClick={() => onQueryChange({ search: '', status: 'all', currency: undefined, page: 1 })}
+              onClick={() => onQueryChange({ search: '', status: 'all', currency: undefined, cursor: undefined })}
               className="text-xs text-slate-500 hover:text-slate-800 underline px-1 py-1 transition-colors"
             >
               Reset Filters
@@ -208,7 +209,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => onQueryChange({ search: '', status: 'all', currency: undefined, page: 1 })}
+                          onClick={() => onQueryChange({ search: '', status: 'all', currency: undefined, cursor: undefined })}
                         >
                           Clear Filters
                         </Button>
@@ -409,19 +410,11 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
       </div>
 
       {/* Pagination Footer */}
-      {pagination.total > 0 && (
-        <div className="px-4 py-3 border-t border-[#EEF1F6] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+      {accounts.length > 0 && (
+        <div className="px-4 py-3 bg-[#F8FAFC] border-t border-[#EEF1F6] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-3">
             <span>
-              Showing{' '}
-              <span className="font-semibold text-[#17263A]">
-                {(pagination.page - 1) * pagination.limit + 1}
-              </span>{' '}
-              to{' '}
-              <span className="font-semibold text-[#17263A]">
-                {Math.min(pagination.page * pagination.limit, pagination.total)}
-              </span>{' '}
-              of <span className="font-semibold text-[#17263A]">{pagination.total}</span> accounts
+              Showing <span className="font-semibold text-[#17263A]">{accounts.length}</span> account(s)
             </span>
 
             {/* Page Size Selector */}
@@ -429,7 +422,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
               <span className="text-slate-500">Per page:</span>
               <select
                 value={pagination.limit}
-                onChange={(e) => onQueryChange({ limit: Number(e.target.value), page: 1 })}
+                onChange={(e) => onQueryChange({ limit: Number(e.target.value), cursor: undefined })}
                 className="bg-white border border-[#DCE3EC] rounded px-2 py-0.5 text-xs text-[#17263A] focus:outline-none focus:ring-1 focus:ring-[#244A70]"
               >
                 <option value={10}>10</option>
@@ -439,11 +432,11 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              disabled={pagination.page <= 1}
-              onClick={() => onQueryChange({ page: pagination.page - 1 })}
+              disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
+              onClick={() => pagination.previousCursor && onQueryChange({ cursor: pagination.previousCursor })}
               className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium flex items-center gap-1"
               title="Previous page"
             >
@@ -451,43 +444,10 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
               <span>Prev</span>
             </button>
 
-            {/* Numbered Page Buttons with Ellipsis */}
-            <div className="flex items-center gap-1 mx-1">
-              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === pagination.totalPages || Math.abs(p - pagination.page) <= 1)
-                .reduce<(number | string)[]>((acc, p, idx, arr) => {
-                  if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
-                    acc.push('...');
-                  }
-                  acc.push(p);
-                  return acc;
-                }, [])
-                .map((p, idx) =>
-                  typeof p === 'string' ? (
-                    <span key={`ellipsis-${idx}`} className="px-1 text-slate-400 select-none">
-                      ...
-                    </span>
-                  ) : (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => onQueryChange({ page: p })}
-                      className={`min-w-7 h-7 rounded border text-xs font-semibold transition-colors ${
-                        p === pagination.page
-                          ? 'bg-[#244A70] text-white border-[#244A70]'
-                          : 'border-[#DCE3EC] bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  )
-                )}
-            </div>
-
             <button
               type="button"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => onQueryChange({ page: pagination.page + 1 })}
+              disabled={!pagination.hasNextPage || !pagination.nextCursor}
+              onClick={() => pagination.nextCursor && onQueryChange({ cursor: pagination.nextCursor })}
               className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium flex items-center gap-1"
               title="Next page"
             >

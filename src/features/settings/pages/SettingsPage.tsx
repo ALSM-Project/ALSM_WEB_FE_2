@@ -44,9 +44,9 @@ export const SettingsPage: React.FC = () => {
   const [representativeTitle, setRepresentativeTitle] = useState('General Director');
   const [contactEmail, setContactEmail] = useState('contracts@alsm.io');
   const [contactPhone, setContactPhone] = useState('+84 24 7300 8899');
-  const [bankName, setBankName] = useState('Joint Stock Commercial Bank for Foreign Trade of Vietnam (Vietcombank)');
-  const [bankAccountNumber, setBankAccountNumber] = useState('1029384756');
-  const [bankAccountHolder, setBankAccountHolder] = useState('CONG TY CP CONG NGHE HIEN DAI HOA PHAN MEM ALSM');
+  const [bankName, setBankName] = useState('');
+  const [bankAccountNumber, setBankAccountNumber] = useState('');
+  const [bankAccountHolder, setBankAccountHolder] = useState('');
   const [companyLogo, setCompanyLogo] = useState('/assets/logo.png');
 
   // Signatory
@@ -199,7 +199,7 @@ export const SettingsPage: React.FC = () => {
   const defaultAccount =
     bankAccountsData?.items?.find((a) => a.isDefault) || bankAccountsData?.items?.[0];
   const totalBankAccounts =
-    bankAccountsData?.pagination?.total ?? bankAccountsData?.items?.length ?? 0;
+    bankAccountsData?.summary?.total ?? bankAccountsData?.items?.length ?? 0;
 
   return (
     <div className="w-full space-y-6">

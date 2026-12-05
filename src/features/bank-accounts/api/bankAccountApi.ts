@@ -13,7 +13,7 @@ export const bankAccountApi = {
     if (params?.search) query.append('search', params.search);
     if (params?.status && params.status !== 'all') query.append('status', params.status);
     if (params?.currency) query.append('currency', params.currency);
-    if (params?.page) query.append('page', String(params.page));
+    if (params?.cursor) query.append('cursor', params.cursor);
     if (params?.limit) query.append('limit', String(params.limit));
     if (params?.sortBy) query.append('sortBy', params.sortBy);
     if (params?.sortOrder) query.append('sortOrder', params.sortOrder);

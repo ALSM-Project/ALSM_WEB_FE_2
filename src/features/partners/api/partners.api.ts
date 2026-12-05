@@ -500,10 +500,16 @@ export const partnersApi = {
 
     let contractsList: any[] = [];
     try {
-      const contractsRes = await apiClient.get<any>('/enterprise-contracts?limit=100').catch(() => ({ items: [] }));
-      contractsList = Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || []);
-    } catch {
-      contractsList = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const contractsRes = await apiClient.get<any>(`/enterprise-contracts?limit=100&page=${page}`);
+        contractsList.push(...(Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || [])));
+        totalPages = contractsRes?.pagination?.totalPages ?? 1;
+        page += 1;
+      } while (page <= totalPages);
+    } catch (error) {
+      throw toPartnerApiError(error, 'load');
     }
 
     // Identify Contract Type 2: Managed Modernization Services (WE_CONVERT_FOR_YOU / MANAGED_CONVERSION_SOW / MANAGED)

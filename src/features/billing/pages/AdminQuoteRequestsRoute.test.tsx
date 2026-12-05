@@ -37,7 +37,11 @@ const renderRoute = () => {
 describe('AdminQuoteRequestsRoute (UC-32 permissions)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(quoteApi.listQuoteRequests).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(quoteApi.listQuoteRequests).mockResolvedValue({
+      items: [],
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
   });
 
   it('denies users without billing.quotes.manage and does not call the quote API', () => {
@@ -54,6 +58,6 @@ describe('AdminQuoteRequestsRoute (UC-32 permissions)', () => {
     renderRoute();
 
     expect(await screen.findByText('No quote requests found')).toBeInTheDocument();
-    expect(quoteApi.listQuoteRequests).toHaveBeenCalledWith({ status: '', page: 1, limit: 10 });
+    expect(quoteApi.listQuoteRequests).toHaveBeenCalledWith({ status: '', cursor: undefined, limit: 10 });
   });
 });

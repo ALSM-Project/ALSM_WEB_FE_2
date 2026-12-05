@@ -52,7 +52,7 @@ export const OrganizationUsagePage: React.FC = () => {
   const [orgScopeFilter, setOrgScopeFilter] = useState<'ORGANIZATIONS_ONLY' | 'ENTERPRISE' | 'PARTNER' | 'ALL' | 'PERSONAL_ONLY'>('ORGANIZATIONS_ONLY');
   const [sortBy, setSortBy] = useState<string>('screenUsagePct');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [page, setPage] = useState(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [limit, setLimit] = useState(10);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -99,7 +99,7 @@ export const OrganizationUsagePage: React.FC = () => {
       orgStatusFilter,
       sortBy,
       sortOrder,
-      page,
+      cursor,
       limit,
     ],
     queryFn: () =>
@@ -118,7 +118,7 @@ export const OrganizationUsagePage: React.FC = () => {
           orgScopeFilter === 'ENTERPRISE' || orgScopeFilter === 'PARTNER'
             ? orgScopeFilter
             : undefined,
-        page,
+        cursor,
         limit,
         sortBy,
         sortOrder,
@@ -215,12 +215,12 @@ export const OrganizationUsagePage: React.FC = () => {
     setQuickFilter('ALL');
     setSortBy('screenUsagePct');
     setSortOrder('desc');
-    setPage(1);
+    setCursor(undefined);
   };
 
   const handleQuickFilterClick = (filterType: 'ALL' | 'NEAR_LIMIT' | 'OVER_QUOTA' | 'SUSPENDED') => {
     setQuickFilter(filterType);
-    setPage(1);
+    setCursor(undefined);
     if (filterType === 'ALL') {
       setHealth('');
       setOrgStatusFilter('');
@@ -488,7 +488,7 @@ export const OrganizationUsagePage: React.FC = () => {
         <div
           onClick={() => {
             setContractStatus('ACTIVE');
-            setPage(1);
+            setCursor(undefined);
           }}
           className={`h-full min-h-[120px] p-3.5 rounded-xl border-2 shadow-2xs cursor-pointer transition-all flex flex-col justify-between ${
             contractStatus === 'ACTIVE'
@@ -615,7 +615,7 @@ export const OrganizationUsagePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setOrgScopeFilter('ORGANIZATIONS_ONLY');
-                setPage(1);
+                setCursor(undefined);
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'ORGANIZATIONS_ONLY'
@@ -630,7 +630,7 @@ export const OrganizationUsagePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setOrgScopeFilter('ENTERPRISE');
-                setPage(1);
+                setCursor(undefined);
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'ENTERPRISE'
@@ -645,7 +645,7 @@ export const OrganizationUsagePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setOrgScopeFilter('PARTNER');
-                setPage(1);
+                setCursor(undefined);
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'PARTNER'
@@ -660,7 +660,7 @@ export const OrganizationUsagePage: React.FC = () => {
               type="button"
               onClick={() => {
                 setOrgScopeFilter('ALL');
-                setPage(1);
+                setCursor(undefined);
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'ALL'
@@ -765,7 +765,7 @@ export const OrganizationUsagePage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
-                setPage(1);
+                setCursor(undefined);
               }}
               placeholder="Search organization, company, Org ID, domain..."
               className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:bg-white"
@@ -778,7 +778,7 @@ export const OrganizationUsagePage: React.FC = () => {
               value={orgScopeFilter}
               onChange={(e) => {
                 setOrgScopeFilter(e.target.value as any);
-                setPage(1);
+                setCursor(undefined);
               }}
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
@@ -796,7 +796,7 @@ export const OrganizationUsagePage: React.FC = () => {
               value={serviceMode}
               onChange={(e) => {
                 setServiceMode(e.target.value);
-                setPage(1);
+                setCursor(undefined);
               }}
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
@@ -813,7 +813,7 @@ export const OrganizationUsagePage: React.FC = () => {
               value={subscriptionPlanFilter}
               onChange={(e) => {
                 setSubscriptionPlanFilter(e.target.value);
-                setPage(1);
+                setCursor(undefined);
               }}
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
@@ -831,7 +831,7 @@ export const OrganizationUsagePage: React.FC = () => {
               value={contractStatus}
               onChange={(e) => {
                 setContractStatus(e.target.value);
-                setPage(1);
+                setCursor(undefined);
               }}
               className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
@@ -849,7 +849,7 @@ export const OrganizationUsagePage: React.FC = () => {
               value={health}
               onChange={(e) => {
                 setHealth(e.target.value as any);
-                setPage(1);
+                setCursor(undefined);
               }}
               className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
             >
@@ -874,7 +874,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 const [sb, so] = e.target.value.split('-');
                 setSortBy(sb);
                 setSortOrder(so as 'asc' | 'desc');
-                setPage(1);
+                setCursor(undefined);
               }}
               className="px-2.5 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium"
             >
@@ -1195,9 +1195,7 @@ export const OrganizationUsagePage: React.FC = () => {
           <div className="px-5 py-3.5 border-t border-[#DCE3EC] bg-white flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
             <div className="flex items-center gap-2">
               <span>
-                Showing <strong className="font-semibold text-slate-900">{items.length > 0 ? (page - 1) * limit + 1 : 0}</strong> to{' '}
-                <strong className="font-semibold text-slate-900">{Math.min(page * limit, data?.total || items.length)}</strong> of{' '}
-                <strong className="font-semibold text-slate-900">{data?.total || items.length}</strong> organizations
+                Showing <strong className="font-semibold text-slate-900">{items.length}</strong> organization(s)
               </span>
               <span className="text-slate-300 mx-1">|</span>
               <span className="font-medium text-slate-500">Rows per page:</span>
@@ -1205,7 +1203,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 value={limit}
                 onChange={(e) => {
                   setLimit(Number(e.target.value));
-                  setPage(1);
+                  setCursor(undefined);
                 }}
                 className="px-2.5 py-1 text-xs bg-white border border-[#DCE3EC] rounded-lg font-semibold text-slate-700 shadow-2xs outline-none focus:border-[#244A70] cursor-pointer"
               >
@@ -1218,20 +1216,17 @@ export const OrganizationUsagePage: React.FC = () => {
             <div className="flex items-center gap-2 self-end sm:self-auto">
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
+                onClick={() => data?.pagination?.previousCursor && setCursor(data.pagination.previousCursor)}
+                disabled={!data?.pagination?.hasPreviousPage || !data?.pagination?.previousCursor}
                 className="inline-flex items-center justify-center rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5 mr-0.5" />
                 Previous
               </button>
-              <span className="px-2 font-semibold text-slate-800">
-                Page {page} of {data?.totalPages || 1}
-              </span>
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.min(data?.totalPages || 1, p + 1))}
-                disabled={page >= (data?.totalPages || 1)}
+                onClick={() => data?.pagination?.nextCursor && setCursor(data.pagination.nextCursor)}
+                disabled={!data?.pagination?.hasNextPage || !data?.pagination?.nextCursor}
                 className="inline-flex items-center justify-center rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 Next

@@ -100,10 +100,13 @@ describe('CreateResourceTransferPage', () => {
       );
       return {
         items: filtered as any,
-        total: filtered.length,
-        page: 1,
         limit: 10,
-        totalPages: 1,
+        pagination: {
+          nextCursor: null,
+          previousCursor: null,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
       };
     });
 

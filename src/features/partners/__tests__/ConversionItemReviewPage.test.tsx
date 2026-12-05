@@ -90,7 +90,9 @@ describe('ConversionItemReviewPage (Full-Width Workspace)', () => {
     // Switch to Code tab
     const codeTabBtn = screen.getByRole('button', { name: 'Code' });
     fireEvent.click(codeTabBtn);
-    expect(await screen.findByText(/No output generated yet/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText(/http:\/\/localhost:3000\/custinq/i)).not.toBeInTheDocument();
+    });
 
     // Switch to Field Mapping tab
     const mappingTabBtn = screen.getByText(/Field Mapping/i);

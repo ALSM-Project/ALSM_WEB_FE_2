@@ -16,7 +16,6 @@ import {
   EligibleStaffItem,
   ElevationRoleCatalogItem,
 } from '../api/temporary-roles.api';
-
 import { ProjectScopeDirectory, ProjectDirectoryItem } from './ProjectScopeDirectory';
 
 export interface GrantTemporaryRoleWizardModalProps {
@@ -46,9 +45,18 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
 
   // Data states
   const [staffList, setStaffList] = useState<EligibleStaffItem[]>([]);
-  const [totalStaff, setTotalStaff] = useState<number>(0);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [page, setPage] = useState<number>(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [pagination, setPagination] = useState<{
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  }>({
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
   const [loadingStaff, setLoadingStaff] = useState<boolean>(false);
   const [staffError, setStaffError] = useState<string | null>(null);
 
@@ -85,7 +93,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-      setPage(1);
+      setCursor(undefined);
     }, 300);
     return () => clearTimeout(timer);
   }, [search]);
@@ -101,14 +109,20 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
         currentRole: roleFilter !== 'ALL' ? roleFilter : undefined,
         accountStatus: accountStatusFilter !== 'ALL' ? accountStatusFilter : undefined,
         eligibility: eligibilityFilter !== 'ALL' ? eligibilityFilter : undefined,
-        page,
+        cursor,
         limit: 6,
       });
 
       if (res && Array.isArray(res.items) && res.items.length > 0) {
         setStaffList(res.items);
-        setTotalStaff(res.total);
-        setTotalPages(res.totalPages);
+        setPagination(
+          res.pagination || {
+            nextCursor: null,
+            previousCursor: null,
+            hasNextPage: false,
+            hasPreviousPage: false,
+          },
+        );
         if (res.departmentOptions?.length) setDepartmentOptions(res.departmentOptions);
         if (res.roleOptions?.length) setRoleOptions(res.roleOptions);
       } else {
@@ -190,8 +204,12 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
     }
 
     setStaffList(filtered);
-    setTotalStaff(filtered.length);
-    setTotalPages(Math.max(1, Math.ceil(filtered.length / 6)));
+    setPagination({
+      nextCursor: null,
+      previousCursor: null,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    });
   };
 
   // Load elevation catalog from backend API
@@ -217,10 +235,11 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
       setConfirmCheckbox(false);
       setSubmitError(null);
       setSearch('');
+      setCursor(undefined);
     }
   }, [
     isOpen,
-    page,
+    cursor,
     debouncedSearch,
     departmentFilter,
     roleFilter,
@@ -524,7 +543,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                   value={departmentFilter}
                   onChange={(e) => {
                     setDepartmentFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
                 >
@@ -542,7 +561,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                   value={roleFilter}
                   onChange={(e) => {
                     setRoleFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
                 >
@@ -560,7 +579,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                   value={accountStatusFilter}
                   onChange={(e) => {
                     setAccountStatusFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
                 >
@@ -576,7 +595,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                   value={eligibilityFilter}
                   onChange={(e) => {
                     setEligibilityFilter(e.target.value);
-                    setPage(1);
+                    setCursor(undefined);
                   }}
                   className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
                 >
@@ -733,28 +752,25 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               )}
 
               {/* Table Pagination */}
-              {totalPages > 1 && (
+              {(pagination.hasPreviousPage || pagination.hasNextPage) && (
                 <div className="flex items-center justify-between px-3 py-2 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-600">
                   <span>
-                    Showing {staffList.length} of {totalStaff} internal staff members
+                    Showing {staffList.length} internal staff member{staffList.length === 1 ? '' : 's'}
                   </span>
                   <div className="flex items-center gap-1">
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      disabled={page === 1}
+                      onClick={() => pagination.previousCursor && setCursor(pagination.previousCursor)}
+                      disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </Button>
-                    <span className="px-2 font-semibold">
-                      {page} / {totalPages}
-                    </span>
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={page === totalPages}
+                      onClick={() => pagination.nextCursor && setCursor(pagination.nextCursor)}
+                      disabled={!pagination.hasNextPage || !pagination.nextCursor}
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </Button>

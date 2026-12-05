@@ -187,11 +187,11 @@ describe('ProjectScopeDirectory', () => {
     // Select staff member in Section 1
     fireEvent.click(screen.getByText('Conversion Staff 1'));
 
-    // Filter and select a specific project in Section 2 ProjectScopeDirectory
-    fireEvent.change(screen.getByLabelText('Search projects'), {
+    // Filter and select a specific project in Section 2 TargetProjectSelector
+    fireEvent.change(screen.getByLabelText('Search target projects'), {
       target: { value: 'BMS Portal' },
     });
-    fireEvent.click(screen.getByText('BMS Portal'));
+    fireEvent.click(screen.getByRole('button', { name: /^Select$/i }));
 
     // Confirm and submit
     fireEvent.click(screen.getByRole('checkbox'));

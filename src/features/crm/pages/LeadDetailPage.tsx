@@ -72,6 +72,7 @@ export const LeadDetailPage: React.FC = () => {
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewPdfDownloadId, setReviewPdfDownloadId] = useState<string | null>(null);
 
+
   const fetchLead = async () => {
     if (!leadId) return;
     try {
@@ -786,7 +787,18 @@ export const LeadDetailPage: React.FC = () => {
               {(!lead.contracts || lead.contracts.length === 0) && legalContracts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-600">
-                    No contract records yet. Create a metadata draft to start internal review.
+                    <p className="mb-3 text-xs">No contract records yet. Create a metadata draft to start internal review.</p>
+                    {canCreateContracts && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="text-xs inline-flex items-center gap-1.5"
+                        onClick={() => handleOpenCreateContract()}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        Create Contract Draft
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -802,6 +814,7 @@ export const LeadDetailPage: React.FC = () => {
                             type="button"
                             onClick={() => navigate(`/sales/contracts/${item.contract.id}`)}
                             className="font-mono font-semibold text-[#0652CC] hover:underline cursor-pointer"
+                            title="View contract details"
                           >
                             {item.contract.contractNumber}
                           </button>

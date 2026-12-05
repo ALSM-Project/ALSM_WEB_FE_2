@@ -84,7 +84,8 @@ export function mockServer(data: ServerData = {}): void {
   const bundles = data.bundles ?? [];
   const users = data.users ?? serverStaff;
   vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
-    if (url === '/partners') return partners;
+    if (url.startsWith('/enterprise-contracts?')) return { items: [], pagination: { totalPages: 1 } };
+      if (url === '/partners') return partners;
     if (url === '/projects') return projects;
     if (url === '/users') return users;
     const project = /^\/projects\/([^/]+)(\/.*)?$/.exec(url);
@@ -98,6 +99,9 @@ export function mockServer(data: ServerData = {}): void {
       if (rest === '/screens') return screens;
       if (rest === '/conversions') return jobs;
       if (rest === '/partner-export/bundles') return bundles;
+    }
+    if (url === '/conversions/job-inq/result') {
+      return { files: [] };
     }
     throw new Error(`unmocked GET ${url}`);
   });

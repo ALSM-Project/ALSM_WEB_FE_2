@@ -127,9 +127,7 @@ export const CreateContractWizardPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<string>('Bank Wire Transfer');
   const [paymentTermsDays, setPaymentTermsDays] = useState<string>('Net 30');
   const [paymentStructure, setPaymentStructure] = useState<'ONE_TIME' | 'MILESTONE_BASED' | 'MONTHLY_SUBSCRIPTION'>('MILESTONE_BASED');
-  const [bankAccountInfo] = useState<string>(
-    'Vietcombank — Account: 1029384756 (ALSM Technology Solutions JSC)',
-  );
+  const [bankAccountInfo] = useState<string>('');
 
   // Computed Commercials
   const discountAmount = Math.round((subtotal * discountPercent) / 100);
@@ -217,7 +215,7 @@ export const CreateContractWizardPage: React.FC = () => {
           const targetLead = leadDetail || matchedLead;
           if (targetLead) {
             setSelectedLeadId(targetLead.id || targetLead._id);
-            const comp = targetLead.company || targetLead.companyName || targetLead.contactName || paramCompany || 'Enterprise Customer';
+            const comp = targetLead.company || targetLead.companyName || (targetLead.title && !/^[a-f\d]{24}$/i.test(targetLead.title) ? targetLead.title : '') || targetLead.contactName || paramCompany || 'Enterprise Customer';
             setTitle(`Enterprise Modernization Agreement - ${comp}`);
 
             const rawContact = (targetLead.contactName || '').trim();
@@ -556,6 +554,20 @@ export const CreateContractWizardPage: React.FC = () => {
             </h1>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (paramLeadId) {
+                  navigate(`/sales/leads/${paramLeadId}?tab=contracts`);
+                } else {
+                  navigate('/sales/contracts');
+                }
+              }}
+              className="text-xs"
+            >
+              Cancel
+            </Button>
             <span className="text-xs font-semibold text-[#244A70] bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
               Step {currentStep} of {STEPS.length}: {STEPS[currentStep - 1]?.title}
             </span>
@@ -626,7 +638,6 @@ export const CreateContractWizardPage: React.FC = () => {
                 Choose an existing Organization or active CRM Lead to prefill corporate identity, tax number, and signatory data.
               </p>
             </div>
-
             {/* Informative Guidance Banner for Sales */}
             {selectedLeadId ? (
               <div className="border-l-2 border-[#244A70] bg-blue-50/50 pl-4 pr-3 py-2.5 text-blue-900 flex items-start gap-3">
@@ -644,7 +655,6 @@ export const CreateContractWizardPage: React.FC = () => {
                 </div>
               </div>
             ) : null}
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1">

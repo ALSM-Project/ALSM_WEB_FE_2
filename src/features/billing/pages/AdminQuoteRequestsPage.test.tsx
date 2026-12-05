@@ -62,7 +62,11 @@ describe('AdminQuoteRequestsPage (UC-32 Enterprise Admin portal)', () => {
     vi.clearAllMocks();
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
     vi.stubGlobal('alert', vi.fn());
-    vi.mocked(quoteApi.listQuoteRequests).mockResolvedValue({ items: [pendingQuote], total: 1 });
+    vi.mocked(quoteApi.listQuoteRequests).mockResolvedValue({
+      items: [pendingQuote],
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
     vi.mocked(quoteApi.updateQuoteStatus).mockResolvedValue({ ...pendingQuote, status: 'APPROVED' });
   });
 
@@ -75,7 +79,7 @@ describe('AdminQuoteRequestsPage (UC-32 Enterprise Admin portal)', () => {
     expect(screen.getByText('PENDING REVIEW')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mark as Contacted' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve & Activate Enterprise' })).toBeInTheDocument();
-    expect(quoteApi.listQuoteRequests).toHaveBeenCalledWith({ status: '', page: 1, limit: 10 });
+    expect(quoteApi.listQuoteRequests).toHaveBeenCalledWith({ status: '', cursor: undefined, limit: 10 });
   });
 
   it('approves only after confirmation, calls the admin API, and shows a success message', async () => {
@@ -117,14 +121,22 @@ describe('AdminQuoteRequestsPage (UC-32 Enterprise Admin portal)', () => {
 
   it('filters the list to pending requests and renders an empty state when none match', async () => {
     vi.mocked(quoteApi.listQuoteRequests)
-      .mockResolvedValueOnce({ items: [pendingQuote], total: 1 })
-      .mockResolvedValueOnce({ items: [], total: 0 });
+      .mockResolvedValueOnce({
+        items: [pendingQuote],
+        limit: 10,
+        pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        limit: 10,
+        pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+      });
     renderPage();
     await screen.findByText('ACME Bank');
     fireEvent.click(screen.getByRole('button', { name: 'Pending Review' }));
 
     await waitFor(() => {
-      expect(quoteApi.listQuoteRequests).toHaveBeenLastCalledWith({ status: 'PENDING', page: 1, limit: 10 });
+      expect(quoteApi.listQuoteRequests).toHaveBeenLastCalledWith({ status: 'PENDING', cursor: undefined, limit: 10 });
     });
     expect(await screen.findByText('No quote requests found')).toBeInTheDocument();
   });
