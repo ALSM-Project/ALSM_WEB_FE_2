@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatVnd } from '@/shared/utils/currency';
+import { notify } from '@/shared/ui/Toast';
+import { normalizeApiError } from '@/shared/utils/normalizeApiError';
 import {
   TrendingUp,
   DollarSign,
@@ -68,8 +70,8 @@ export const SalesOverview: React.FC = () => {
       );
       setTimeout(() => setActionSuccess(null), 5000);
     },
-    onError: (err: any) => {
-      alert(`Error: ${err.message || 'Unable to update discount decision'}`);
+    onError: (err: unknown) => {
+      notify.error(normalizeApiError(err, 'Unable to update discount decision').message);
     },
   });
 

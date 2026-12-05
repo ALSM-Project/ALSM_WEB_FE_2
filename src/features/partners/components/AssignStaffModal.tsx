@@ -87,7 +87,7 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = ({
       onClose={onClose}
       title="Team Project Assignment & Staff Allocation"
     >
-      <form onSubmit={handleSave} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSave} className="space-y-4 text-xs">
         {/* Project Context Box */}
         <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE3EC] space-y-1">
           <div className="flex items-center justify-between">

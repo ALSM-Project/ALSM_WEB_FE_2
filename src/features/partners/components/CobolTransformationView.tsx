@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { analyseCobolTransformation } from '../utils/cobolTransformation';
 import {
-  analyseCobolTransformation,
-  tokenizeCobolLine,
-  type CobolTokenKind,
-} from '../utils/cobolTransformation';
-import { CodeViewer } from './CodeViewer';
+  pickDefaultGeneratedFileIndex,
+  resolveCobolDivisionBounds,
+  resolveTargetDivisionRange,
+  type DivisionKey,
+} from '../utils/codeComparison';
+import { CodeComparisonWorkspace } from './CodeComparisonWorkspace';
 
 export interface CobolTransformationFile {
   relativePath: string;
@@ -19,51 +21,6 @@ export interface CobolTransformationViewProps {
   selectedIndex: number;
   onSelectFile: (index: number) => void;
 }
-
-const TOKEN_CLASS: Record<CobolTokenKind, string> = {
-  comment: 'text-slate-500 italic',
-  string: 'text-emerald-300',
-  number: 'text-amber-300',
-  keyword: 'text-sky-300 font-semibold',
-  plain: 'text-slate-200',
-};
-
-const CobolSourcePane: React.FC<{ name: string; source?: string }> = ({ name, source }) => {
-  const lines = useMemo(() => (source ? source.split(/\r?\n/) : []), [source]);
-  return (
-    <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden font-mono text-xs flex flex-col h-full shadow-inner">
-      <div className="bg-slate-900 px-4 py-2.5 border-b border-slate-800 text-slate-300 font-semibold flex items-center space-x-2">
-        <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-        <span>{name} (COBOL)</span>
-      </div>
-      {source ? (
-        <div className="p-4 overflow-auto max-h-[500px]">
-          <table className="w-full border-collapse">
-            <tbody>
-              {lines.map((line, index) => (
-                <tr key={index} className="leading-relaxed hover:bg-slate-900/60">
-                  <td className="w-10 select-none py-0.5 pr-4 text-right text-slate-600">{index + 1}</td>
-                  <td className="whitespace-pre py-0.5">
-                    {tokenizeCobolLine(line).map((token, i) => (
-                      <span key={i} className={TOKEN_CLASS[token.kind]}>
-                        {token.text}
-                      </span>
-                    ))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="p-6 text-slate-400 whitespace-normal font-sans text-sm">
-          The original COBOL source is not available from the server for this program, so only the
-          generated Java is shown and the tables below stay empty.
-        </div>
-      )}
-    </div>
-  );
-};
 
 const SectionTable: React.FC<{
   title: string;
@@ -117,6 +74,7 @@ export const CobolTransformationView: React.FC<CobolTransformationViewProps> = (
   selectedIndex,
   onSelectFile,
 }) => {
+  const [activeDivision, setActiveDivision] = useState<DivisionKey>('ALL');
   const selectedFile = files[selectedIndex] ?? files[0];
   const javaCode = useMemo(() => files.map((file) => file.content).join('\n'), [files]);
   const transformation = useMemo(
@@ -124,30 +82,63 @@ export const CobolTransformationView: React.FC<CobolTransformationViewProps> = (
     [cobolSource, javaCode],
   );
 
+  const divisionBounds = useMemo(
+    () => resolveCobolDivisionBounds(cobolSource ?? ''),
+    [cobolSource],
+  );
+
+  const jobFileIdx = files.findIndex((f) => f.relativePath.toLowerCase().endsWith('job.java'));
+  const modelFileIdx = files.findIndex((f) => f.relativePath.toLowerCase().endsWith('model.java'));
+  const taskletFileIdx = files.findIndex((f) => f.relativePath.toLowerCase().endsWith('tasklet.java'));
+
+  const handleSelectDivision = (div: DivisionKey) => {
+    setActiveDivision(div);
+    if (div === 'IDENTIFICATION' && jobFileIdx >= 0) onSelectFile(jobFileIdx);
+    else if (div === 'DATA' && modelFileIdx >= 0) onSelectFile(modelFileIdx);
+    else if (div === 'PROCEDURE' && taskletFileIdx >= 0) onSelectFile(taskletFileIdx);
+    else if (div !== 'ALL') {
+      const idx = pickDefaultGeneratedFileIndex(files, div);
+      if (idx >= 0) onSelectFile(idx);
+    }
+  };
+
+  const sourceHighlightRange = useMemo(() => {
+    if (!cobolSource) return undefined;
+    if (activeDivision === 'IDENTIFICATION') return divisionBounds.id;
+    if (activeDivision === 'DATA') return divisionBounds.data;
+    if (activeDivision === 'PROCEDURE') return divisionBounds.proc;
+    return undefined;
+  }, [cobolSource, activeDivision, divisionBounds]);
+
+  const targetHighlightRange = useMemo(() => {
+    if (!selectedFile) return undefined;
+    return resolveTargetDivisionRange(selectedFile.content, selectedFile.relativePath, activeDivision);
+  }, [selectedFile, activeDivision]);
+
   return (
     <div className="space-y-4" data-testid="cobol-transformation-view">
-      <div className="flex flex-wrap gap-2">
-        {files.map((file, index) => (
-          <button
-            key={file.relativePath}
-            onClick={() => onSelectFile(index)}
-            className={`text-xs font-mono px-2.5 py-1 rounded-lg border ${
-              index === selectedIndex
-                ? 'bg-brand-50 border-brand-300 text-brand-700 font-semibold'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {file.relativePath.split('/').pop()}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-        <CobolSourcePane name={cobolName} source={cobolSource} />
-        {selectedFile && (
-          <CodeViewer code={selectedFile.content} language="java" filename={selectedFile.relativePath} />
-        )}
-      </div>
+      <CodeComparisonWorkspace
+        sourceCode={
+          cobolSource ||
+          '// The original COBOL source is not available from the server for this program.'
+        }
+        sourceFilename={cobolName}
+        sourceLanguage="cobol"
+        leftTitle="Original COBOL"
+        leftBadgeLabel="COBOL"
+        sourceHighlightRange={sourceHighlightRange}
+        files={files}
+        selectedFileIndex={selectedIndex}
+        onSelectFile={onSelectFile}
+        rightTitle="Generated Java"
+        targetHighlightRange={targetHighlightRange}
+        showDivisionMapping={Boolean(cobolSource)}
+        activeDivision={activeDivision}
+        onSelectDivision={handleSelectDivision}
+        hasJobFile={jobFileIdx >= 0}
+        hasModelFile={modelFileIdx >= 0}
+        hasTaskletFile={taskletFileIdx >= 0}
+      />
 
       <SectionTable
         title="Data Division → Java Model"

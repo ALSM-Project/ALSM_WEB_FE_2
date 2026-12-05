@@ -13,15 +13,15 @@ export const CobolTranspilerWorkbench: React.FC<CobolTranspilerWorkbenchProps> =
 }) => {
   const passes = [
     {
-      id: 'pass-1',
-      number: 'Pass 1',
+      id: 'pass',
+      number: 'Pass',
       name: 'Project Index & Normalization',
       desc: 'UTF-8/MS932 encoding detection, CICS normalization, Main/Subprogram classification, system copybook stubs (DFH* / CMQ*).',
       status: 'COMPLETED',
       metric: `${totalPrograms} programs indexed`,
     },
     {
-      id: 'pass-2-1',
+      id: 'pass',
       number: 'Pass 2.1',
       name: 'Preprocessing',
       desc: 'Fixed-format normalization, COPY resolution, COPY REPLACING, REPLACE directives, and EXEC SQL INCLUDE expansions.',
@@ -29,7 +29,7 @@ export const CobolTranspilerWorkbench: React.FC<CobolTranspilerWorkbenchProps> =
       metric: 'Copybooks inlined cleanly',
     },
     {
-      id: 'pass-2-2',
+      id: 'pass',
       number: 'Pass 2.2',
       name: 'AST Parsing (JavaCC)',
       desc: 'Tokenization, syntax tree construction, and JavaCC CompilationUnit AST compilation.',
@@ -37,15 +37,15 @@ export const CobolTranspilerWorkbench: React.FC<CobolTranspilerWorkbenchProps> =
       metric: '0 syntax errors',
     },
     {
-      id: 'pass-2-3',
-      number: 'Pass 2.3',
+      id: 'pass',
+      number: 'Pass',
       name: 'Symbol Resolution',
       desc: 'CobolFillTable, CalculateSymbolLength, SymbolTable generation, PIC / OCCURS / REDEFINES byte offset alignment.',
       status: 'COMPLETED',
       metric: 'SymbolTable populated',
     },
     {
-      id: 'pass-2-4',
+      id: 'pass',
       number: 'Pass 2.4',
       name: 'Control Flow Analysis',
       desc: 'Paragraph graph recoding (CobolRecode), dead-code elimination, and state machine transition mapping.',
@@ -53,16 +53,16 @@ export const CobolTranspilerWorkbench: React.FC<CobolTranspilerWorkbenchProps> =
       metric: 'Graph constructed',
     },
     {
-      id: 'pass-2-5',
-      number: 'Pass 2.5',
+      id: 'pass',
+      number: 'Pass',
       name: 'Java Code Generation',
       desc: 'Cobol2Java & ExecSql2Java, State Machine Runner, BigDecimal decimal arithmetic, Spring JDBC queries, CALL USING.',
       status: completedPrograms > 0 ? 'COMPLETED' : 'READY',
       metric: `${completedPrograms} of ${totalPrograms} transpiled`,
     },
     {
-      id: 'pass-3',
-      number: 'Pass 3',
+      id: 'pass',
+      number: 'Pass',
       name: 'Project Scaffold & Build Verification',
       desc: 'ProjectScaffold Spring Batch configuration, pom.xml generation, and Maven compile (mvn compile) verification.',
       status: completedPrograms > 0 ? 'VERIFIED' : 'PENDING',
@@ -79,7 +79,7 @@ export const CobolTranspilerWorkbench: React.FC<CobolTranspilerWorkbenchProps> =
           </div>
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#17263A]">
-              Internal Transpiler Pipeline Passes (Pass 1 – Pass 3)
+              Internal Transpiler Pipeline Passes 
             </h3>
             <p className="text-[11px] text-[#8491A3] mt-0.5">
               Deterministic AST compiler pipeline for COBOL → Java Spring Boot transpilation

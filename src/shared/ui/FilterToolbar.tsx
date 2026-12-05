@@ -19,7 +19,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
         {children}
       </div>
       {actions && (
-        <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full sm:shrink-0 self-start sm:self-center">
           {actions}
         </div>
       )}

@@ -50,11 +50,6 @@ export default function TeamReportLayout({ kind, children }: { kind: TeamKind; c
     <div className="space-y-5">
       <PageHeader
         title={kind === 'SALES' ? 'Team Performance' : 'Monitor Team Performance'}
-        subtitle={
-          kind === 'SALES'
-            ? 'Review lead assignments, conversion rates, and attributed revenue across your authorized sales teams.'
-            : 'Track assigned conversion job volume and current processing statuses across your authorized teams.'
-        }
       />
 
       <nav

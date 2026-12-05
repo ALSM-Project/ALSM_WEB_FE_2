@@ -16,7 +16,7 @@ import {
   ChevronRight,
   Building2,
 } from 'lucide-react';
-import { Badge, Button, Card, PageHeader, toast } from '@/shared/ui';
+import { Badge, Button, Card, PageHeader, toast, promptDialog } from '@/shared/ui';
 import { meetingRequestsApi } from '../api/meeting-requests.api';
 import type {
   CreateMeetingRequestPayload,
@@ -276,20 +276,34 @@ export const MeetingRequestsPage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleQuickAssign = (meeting: MeetingRequest) => {
-    const salesName = prompt('Enter Sales Representative Name:', 'Alice Commercial');
-    if (!salesName) return;
+  const handleQuickAssign = async (meeting: MeetingRequest) => {
+    const salesName = await promptDialog({
+      title: 'Assign Sales Representative',
+      label: 'Sales Representative Name',
+      defaultValue: 'Alice Commercial',
+      confirmLabel: 'Assign',
+      required: true,
+      requiredMessage: 'Sales representative name is required.',
+    });
+    if (!salesName?.trim()) return;
     assignSalesMutation.mutate({
       id: meeting.id,
       salesUserId: '6a8d90b0569ea93e27ad862c',
-      salesName,
+      salesName: salesName.trim(),
     });
   };
 
-  const handleQuickReject = (meeting: MeetingRequest) => {
-    const reason = prompt('Please provide reason for rejecting this meeting request:', 'Scheduling conflict / Not qualified');
-    if (!reason) return;
-    cancelMutation.mutate({ id: meeting.id, reason });
+  const handleQuickReject = async (meeting: MeetingRequest) => {
+    const reason = await promptDialog({
+      title: 'Reject Meeting Request',
+      label: 'Rejection Reason',
+      defaultValue: 'Scheduling conflict / Not qualified',
+      confirmLabel: 'Reject Request',
+      required: true,
+      requiredMessage: 'Please provide a reason for rejecting this meeting request.',
+    });
+    if (!reason?.trim()) return;
+    cancelMutation.mutate({ id: meeting.id, reason: reason.trim() });
   };
 
   const handleClearFilters = () => {
@@ -993,10 +1007,17 @@ export const MeetingRequestsPage: React.FC = () => {
         onProposeSlots={() => setIsProposeSlotsOpen(true)}
         onConfirmMeeting={() => setIsConfirmOpen(true)}
         onReschedule={() => setIsRescheduleOpen(true)}
-        onCancel={() => {
+        onCancel={async () => {
           if (!activeMeeting) return;
-          const reason = prompt('Reason for cancelling consultation:', 'Customer requested cancellation');
-          if (reason) cancelMutation.mutate({ id: activeMeeting.id, reason });
+          const reason = await promptDialog({
+            title: 'Cancel Consultation',
+            label: 'Cancellation Reason',
+            defaultValue: 'Customer requested cancellation',
+            confirmLabel: 'Cancel Consultation',
+            required: true,
+            requiredMessage: 'Please provide a cancellation reason.',
+          });
+          if (reason?.trim()) cancelMutation.mutate({ id: activeMeeting.id, reason: reason.trim() });
         }}
         onRecordOutcome={() => setIsRecordOutcomeOpen(true)}
         onConvertToOpportunity={() => setIsConvertToOpportunityOpen(true)}

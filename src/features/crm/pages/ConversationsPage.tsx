@@ -42,7 +42,7 @@ export const ConversationsPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [messagesLoading, setMessagesLoading] = useState<boolean>(false);
   const [sending, setSending] = useState<boolean>(false);
-  const [wsConnected, setWsConnected] = useState<boolean>(false);
+  const [, setWsConnected] = useState<boolean>(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   // Filters state
@@ -377,17 +377,7 @@ export const ConversationsPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-[#17263A] tracking-tight">Conversations</h1>
-            <div
-              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${
-                wsConnected
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-slate-50 text-slate-600 border-slate-200'
-              }`}
-              title={wsConnected ? 'Connected to Realtime WebSocket server' : 'Connecting to Realtime WebSocket server...'}
-            >
-              <span className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-              <span>{wsConnected ? 'Live Realtime' : 'Connecting'}</span>
-            </div>
+          
           </div>
         </div>
 
@@ -862,7 +852,7 @@ export const ConversationsPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleCreateNewConversation} className="space-y-3">
+            <form noValidate onSubmit={handleCreateNewConversation} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">
                   Subject / Topic *

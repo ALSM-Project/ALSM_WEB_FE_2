@@ -380,7 +380,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit} className="space-y-6">
         {/* ══════════════════════════════════════════════════
             SECTION 1: TARGET INTERNAL STAFF MEMBER SELECTION
            ══════════════════════════════════════════════════ */}

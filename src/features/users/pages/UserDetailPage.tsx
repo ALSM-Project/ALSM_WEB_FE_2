@@ -518,7 +518,7 @@ export const UserDetailPage: React.FC = () => {
         }}
         title="Lock Staff Account & Invalidate Sessions"
       >
-        <form onSubmit={handleLockAccount} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleLockAccount} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Locking account for <strong className="text-[#17263A]">{targetUser.fullName}</strong> ({targetUser.email})
             will immediately invalidate all active web sessions and prevent authentication.

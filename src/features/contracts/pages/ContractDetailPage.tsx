@@ -510,12 +510,12 @@ export const ContractDetailPage: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[#DCE3EC] bg-slate-50 text-[11px] font-bold text-[#64748B]">
-                      <th className="py-2.5 px-3">Tranche</th>
-                      <th className="py-2.5 px-3">Milestone Description</th>
-                      <th className="py-2.5 px-3">Share (%)</th>
-                      <th className="py-2.5 px-3">Amount</th>
-                      <th className="py-2.5 px-3">Status</th>
+                    <tr className="border-b border-[#DCE3EC] bg-slate-50 text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                      <th className="py-3 px-4 text-left whitespace-nowrap">Tranche</th>
+                      <th className="py-3 px-4 text-left whitespace-nowrap">Milestone Description</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Share (%)</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Amount</th>
+                      <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DCE3EC]">
@@ -528,13 +528,13 @@ export const ContractDetailPage: React.FC = () => {
                         ]
                     ).map((p, idx) => (
                       <tr key={idx} className="hover:bg-slate-50/60">
-                        <td className="py-2.5 px-3 font-bold text-[#17263A]">{p.installment}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{p.title}</td>
-                        <td className="py-2.5 px-3 font-semibold">{p.percentage}%</td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-[#244A70]">{p.amount.toLocaleString()} VND</td>
-                        <td className="py-2.5 px-3">
+                        <td className="py-3 px-4 align-middle font-bold text-[#17263A] whitespace-nowrap">{p.installment}</td>
+                        <td className="py-3 px-4 align-middle text-slate-700">{p.title}</td>
+                        <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap font-semibold">{p.percentage}%</td>
+                        <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap font-mono font-bold text-[#244A70]">{p.amount.toLocaleString()} VND</td>
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            className={`px-2.5 py-0.5 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap ${
                               p.status === 'PAID'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : 'bg-amber-100 text-amber-800'

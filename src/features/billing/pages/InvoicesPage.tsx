@@ -209,14 +209,14 @@ export const InvoicesPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[10px] font-bold text-[#8491A3] uppercase tracking-wider">
-                <th className="py-3 px-4">Invoice #</th>
-                <th className="py-3 px-4">Tenant / Customer</th>
-                <th className="py-3 px-4">Issue Date</th>
-                <th className="py-3 px-4">Due Date</th>
-                <th className="py-3 px-4">Amount</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Invoice #</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Tenant / Customer</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Issue Date</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Due Date</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Amount</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
@@ -239,30 +239,30 @@ export const InvoicesPage: React.FC = () => {
               ) : (
                 filteredInvoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-[#F8FAFC]/70 transition-colors">
-                    <td className="py-3 px-4 font-mono font-semibold text-[#244A70]">
+                    <td className="py-3 px-4 align-middle font-mono font-semibold text-[#244A70] whitespace-nowrap">
                       {inv.invoiceNumber}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 align-middle">
                       <div className="font-semibold text-[#17263A]">{inv.organizationName || 'Tenant'}</div>
-                      <div className="text-[10px] text-[#8491A3]">{inv.customerEmail}</div>
+                      <div className="text-[11px] text-[#8491A3]">{inv.customerEmail}</div>
                     </td>
-                    <td className="py-3 px-4 text-[#8491A3]">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-[#8491A3]">
                       {new Date(inv.issueDate).toLocaleDateString()}
                     </td>
-                    <td className="py-3 px-4 text-[#8491A3]">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-[#8491A3]">
                       {new Date(inv.dueDate).toLocaleDateString()}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#17263A]">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-bold text-[#17263A]">
                       ${inv.amount.toLocaleString()} {inv.currency}
                     </td>
-                    <td className="py-3 px-4">{getStatusBadge(inv.status)}</td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">{getStatusBadge(inv.status)}</td>
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => setSelectedInvoice(inv)}
-                          className="h-7 px-2 text-xs"
+                          className="h-8 px-2.5 text-xs whitespace-nowrap"
                           title="View Invoice Details"
                         >
                           <Eye className="w-3.5 h-3.5 text-[#8491A3] shrink-0" />
@@ -273,7 +273,7 @@ export const InvoicesPage: React.FC = () => {
                           size="sm"
                           onClick={() => handleDownloadPdf(inv)}
                           disabled={downloadingId === inv.id}
-                          className="h-7 px-2 text-xs text-[#244A70] border-[#244A70]/30 hover:bg-[#EEF1F6]"
+                          className="h-8 px-2.5 text-xs text-[#244A70] border-[#244A70]/30 hover:bg-[#EEF1F6] whitespace-nowrap"
                           title="Download Receipt PDF"
                         >
                           <Download className="w-3.5 h-3.5 shrink-0" />

@@ -363,15 +363,15 @@ export const DiscountApprovalPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-4">Request # & Account</th>
-                <th className="py-3.5 px-4">Sales Rep</th>
-                <th className="py-3.5 px-4">Quote Scope</th>
-                <th className="py-3.5 px-4">Base Fee</th>
-                <th className="py-3.5 px-4">Discount</th>
-                <th className="py-3.5 px-4">Proposed Price</th>
-                <th className="py-3.5 px-4">Status & Authority</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Request # & Account</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Sales Rep</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Quote Scope</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Base Fee</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Discount</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Proposed Price</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status & Authority</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
@@ -403,55 +403,55 @@ export const DiscountApprovalPage: React.FC = () => {
 
                   return (
                     <tr key={item.quote.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="py-4 px-4">
-                        <div className="font-mono text-xs font-semibold text-blue-700">{item.requestId}</div>
+                      <td className="py-3 px-4 align-middle">
+                        <div className="font-mono text-xs font-semibold text-blue-700 whitespace-nowrap">{item.requestId}</div>
                         <div className="font-bold text-xs text-[#17263A] mt-0.5">{item.leadCompany}</div>
                         <div className="text-xs text-slate-500 font-medium">{item.leadContact}</div>
                       </td>
-                      <td className="py-4 px-4 text-[#17263A]">
-                        <div className="font-semibold text-xs text-[#17263A]">{item.assignedToName}</div>
-                        <div className="text-xs text-slate-500 font-medium">Enterprise Rep</div>
+                      <td className="py-3 px-4 align-middle text-left text-[#17263A]">
+                        <div className="font-semibold text-xs text-[#17263A] whitespace-nowrap">{item.assignedToName}</div>
+                        <div className="text-xs text-slate-500 font-medium whitespace-nowrap">Enterprise Rep</div>
                       </td>
-                      <td className="py-4 px-4">
-                        <div className="text-[#17263A] font-semibold text-xs">{item.quote.plan}</div>
-                        <div className="text-xs font-mono text-slate-500 font-medium">{item.quote.quoteNumber}</div>
+                      <td className="py-3 px-4 align-middle text-left">
+                        <div className="text-[#17263A] font-semibold text-xs whitespace-nowrap">{item.quote.plan}</div>
+                        <div className="text-xs font-mono text-slate-500 font-medium whitespace-nowrap">{item.quote.quoteNumber}</div>
                       </td>
-                      <td className="py-4 px-4 font-semibold text-xs text-slate-700">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-semibold text-xs text-slate-700">
                         {formatVnd(item.originalPrice)}
                       </td>
-                      <td className="py-4 px-4">
-                        <span className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-block ${
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
+                        <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap ${
                           isExceedingLimit ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-blue-100 text-blue-800 border border-blue-200'
                         }`}>
                           {item.discountPercent}% (-{formatVnd(item.discountAmount)})
                         </span>
                       </td>
-                      <td className="py-4 px-4 font-bold text-xs text-emerald-800 font-mono">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-bold text-xs text-emerald-800 font-mono">
                         {formatVnd(item.proposedFinalPrice)}
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         {isApproved && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 inline-block">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center whitespace-nowrap">
                             Approved
                           </span>
                         )}
                         {isRejected && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 inline-block">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center whitespace-nowrap">
                             Rejected
                           </span>
                         )}
                         {isHigherApproval && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 inline-block" title="Exceeds standard 20% manager limit">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center whitespace-nowrap" title="Exceeds standard 20% manager limit">
                             Requires VP Approval
                           </span>
                         )}
                         {isPending && !isExceedingLimit && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200 inline-block">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200 inline-flex items-center whitespace-nowrap">
                             Pending Review
                           </span>
                         )}
                       </td>
-                      <td className="py-4 px-4 text-right">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             variant="outline"
@@ -730,7 +730,7 @@ export const DiscountApprovalPage: React.FC = () => {
           onClose={actionLoading ? () => undefined : () => setRejectItem(null)}
           title="Reject Discount Request"
         >
-          <form onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
             <p className="text-[#8491A3]">
               Specify why the requested discount of{' '}
               <strong className="text-[#17263A]">{rejectItem.discountPercent}%</strong> for{' '}
@@ -777,7 +777,7 @@ export const DiscountApprovalPage: React.FC = () => {
           onClose={createLoading ? () => undefined : () => setShowCreateModal(false)}
           title="Create New Commercial Discount Request"
         >
-          <form onSubmit={handleCreateDiscountSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleCreateDiscountSubmit} className="space-y-4 text-xs">
             {createError && (
               <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-between">
                 <span>{createError}</span>

@@ -78,7 +78,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
           {/* Customer Information */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
@@ -230,7 +230,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
             <h4 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
               3. Legacy System Scope
             </h4>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Legacy Architecture

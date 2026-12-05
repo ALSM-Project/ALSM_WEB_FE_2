@@ -935,16 +935,16 @@ export const OrganizationUsagePage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                  <th className="py-3 px-4">Organization</th>
-                  <th className="py-3 px-3">Service Mode</th>
-                  <th className="py-3 px-3">Subscription Plan</th>
-                  <th className="py-3 px-3">Contract Status</th>
-                  <th className="py-3 px-4 min-w-[210px]">Screen Usage</th>
-                  <th className="py-3 px-3 min-w-[130px]">Project Usage</th>
-                  <th className="py-3 px-3 min-w-[130px]">Storage Usage</th>
-                  <th className="py-3 px-3">Usage Health</th>
-                  <th className="py-3 px-4 text-right min-w-[220px]">Actions</th>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Organization</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Service Mode</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Subscription Plan</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Contract Status</th>
+                  <th className="py-3 px-4 text-left whitespace-nowrap min-w-[210px]">Screen Usage</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap min-w-[130px]">Project Usage</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap min-w-[130px]">Storage Usage</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Usage Health</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -1041,12 +1041,12 @@ export const OrganizationUsagePage: React.FC = () => {
                       </td>
 
                       {/* 4. Contract Status */}
-                      <td className="py-3.5 px-3 whitespace-nowrap">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         {renderContractStatusBadge(item.contractStatus)}
                       </td>
 
                       {/* 5. Screen Usage (with accurate over-quota visualization) */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle tabular-nums">
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-slate-800">
@@ -1098,9 +1098,9 @@ export const OrganizationUsagePage: React.FC = () => {
                       </td>
 
                       {/* 6. Project Usage */}
-                      <td className="py-3.5 px-3">
+                      <td className="py-3 px-4 align-middle text-right tabular-nums">
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center justify-end gap-2 text-xs">
                             <span className="font-semibold text-slate-700">
                               {activeProjects} / {projectCap}
                             </span>
@@ -1116,9 +1116,9 @@ export const OrganizationUsagePage: React.FC = () => {
                       </td>
 
                       {/* 7. Storage Usage */}
-                      <td className="py-3.5 px-3">
+                      <td className="py-3 px-4 align-middle text-right tabular-nums">
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center justify-end gap-2 text-xs">
                             <span className="font-semibold text-slate-700">
                               {storageUsage} / {storageCap} GB
                             </span>
@@ -1134,12 +1134,12 @@ export const OrganizationUsagePage: React.FC = () => {
                       </td>
 
                       {/* 8. Usage Health */}
-                      <td className="py-3.5 px-3 whitespace-nowrap">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         {renderHealthBadge(item)}
                       </td>
 
                       {/* 9. Actions: View Full Details, Amend Quota, View Contract */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
                           {/* View Full Details Button */}
                           <Button

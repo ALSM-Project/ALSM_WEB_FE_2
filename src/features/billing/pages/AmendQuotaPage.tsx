@@ -215,7 +215,7 @@ export const AmendQuotaPage: React.FC = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit} className="space-y-6">
         {/* ── Resource Comparison Table ───────────────────────────────────── */}
         <Card className="border border-[#DCE3EC] bg-white p-6 shadow-2xs rounded-xl space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">

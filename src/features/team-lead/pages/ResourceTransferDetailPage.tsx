@@ -860,7 +860,7 @@ export const ResourceTransferDetailPage: React.FC = () => {
         title="Confirm Resource Transfer Approval"
         size="md"
       >
-        <form onSubmit={handleApproveSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleApproveSubmit} className="space-y-4 text-xs">
           {approvalError && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-medium flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -950,7 +950,7 @@ export const ResourceTransferDetailPage: React.FC = () => {
         title="Reject Resource Transfer Request"
         size="md"
       >
-        <form onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
           {rejectError && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-medium flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />

@@ -547,7 +547,7 @@ export const EngagementTypesPage: React.FC = () => {
         onClose={() => { if (!submitting) setShowModal(false); }}
         title={editingItem ? 'Edit Engagement Type' : 'Create New Engagement Type'}
       >
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Define pricing, Trial onboarding quotas, post-upgrade production usage limits, and COBOL capabilities.
           </p>

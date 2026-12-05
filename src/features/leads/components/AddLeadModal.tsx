@@ -149,7 +149,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
   return (
     <Modal isOpen={isOpen} onClose={closeModal} title="Add New Lead" maxWidth="2xl">
-      <form onSubmit={handleSubmit} className="space-y-4" aria-busy={submitting}>
+      <form noValidate onSubmit={handleSubmit} className="space-y-4" aria-busy={submitting}>
         <p className="text-sm text-slate-600">Add a sales prospect. The lead starts in New and is assigned to you.</p>
 
         {errorMessage && (

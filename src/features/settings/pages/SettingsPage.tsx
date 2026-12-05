@@ -258,7 +258,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* 2. Main Content Form — 2-Column Balanced Layout */}
-      <form id="company-profile-form" onSubmit={handleSave}>
+      <form noValidate id="company-profile-form" onSubmit={handleSave}>
         {profileLoading ? (
           <div className="p-12 text-center bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#526071] flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-[#244A70]" />

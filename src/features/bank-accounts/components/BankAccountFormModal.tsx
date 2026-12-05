@@ -286,7 +286,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
       title={isEditing ? 'Edit Bank Account' : 'Add Bank Account'}
       maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit} className="space-y-5">
         {formError && (
           <div className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />

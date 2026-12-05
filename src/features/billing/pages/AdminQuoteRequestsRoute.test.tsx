@@ -44,7 +44,7 @@ describe('AdminQuoteRequestsRoute (UC-32 permissions)', () => {
     auth.hasPermission.mockReturnValue(false);
     renderRoute();
 
-    expect(screen.getByRole('heading', { name: 'Access Denied' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeInTheDocument();
     expect(auth.hasPermission).toHaveBeenCalledWith('billing.quotes.manage');
     expect(quoteApi.listQuoteRequests).not.toHaveBeenCalled();
   });

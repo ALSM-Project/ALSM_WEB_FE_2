@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from '@/shared/layouts/AppLayout';
+import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
 import StaffDashboardPage from '@/features/dashboard/pages/StaffDashboardPage';
 import { MenuBuilderPage } from '@/features/menus';
 import RolesPage from '@/features/rbac/pages/RolesPage';
@@ -15,8 +16,14 @@ import TeamPerformancePage from '@/features/team-performance/pages/TeamPerforman
 import { InvoicesPage, OrganizationUsagePage, OrganizationUsageDetailPage, AmendQuotaPage } from '@/features/billing';
 import { Web3AdminPage } from '@/features/web3';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
-import { NotFoundPage } from '@/shared/pages/NotFoundPage';
-import { ForbiddenPage } from '@/shared/pages/ForbiddenPage';
+import {
+  NotFoundPage,
+  ForbiddenPage,
+  ServerErrorPage,
+  ServiceUnavailablePage,
+  SessionExpiredPage,
+} from '@/shared/pages';
+import { ErrorBoundaryFallback } from '@/shared/ui/error';
 import { CreateMeetingRoomPage, CreateMeetingRequestPage, MeetingsListPage, MeetingRequestsPage } from '@/features/meetings';
 import { LeadsListPage } from '@/features/leads';
 import {
@@ -59,6 +66,8 @@ import {
   UploadSourceFilesPage,
   PartnerProjectWorkspacePage,
   ConversionItemReviewPage,
+  PartnerFieldMappingPage,
+  PartnerMethodMappingPage,
 } from '@/features/partners';
 import { AuthCallbackPage, ProtectedRoute, PermissionGuard } from './guards';
 import { SupportPortalPage } from '@/features/support/pages/SupportPortalPage';
@@ -80,13 +89,30 @@ export const router = createBrowserRouter([
     element: <AuthCallbackPage />,
   },
   {
+    path: '/session-expired',
+    element: <SessionExpiredPage />,
+    errorElement: <ErrorBoundaryFallback fullPage />,
+  },
+  {
+    path: '/500',
+    element: <ServerErrorPage fullPage />,
+    errorElement: <ErrorBoundaryFallback fullPage />,
+  },
+  {
+    path: '/503',
+    element: <ServiceUnavailablePage fullPage />,
+    errorElement: <ErrorBoundaryFallback fullPage />,
+  },
+  {
     element: (
       <ProtectedRoute>
         <AppLayout />
       </ProtectedRoute>
     ),
+    errorElement: <ErrorBoundaryFallback fullPage />,
     children: [
       { path: '/dashboard', element: <StaffDashboardPage /> },
+      { path: '/notifications', element: <NotificationsPage /> },
       // UC66-04: own staff identity and isolated typed Support adapter, never customer APIs.
       { path: '/support', element: <SupportPortalPage /> },
       // UC-31: Admin Quality Review Oversight — restricted to admins with quality-review.manage
@@ -988,10 +1014,26 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: '/partners/projects/:projectId/items/:itemId/field-mapping',
+        element: (
+          <PermissionGuard permission="conversion_result.review">
+            <PartnerFieldMappingPage />
+          </PermissionGuard>
+        ),
+      },
+      {
+        path: '/partners/projects/:projectId/items/:itemId/method-mapping',
+        element: (
+          <PermissionGuard permission="conversion_result.review">
+            <PartnerMethodMappingPage />
+          </PermissionGuard>
+        ),
+      },
+      {
         path: '*',
         element: <NotFoundPage />,
       },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
+  { path: '*', element: <NotFoundPage fullPage />, errorElement: <ErrorBoundaryFallback fullPage /> },
 ]);

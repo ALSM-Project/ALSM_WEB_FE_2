@@ -6,7 +6,6 @@ import {
   KeyRound,
   UserCheck,
   AlertCircle,
-  FolderGit2,
 } from 'lucide-react';
 import { Button, Badge } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -16,16 +15,9 @@ import {
   TemporaryRoleDto,
   ElevationRoleCatalogItem,
 } from '../api/temporary-roles.api';
+import { ProjectScopeDirectory, ProjectDirectoryItem } from './ProjectScopeDirectory';
 
-export interface ProjectOptionItem {
-  id: string;
-  name: string;
-  assignedStaffId?: string;
-  assignedStaffName?: string;
-  status?: string;
-  targetFramework?: string;
-  partnerName?: string;
-}
+export type ProjectOptionItem = ProjectDirectoryItem;
 
 export interface RequestTemporaryRoleViewProps {
   onBack: () => void;
@@ -96,11 +88,10 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
     });
   }, [projectsList, user, currentUserId, currentUserFullName, currentUserEmail]);
 
-  // Other system projects not assigned to this staff member
-  const otherProjects = useMemo(() => {
-    const assignedIds = new Set(assignedProjects.map((p) => p.id));
-    return projectsList.filter((p) => !assignedIds.has(p.id));
-  }, [projectsList, assignedProjects]);
+  const assignedProjectIds = useMemo(
+    () => new Set(assignedProjects.map((p) => p.id)),
+    [assignedProjects]
+  );
 
   // Role Catalog Data
   const [roleCatalog, setRoleCatalog] = useState<ElevationRoleCatalogItem[]>([]);
@@ -343,7 +334,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
       )}
 
       {/* ── FORM CONTAINER ── */}
-      <form onSubmit={handleFinalSubmit} className="space-y-8">
+      <form noValidate onSubmit={handleFinalSubmit} className="space-y-8">
         {/* ══════════════════════════════════════════════════
             SECTION 1: REQUESTER PROFILE & SCOPE CONTEXT
            ══════════════════════════════════════════════════ */}
@@ -439,59 +430,21 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
 
             {/* Target Project or Workflow Inputs (7 cols on lg) */}
             <div className="lg:col-span-7 space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label
-                    htmlFor="target-project-select"
-                    className="text-xs font-semibold text-[#17263A]"
-                  >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#17263A]">
                     Target Project (Assigned &amp; Queue Scope) *
-                  </label>
+                  </span>
                   {assignedProjects.length > 0 && (
                     <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                      ⭐ {assignedProjects.length} Assigned Project{assignedProjects.length > 1 ? 's' : ''}
+                      {assignedProjects.length} Assigned Project{assignedProjects.length > 1 ? 's' : ''}
                     </span>
                   )}
                 </div>
 
-                <div className="relative">
-                  <FolderGit2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-                  <select
-                    id="target-project-select"
-                    value={targetProjectId || (targetWorkflow ? '__CUSTOM__' : '')}
-                    onChange={(e) => handleProjectSelect(e.target.value)}
-                    disabled={!!myActiveRole || userHasPendingRequest}
-                    className="w-full pl-9 pr-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A] font-medium"
-                  >
-                    {assignedProjects.length > 0 && (
-                      <optgroup label="⭐ Projects Assigned To Me (Dự án được phân công)">
-                        {assignedProjects.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            ⭐ {p.name} {p.targetFramework ? `[${p.targetFramework}]` : ''} {p.partnerName ? `— ${p.partnerName}` : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-
-                    {otherProjects.length > 0 && (
-                      <optgroup label="📁 Other Available Modernization Projects (Dự án khác)">
-                        {otherProjects.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            📁 {p.name} {p.targetFramework ? `[${p.targetFramework}]` : ''} {p.partnerName ? `— ${p.partnerName}` : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-
-                    <optgroup label="🌐 General Operational Tasks">
-                      <option value="__CUSTOM__">🌐 Custom / General Pipeline Operational Queue (No specific project)</option>
-                    </optgroup>
-                  </select>
-                </div>
-
                 {/* Quick Assigned Projects Pill Buttons */}
                 {assignedProjects.length > 0 && (
-                  <div className="space-y-1.5 pt-2">
+                  <div className="space-y-1.5">
                     <span className="text-[11px] font-medium text-slate-500">Quick select your assigned project:</span>
                     <div className="flex flex-wrap gap-2">
                       {assignedProjects.map((p) => {
@@ -507,7 +460,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
                                 : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
                             }`}
                           >
-                            <span>⭐ {p.name}</span>
+                            <span>{p.name}</span>
                             {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
                           </button>
                         );
@@ -515,6 +468,18 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
                     </div>
                   </div>
                 )}
+
+                <ProjectScopeDirectory
+                  compact
+                  projects={projectsList}
+                  selectedProjectId={targetProjectId}
+                  onSelectProject={(id) => handleProjectSelect(id || '__CUSTOM__')}
+                  disabled={!!myActiveRole || userHasPendingRequest}
+                  assignedProjectIds={assignedProjectIds}
+                  globalOptionLabel="Custom / General Pipeline Operational Queue (No specific project)"
+                  globalOptionDescription="Enter a general operational workflow description below instead of scoping to one project."
+                  pageSize={4}
+                />
               </div>
 
               <div>

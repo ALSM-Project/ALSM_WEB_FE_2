@@ -308,8 +308,9 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                       </div>
                     </div>
                     {detail.screenUsage > detail.screenCapacity && (
-                      <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold text-center">
-                        ⚠️ Over Quota (+{detail.screenUsage - detail.screenCapacity} screens) • Throttling active on new conversion uploads.
+                      <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Over Quota (+{detail.screenUsage - detail.screenCapacity} screens) • Throttling active on new conversion uploads.</span>
                       </div>
                     )}
                   </div>

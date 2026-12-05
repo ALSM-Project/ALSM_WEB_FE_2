@@ -640,7 +640,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
         </div>
       )}
 
-      <form id="create-meeting-form" onSubmit={(e) => { void handleSubmit(e); }}>
+      <form noValidate id="create-meeting-form" onSubmit={(e) => { void handleSubmit(e); }}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* ══════════════════════════════════════════════════════════════════════════
               LEFT COLUMN: Primary Form Information (7 cols on lg, 8 cols on xl)

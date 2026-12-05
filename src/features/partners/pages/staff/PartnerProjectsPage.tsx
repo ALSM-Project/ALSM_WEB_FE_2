@@ -260,13 +260,9 @@ export const PartnerProjectsPage: React.FC = () => {
       {/* 1. Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#17263A] mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#17263A]">
             Partner Projects
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Managed Modernization Services (Contract Type 2) programs & projects
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -528,14 +524,14 @@ export const PartnerProjectsPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="alsm-table w-full text-xs text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-3.5 px-4">Project & Stack</th>
-                <th className="py-3.5 px-4">Associated Partner</th>
-                <th className="py-3.5 px-4">Supervising Lead</th>
-                <th className="py-3.5 px-4">Allocated Staff</th>
-                <th className="py-3.5 px-4">Conversion Progress</th>
-                <th className="py-3.5 px-4">Status & Delivery</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Project & Stack</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Associated Partner</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Supervising Lead</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Allocated Staff</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Conversion Progress</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status & Delivery</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -565,20 +561,20 @@ export const PartnerProjectsPage: React.FC = () => {
                       title="Click to open Conversion Workspace"
                     >
                       {/* Project Name & Target Framework */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle">
                         <div className="font-semibold text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-center gap-1.5 flex-wrap">
                           <span>{p.name}</span>
                           {p.isDemo && (
-                            <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                            <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 whitespace-nowrap">
                               DEMO SANDBOX
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
-                            {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL -> Java' : 'BMS/DSPF -> React'}
+                          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
+                            {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                           </span>
-                          <span className="text-xs text-slate-600 font-mono font-medium">{p.id}</span>
+                          <span className="text-xs text-slate-600 font-mono font-medium whitespace-nowrap">{p.id}</span>
                         </div>
                         <p className="text-xs text-slate-600 font-medium mt-0.5 truncate max-w-xs">
                           {p.targetFramework}
@@ -586,21 +582,21 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Associated Partner */}
-                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 align-middle text-left" onClick={(e) => e.stopPropagation()}>
                         <Link
                           to={`/partners/${p.partnerId}`}
-                          className="font-semibold text-[#17263A] hover:text-[#244A70] flex items-center gap-1"
+                          className="font-semibold text-[#17263A] hover:text-[#244A70] inline-flex items-center gap-1 whitespace-nowrap"
                         >
                           <Building2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
                           <span>{p.partnerName}</span>
                         </Link>
-                        <span className="text-xs font-mono text-slate-600 font-medium block mt-0.5">
+                        <span className="text-xs font-mono text-slate-600 font-medium block mt-0.5 whitespace-nowrap">
                           {p.partnerId}
                         </span>
                       </td>
 
                       {/* Supervising Team Lead */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                         {p.assignedTeamLeadName ? (
                           <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded-full bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
@@ -611,15 +607,15 @@ export const PartnerProjectsPage: React.FC = () => {
                             </span>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
-                            <AlertCircle className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                             Awaiting Lead
                           </span>
                         )}
                       </td>
 
                       {/* Allocated Conversion Staff */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                         {p.assignedStaffName ? (
                           <div className="flex items-center gap-1.5">
                             <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
@@ -633,11 +629,11 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Conversion Progress */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1 min-w-[140px] max-w-[180px]">
+                      <td className="py-3 px-4 align-middle text-right tabular-nums">
+                        <div className="space-y-1 min-w-[140px] max-w-[180px] ml-auto">
                           {(p.screensTotal > 0 || p.programsTotal > 0) ? (
                             <>
-                              <div className="flex items-center justify-between text-xs text-slate-600 font-medium mb-0.5">
+                              <div className="flex items-center justify-end text-xs text-slate-600 font-medium mb-0.5 tabular-nums whitespace-nowrap">
                                 <span>
                                   {p.screensTotal > 0 && `${p.screensCompleted}/${p.screensTotal} screens`}
                                   {p.screensTotal > 0 && p.programsTotal > 0 && ' · '}
@@ -659,23 +655,23 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Status & Delivery */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                        <div className="inline-flex flex-col items-center gap-1">
                           <PartnerStatusBadge status={p.status} />
                           {p.isExported && (
-                            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                               Export Delivered
                             </div>
                           )}
-                          <div className="text-xs text-slate-600 font-medium">
+                          <div className="text-[11px] text-slate-500 font-medium tabular-nums whitespace-nowrap">
                             Updated: {new Date(p.lastUpdated).toLocaleDateString()}
                           </div>
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
                           <Link
                             to={`/partners/projects/${p.id}/workspace?tab=files`}

@@ -1,49 +1,109 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Compass, Home, ArrowLeft } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { useInRouterContext, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Home, LayoutDashboard } from 'lucide-react';
+import { canSafelyGoBack, ErrorPage } from '@/shared/ui/error';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 
-export const NotFoundPage: React.FC = () => {
-  const navigate = useNavigate();
+export interface NotFoundPageProps {
+  fullPage?: boolean;
+  onGoHome?: () => void;
+  onGoBack?: () => void;
+}
+
+const NotFoundContent: React.FC<NotFoundPageProps & { isAuthenticated: boolean }> = ({
+  fullPage = false,
+  onGoHome,
+  onGoBack,
+  isAuthenticated,
+}) => {
+  const homePath = isAuthenticated ? '/dashboard' : '/';
+
+  const handleGoHome = () => {
+    if (onGoHome) {
+      onGoHome();
+      return;
+    }
+    window.location.assign(homePath);
+  };
+
+  const handleGoBack = () => {
+    if (onGoBack) {
+      onGoBack();
+      return;
+    }
+    if (canSafelyGoBack()) {
+      window.history.back();
+      return;
+    }
+    handleGoHome();
+  };
 
   return (
-    <div className="min-h-[550px] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white border border-[#DCE3EC] rounded-2xl p-8 shadow-sm text-center space-y-4">
-        <div className="w-14 h-14 bg-[#EEF1F6] border border-[#244A70]/20 text-[#244A70] rounded-2xl flex items-center justify-center mx-auto">
-          <Compass className="w-7 h-7" />
-        </div>
-
-        <div className="space-y-1.5">
-          <span className="font-mono text-xs font-bold text-[#244A70] uppercase tracking-wider">
-            HTTP 404 — Not Found
-          </span>
-          <h1 className="text-xl font-bold text-[#17263A]">Page Does Not Exist</h1>
-          <p className="text-xs text-[#8491A3]">
-            The route or resource you requested is unavailable or has been relocated within the ALSM Administration Platform.
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 pt-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate(-1)}
-            className="text-xs"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
-            <span>Go Back</span>
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => navigate('/')}
-            className="bg-[#244A70] hover:bg-[#244A70] text-white text-xs"
-          >
-            <Home className="w-3.5 h-3.5 mr-1.5" />
-            <span>Return to Dashboard</span>
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ErrorPage
+      type="not-found"
+      statusCode={404}
+      category="ERROR 404 · PAGE NOT FOUND"
+      title="Page Not Found"
+      description="The page you're looking for may have been moved, removed, or is no longer available."
+      illustration="not-found"
+      fullPage={fullPage}
+      primaryAction={{
+        label: isAuthenticated ? 'Back to Dashboard' : 'Back to Home',
+        onClick: handleGoHome,
+        icon: isAuthenticated ? (
+          <LayoutDashboard className="w-4 h-4" />
+        ) : (
+          <Home className="w-4 h-4" />
+        ),
+      }}
+      secondaryAction={{
+        label: 'Go Back',
+        onClick: handleGoBack,
+        icon: <ArrowLeft className="w-4 h-4" />,
+      }}
+    />
   );
 };
+
+const RouterNotFoundPage: React.FC<NotFoundPageProps> = ({
+  fullPage = false,
+  onGoHome,
+  onGoBack,
+}) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const homePath = isAuthenticated ? '/dashboard' : '/';
+
+  const handleGoHome =
+    onGoHome ?? (() => navigate(homePath, { replace: true }));
+
+  const handleGoBack =
+    onGoBack ??
+    (() => {
+      if (canSafelyGoBack()) {
+        navigate(-1);
+      } else {
+        handleGoHome();
+      }
+    });
+
+  return (
+    <NotFoundContent
+      fullPage={fullPage}
+      onGoHome={handleGoHome}
+      onGoBack={handleGoBack}
+      isAuthenticated={isAuthenticated}
+    />
+  );
+};
+
+export const NotFoundPage: React.FC<NotFoundPageProps> = (props) => {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return <RouterNotFoundPage {...props} />;
+  }
+  return <NotFoundContent {...props} isAuthenticated={false} />;
+};
+
+export default NotFoundPage;

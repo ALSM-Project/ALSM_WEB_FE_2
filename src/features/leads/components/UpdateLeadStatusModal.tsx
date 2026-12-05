@@ -151,7 +151,7 @@ export const UpdateLeadStatusModal: React.FC<UpdateLeadStatusModalProps> = ({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4" id="update-lead-status-form">
+          <form noValidate onSubmit={handleSubmit} className="space-y-4" id="update-lead-status-form">
             {/* Status Selection */}
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-2 uppercase tracking-wider">

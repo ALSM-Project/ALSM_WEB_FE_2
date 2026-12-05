@@ -44,8 +44,9 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
   const [includeTs, setIncludeTs] = useState(true);
   const [includeTests, setIncludeTests] = useState(true);
   const [includeDocs, setIncludeDocs] = useState(true);
+  const [includeMigratedData, setIncludeMigratedData] = useState(false);
   const [customNotes, setCustomNotes] = useState('');
-  const [partnerEmail, setPartnerEmail] = useState('');
+  const [partnerEmail, setPartnerEmail] = useState(project.partnerContactEmail || '');
   const [emailError, setEmailError] = useState<string | null>(null);
 
   const [preview, setPreview] = useState<PartnerExportPreview | null>(null);
@@ -68,8 +69,9 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
       includeTypeScript: includeTs,
       includeUnitTests: includeTests,
       includeDocumentation: includeDocs,
+      ...(includeMigratedData ? { includeMigratedData: true } : {}),
     }),
-    [selectedScreenIds, includeTs, includeTests, includeDocs],
+    [selectedScreenIds, includeTs, includeTests, includeDocs, includeMigratedData],
   );
 
   // A fresh dialog each time it opens: no leftover success screen or error from last time.
@@ -82,6 +84,11 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    if (project.partnerContactEmail) {
+      setPartnerEmail((current) => current || project.partnerContactEmail || '');
+      return;
+    }
+    if (!project.partnerId) return;
     let cancelled = false;
     partnersApi
       .getPartnerById(project.partnerId)
@@ -92,7 +99,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, project.partnerId]);
+  }, [isOpen, project.partnerId, project.partnerContactEmail]);
 
   // What gets packaged comes from the server, so the counts match the ZIP exactly.
   useEffect(() => {
@@ -164,6 +171,14 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
       setExporting(false);
     }
   };
+
+  useEffect(() => {
+    if (!isOpen || !generatedBundle || generatedBundle.notificationStatus === 'FAILED') return;
+    const timer = window.setTimeout(() => {
+      onClose();
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, generatedBundle, onClose]);
 
   const handleDownloadDirectly = async () => {
     setActionError(null);
@@ -342,6 +357,19 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 <span className="text-[#17263A] font-medium">README & Setup Guide</span>
               </label>
             </div>
+            {isJava && (
+              <label className="flex items-center gap-2 p-2.5 rounded border border-[#DCE3EC] cursor-pointer hover:bg-[#F8FAFC] text-xs mt-1">
+                <input
+                  type="checkbox"
+                  checked={includeMigratedData}
+                  onChange={(e) => setIncludeMigratedData(e.target.checked)}
+                  className="rounded text-[#244A70]"
+                />
+                <span className="text-[#17263A] font-medium">
+                  Option B — Include Reproducible Data Migration Package (CSV, Manifest &amp; Import Scripts)
+                </span>
+              </label>
+            )}
           </div>
 
           {/* Partner Notification Preview */}

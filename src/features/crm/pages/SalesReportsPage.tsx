@@ -113,27 +113,22 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
           <h1 className="text-2xl font-bold tracking-tight text-[#17263A]">
             {activeTab === 'team' ? 'Team Performance' : 'Sales Reports'}
           </h1>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            {activeTab === 'team'
-              ? 'Track sales representative performance, quotas, and team output benchmarks.'
-              : 'Comprehensive revenue metrics, closed deals, and sales pipeline conversion.'}
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#17263A] shadow-2xs hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#17263A] shadow-2xs hover:bg-[#F8FAFC] transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Printer className="w-3.5 h-3.5 mr-1 text-slate-400" />
-            Print / PDF Report
+            <Printer className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>Print / PDF</span>
           </button>
           <button
             disabled={exporting}
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#244A70] bg-[#244A70] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1d3c5c] transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#244A70] bg-[#244A70] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1d3c5c] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 mr-1" />
-            {exporting ? 'Exporting...' : 'Export CSV Report'}
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
           </button>
         </div>
       </div>

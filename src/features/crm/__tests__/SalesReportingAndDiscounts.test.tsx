@@ -177,8 +177,10 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
         expect(screen.getByText('Representative Scorecard & Output')).toBeInTheDocument();
       });
 
-      // Check manager scope banner
-      expect(screen.getByText(/Alex Mercer \(Sales Manager\)/)).toBeInTheDocument();
+      // Check compact manager scope indicator in filter toolbar
+      const scopeChip = screen.getByTitle(/Manager Visibility Scope: Alex Mercer/);
+      expect(scopeChip).toHaveTextContent('Scope: Sales Team');
+      expect(screen.queryByLabelText('Region Filter')).not.toBeInTheDocument();
 
       // Verify representative rows (use getAllByText as they also appear in options/chart)
       expect(screen.getAllByText('Sarah Jenkins').length).toBeGreaterThan(0);

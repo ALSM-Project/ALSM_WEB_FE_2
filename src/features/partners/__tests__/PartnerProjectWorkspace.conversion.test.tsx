@@ -161,7 +161,7 @@ describe('PartnerProjectWorkspacePage - convert on behalf of partner (UC-47)', (
     );
     renderPage();
     await screen.findByText('LOGIN.bms');
-    const runAll = screen.getByRole('button', { name: /Run All Conversions/i });
+    const runAll = screen.getAllByRole('button', { name: /Run All Conversions/i })[0];
 
     fireEvent.click(runAll);
     await waitFor(() => expect(runAll).toBeDisabled());

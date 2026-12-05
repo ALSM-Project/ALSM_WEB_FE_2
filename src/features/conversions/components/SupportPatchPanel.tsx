@@ -221,7 +221,7 @@ export function SupportPatchPanel({ job, onApplied }: SupportPatchPanelProps) {
           </div>
 
           {canApply && (
-            <form onSubmit={addRule} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end" aria-label="Add mapping rule">
+            <form noValidate onSubmit={addRule} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end" aria-label="Add mapping rule">
               <label className="space-y-1">
                 <span className="text-[11px] text-[#8491A3]">Source field</span>
                 <input className={`${inputClass} font-mono`} value={draft.sourceField}

@@ -217,12 +217,12 @@ export const UserRolesPage: React.FC = () => {
       <div className="bg-white rounded-2xl border border-[#DCE3EC] shadow-xs">
         <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-[#DCE3EC] text-[#526071] uppercase font-bold text-xs">
+          <thead className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[#526071] uppercase font-semibold text-[11px] tracking-wider">
             <tr>
-              <th className="py-3 px-4">User</th>
-              <th className="py-3 px-4">Status & Security</th>
-              <th className="py-3 px-4">Assigned Roles</th>
-              <th className="py-3 px-4 text-right">Lifecycle Actions</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">User</th>
+              <th className="py-3 px-4 text-center whitespace-nowrap">Status & Security</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Roles</th>
+              <th className="py-3 px-4 text-right whitespace-nowrap">Lifecycle Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE3EC]">
@@ -240,31 +240,31 @@ export const UserRolesPage: React.FC = () => {
                   className="hover:bg-blue-50/40 cursor-pointer transition-colors group"
                   title="Click to open member details and assign roles"
                 >
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-4 align-middle">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-[#EEF1F6] text-[#244A70] font-bold flex items-center justify-center text-xs group-hover:bg-[#244A70] group-hover:text-white transition-colors">
+                      <div className="w-8 h-8 rounded-full bg-[#EEF1F6] text-[#244A70] font-bold flex items-center justify-center text-xs shrink-0 group-hover:bg-[#244A70] group-hover:text-white transition-colors">
                         {user.fullName.split(' ').map((n) => n[0]).join('')}
                       </div>
-                      <div>
-                        <div className="font-bold text-sm text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-center gap-1.5">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-center gap-1.5">
                           <span>{user.fullName}</span>
                         </div>
-                        <div className="text-xs text-[#526071]">{user.email}</div>
+                        <div className="text-xs text-[#526071] whitespace-nowrap">{user.email}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4">
-                    <div className="flex flex-col gap-1 items-start">
+                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                    <div className="inline-flex flex-col gap-1 items-center">
                       {user.isPlatformAdmin && (
-                        <span className="px-2 py-0.5 text-xs font-bold rounded-lg bg-[#17263A] text-white">
-                          PLATFORM ADMIN
+                        <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-[#17263A] text-white whitespace-nowrap">
+                          Platform Admin
                         </span>
                       )}
                       {user.isLocked ? (
                         <div className="space-y-1">
-                          <span className="px-2 py-0.5 text-xs font-bold rounded-lg bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1 w-fit">
-                            <Lock className="w-3 h-3 text-rose-700" />
-                            ACCOUNT LOCKED
+                          <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center gap-1 whitespace-nowrap">
+                            <Lock className="w-3 h-3 text-rose-700 shrink-0" />
+                            Account Locked
                           </span>
                           {user.lockReason && (
                             <span className="text-xs text-rose-800 italic block line-clamp-1 max-w-[220px]" title={user.lockReason}>
@@ -272,30 +272,30 @@ export const UserRolesPage: React.FC = () => {
                             </span>
                           )}
                           {user.lockDuration && (
-                            <span className="text-xs font-mono font-semibold text-slate-600 block">
+                            <span className="text-xs font-mono font-semibold text-slate-600 block whitespace-nowrap">
                               Duration: {user.lockDuration.replace(/_/g, ' ')}
                             </span>
                           )}
                         </div>
                       ) : (user.isActive ?? true) ? (
-                        <span className="px-2 py-0.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
                           Active User
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 text-xs font-semibold rounded-lg bg-gray-100 text-gray-800 border border-gray-300">
+                        <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-gray-100 text-gray-800 border border-gray-300 whitespace-nowrap">
                           Deactivated
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-4 align-middle text-left">
                     <div className="flex flex-wrap gap-1.5">
                       {user.roles.map((rId) => {
                         const matchedRole = roles.find((r) => r.id === rId);
                         return (
                           <span
                             key={rId}
-                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#EEF1F6] text-[#244A70] border border-[#244A70]/20"
+                            className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-[#EEF1F6] text-[#244A70] border border-[#244A70]/20 whitespace-nowrap"
                           >
                             {matchedRole ? matchedRole.name : rId}
                           </span>
@@ -303,7 +303,7 @@ export const UserRolesPage: React.FC = () => {
                       })}
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
@@ -438,7 +438,7 @@ export const UserRolesPage: React.FC = () => {
         }}
         title="Lock Staff Account & Invalidate Sessions"
       >
-        <form onSubmit={handleLockAccount} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleLockAccount} className="space-y-4 text-xs">
           <p className="text-xs text-[#526071]">
             Locking account for <strong className="text-[#17263A]">{lockTargetUser?.fullName}</strong> ({lockTargetUser?.email})
             will immediately invalidate all active web sessions and prevent authentication.

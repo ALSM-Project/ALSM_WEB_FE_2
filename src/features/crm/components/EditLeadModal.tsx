@@ -99,7 +99,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
       title="Edit Lead & Legal Entity Details"
       size="4xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-5 text-xs">
         {errorMsg && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />

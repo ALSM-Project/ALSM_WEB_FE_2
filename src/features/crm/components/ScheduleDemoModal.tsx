@@ -76,7 +76,7 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
       onClose={onClose}
       title={`Schedule Modernization Demo for ${leadCompany}`}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMsg && (
           <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700">
             {errorMsg}

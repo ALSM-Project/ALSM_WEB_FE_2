@@ -272,7 +272,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Create Online Meeting Room" maxWidth="2xl">
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {globalError && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />

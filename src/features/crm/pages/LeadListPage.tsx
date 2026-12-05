@@ -130,7 +130,7 @@ export const LeadListPage: React.FC = () => {
       {/* Filter / Search Bar */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 shadow-2xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-          <form onSubmit={handleSearchSubmit} className="relative w-full md:w-80">
+          <form noValidate onSubmit={handleSearchSubmit} className="relative w-full md:w-80">
             <input
               type="text"
               placeholder="Search by company, contact, or email..."
@@ -177,15 +177,15 @@ export const LeadListPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-4 sm:px-5">Contact & Company</th>
-                <th className="py-3.5 px-4 sm:px-5">Contact Info</th>
-                <th className="py-3.5 px-3 text-center">Score</th>
-                <th className="py-3.5 px-4 sm:px-5">Deal Value</th>
-                <th className="py-3.5 px-4 sm:px-5">Stage</th>
-                <th className="py-3.5 px-4 sm:px-5">Assigned Rep</th>
-                <th className="py-3.5 px-4 sm:px-5">Last Activity</th>
-                <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Contact & Company</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Contact Info</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Score</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Deal Value</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Stage</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Rep</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Last Activity</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC] text-xs">
@@ -213,7 +213,7 @@ export const LeadListPage: React.FC = () => {
                     className="hover:bg-[#F8FAFC] cursor-pointer transition-colors group"
                     title="Click to view lead details"
                   >
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-3 px-4 align-middle">
                       <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors">
                         {lead.contactName}
                       </div>
@@ -222,39 +222,39 @@ export const LeadListPage: React.FC = () => {
                         <span>{lead.company}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-3 px-4 align-middle">
                       <div className="text-xs text-slate-700 font-medium flex items-center gap-1.5">
                         <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{lead.email}</span>
+                        <span className="whitespace-nowrap">{lead.email}</span>
                       </div>
                       {lead.phone && (
-                        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-0.5">
+                        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-0.5 tabular-nums">
                           <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>{lead.phone}</span>
+                          <span className="whitespace-nowrap">{lead.phone}</span>
                         </div>
                       )}
                     </td>
-                    <td className="py-4 px-3 text-center">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
                       {getScoreBadge(lead.score)}
                     </td>
-                    <td className="py-4 px-4 sm:px-5 font-semibold text-xs text-slate-800">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-semibold text-xs text-slate-800">
                       {formatVnd(lead.dealValue || 0)}
                     </td>
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                       {getStageBadge(lead.stage)}
                     </td>
-                    <td className="py-4 px-4 sm:px-5 text-xs text-slate-700">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap text-xs text-slate-700">
+                      <div className="inline-flex items-center gap-1.5">
                         <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span>{lead.assignedToName || 'Unassigned'}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-4 sm:px-5 text-xs text-slate-500 font-medium">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-xs text-slate-500 font-medium">
                       {lead.lastContactAt
                         ? new Date(lead.lastContactAt).toLocaleDateString()
                         : 'No activity'}
                     </td>
-                    <td className="py-4 px-4 sm:px-5 text-right whitespace-nowrap">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
                         <Button
                           variant="secondary"

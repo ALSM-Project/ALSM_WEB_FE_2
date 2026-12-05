@@ -1125,8 +1125,9 @@ export const CreateContractWizardPage: React.FC = () => {
                     <span className="font-semibold text-slate-800 text-right break-words min-w-0">{planTier}</span>
                   </div>
                 </div>
-                <div className="border-l-2 border-amber-500 pl-3 py-1 text-xs text-slate-600 leading-relaxed max-w-prose">
-                  ⚠️ Note: Quotas configured here will only be granted to the customer tenant once this contract reaches <span className="font-bold text-emerald-700">Active</span> status.
+                <div className="border-l-2 border-amber-500 pl-3 py-1 text-xs text-slate-600 leading-relaxed max-w-prose flex items-start gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Note: Quotas configured here will only be granted to the customer tenant once this contract reaches <span className="font-bold text-emerald-700">Active</span> status.</span>
                 </div>
               </Card>
             </div>

@@ -893,7 +893,7 @@ export const RolesPage: React.FC = () => {
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#17263A]/70 backdrop-blur-xs p-4 animate-fade-in">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl border border-[#DCE3EC] space-y-4">
             <h3 className="text-base font-bold text-[#17263A]">Create New System Permission</h3>
-            <form onSubmit={handleCreatePermissionSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleCreatePermissionSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Permission Key (e.g. reports.export)</label>
                 <input
@@ -963,7 +963,7 @@ export const RolesPage: React.FC = () => {
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#17263A]/70 backdrop-blur-xs p-4 animate-fade-in">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl border border-[#DCE3EC] space-y-4">
             <h3 className="text-base font-bold text-[#17263A]">Edit Permission Details</h3>
-            <form onSubmit={handleEditPermissionSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleEditPermissionSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Permission Key (Read-Only)</label>
                 <input
@@ -1058,7 +1058,7 @@ export const RolesPage: React.FC = () => {
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#17263A]/70 backdrop-blur-xs p-4 animate-fade-in">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl border border-[#DCE3EC] space-y-4">
             <h3 className="text-base font-bold text-[#17263A]">Create New Custom Role</h3>
-            <form onSubmit={handleCreateRoleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleCreateRoleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Role Key (Stable Identifier)</label>
                 <input
@@ -1117,7 +1117,7 @@ export const RolesPage: React.FC = () => {
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#17263A]/70 backdrop-blur-xs p-4 animate-fade-in">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl border border-[#DCE3EC] space-y-4">
             <h3 className="text-base font-bold text-[#17263A]">Edit Role: {editingRole.name}</h3>
-            <form onSubmit={handleEditRoleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleEditRoleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Role Key (Identifier)</label>
                 <input

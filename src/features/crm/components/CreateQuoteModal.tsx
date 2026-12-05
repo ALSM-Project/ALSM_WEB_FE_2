@@ -88,7 +88,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
       onClose={onClose}
       title={`Create Commercial Quote for ${leadCompany}`}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMsg && (
           <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700">
             {errorMsg}

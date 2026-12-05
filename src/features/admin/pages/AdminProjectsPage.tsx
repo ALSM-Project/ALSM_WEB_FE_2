@@ -987,14 +987,14 @@ export const AdminProjectsPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-3 px-4 min-w-[240px] max-w-[320px]">Project & Category</th>
-                <th className="py-3 px-4">Partner / Organization</th>
-                <th className="py-3 px-4">Target Architecture</th>
-                <th className="py-3 px-4">Status & Progress</th>
-                <th className="py-3 px-4">Assigned Team Lead</th>
-                <th className="py-3 px-4">Allocated Staff</th>
-                <th className="py-3 px-4 text-right">Allocation Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[240px] max-w-[320px]">Project & Category</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Partner / Organization</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Target Architecture</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status & Progress</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Team Lead</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Allocated Staff</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Allocation Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
@@ -1121,11 +1121,11 @@ export const AdminProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Column 4: Status & Progress */}
-                      <td className="py-3 px-4">
-                        <div className="space-y-1">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                        <div className="inline-flex flex-col items-center gap-1">
                           <StatusBadge status={p.status} />
                           {totalItems > 0 && (
-                            <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
+                            <div className="flex items-center gap-2 text-xs text-slate-600 font-medium tabular-nums">
                               <div className="w-16 h-1.5 bg-[#DCE3EC] rounded-full overflow-hidden">
                                 <div
                                   className="h-full bg-[#244A70] rounded-full transition-all"
@@ -1139,7 +1139,7 @@ export const AdminProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Column 5: Assigned Team Lead */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                         {isAssigned ? (
                           <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded-full bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
@@ -1158,15 +1158,15 @@ export const AdminProjectsPage: React.FC = () => {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
-                            <AlertCircle className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                             Awaiting Team Lead
                           </span>
                         )}
                       </td>
 
                       {/* Column 6: Allocated Staff */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                         {p.assignedStaffName ? (
                           <div className="flex items-center gap-1.5 min-w-0">
                             <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
@@ -1180,7 +1180,7 @@ export const AdminProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Column 7: Allocation Actions */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap min-w-[280px]">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                           {/* Admin Intake Review Button for submitted / pending projects */}
                           {(p.status === 'SUBMITTED' || p.status === 'PENDING_REVIEW' || p.status === 'NEEDS_INFO' || p.status === 'READY_FOR_ASSIGNMENT') && (
@@ -1348,7 +1348,7 @@ export const AdminProjectsPage: React.FC = () => {
         onClose={() => setShowCreateModal(false)}
         title="Create New Enterprise Modernization Project"
       >
-        <form onSubmit={handleCreateProjectSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleCreateProjectSubmit} className="space-y-4">
 
           <div>
             <label className="block text-xs font-semibold text-[#17263A] mb-1">
@@ -1477,7 +1477,7 @@ export const AdminProjectsPage: React.FC = () => {
         onClose={() => setShowDemoModal(false)}
         title="Create Demo Modernization Project (UC-65, Screen S42)"
       >
-        <form onSubmit={handleCreateDemoProject} className="space-y-4">
+        <form noValidate onSubmit={handleCreateDemoProject} className="space-y-4">
           <p className="text-xs text-[#8491A3]">
             Provisions a pre-configured demo modernization project with sample BMS screen maps and COBOL programs for prospective client presentations and technical evaluations.
           </p>
@@ -1577,7 +1577,7 @@ export const AdminProjectsPage: React.FC = () => {
         onClose={() => setAssignTargetProject(null)}
         title={isReassigning ? 'Reassign Project to Team Lead' : 'Allocate Project to Team Lead'}
       >
-        <form onSubmit={handleAssignSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleAssignSubmit} className="space-y-4">
           <p className="text-xs text-[#8491A3]">
             Select an authorized engineering Team Lead to supervise this Managed Modernization Services project, delegate staff engineers, and perform conversion quality review.
           </p>
@@ -1820,7 +1820,7 @@ export const AdminProjectsPage: React.FC = () => {
         title="Admin Intake & Project Review"
       >
         {intakeTargetProject && (
-          <form onSubmit={handleReviewSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleReviewSubmit} className="space-y-4 text-xs">
             <div className="p-3.5 rounded-xl bg-slate-50 border border-[#DCE3EC] space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-[#8491A3]">Project Name:</span>

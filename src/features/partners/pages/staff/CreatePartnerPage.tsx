@@ -84,7 +84,7 @@ export const CreatePartnerPage: React.FC = () => {
 
       {/* Main Form Card */}
       <div className="rounded-2xl border border-[#DCE3EC] bg-white p-6 sm:p-7 shadow-2xs">
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form noValidate onSubmit={handleSubmit} className="space-y-6">
           {errors.form && (
             <div
               role="alert"

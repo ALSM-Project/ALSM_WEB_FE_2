@@ -303,7 +303,7 @@ export const Web3AdminPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleRunSimulation} className="mt-4 space-y-4 text-xs">
+          <form noValidate onSubmit={handleRunSimulation} className="mt-4 space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-[#17263A] mb-1">Target Contract</label>

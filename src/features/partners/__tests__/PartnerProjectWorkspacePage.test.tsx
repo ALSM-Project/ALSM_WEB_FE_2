@@ -67,9 +67,11 @@ describe('PartnerProjectWorkspacePage', () => {
     );
 
     expect(await screen.findByText('Core Banking Customer Portal')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Screens Workspace' })).toBeInTheDocument();
+    expect(screen.getByText('Managed Services')).toBeInTheDocument();
     expect(screen.getAllByText(/CUSTINQ/i)[0]).toBeInTheDocument();
-    expect(screen.getByText('Run All Conversions')).toBeInTheDocument();
-    expect(screen.getByText('Export Code Bundle')).toBeInTheDocument();
+    expect(screen.getAllByText('Convert All').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Export').length).toBeGreaterThan(0);
   });
 
   it('opens export dialog with bundle metrics and partner notification preview', async () => {
@@ -84,7 +86,7 @@ describe('PartnerProjectWorkspacePage', () => {
     );
 
     await screen.findByText('Core Banking Customer Portal');
-    const exportBtn = screen.getByText('Export Code Bundle');
+    const exportBtn = screen.getAllByText('Export')[0];
     fireEvent.click(exportBtn);
 
     expect(await screen.findByText('Export Partner Modernization Bundle')).toBeInTheDocument();
@@ -104,7 +106,7 @@ describe('PartnerProjectWorkspacePage', () => {
     );
 
     expect(await screen.findByText('Core Banking Customer Portal')).toBeInTheDocument();
-    expect(screen.queryByText('Run All Conversions')).not.toBeInTheDocument();
-    expect(screen.queryByText('Export Code Bundle')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Run All Conversions/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Export Code Bundle/i })).not.toBeInTheDocument();
   });
 });

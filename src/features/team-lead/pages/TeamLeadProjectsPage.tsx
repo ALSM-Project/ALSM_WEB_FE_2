@@ -11,7 +11,7 @@ import { partnersApi } from '@/features/partners/api/partners.api';
 import { adminApi } from '@/features/admin/api/admin.api';
 import { contractsApi } from '@/features/contracts/api/contracts.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
-import { StatusBadge } from '@/shared/ui/Badge';
+import { Badge, StatusBadge, TableActions, TableActionItem } from '@/shared/ui';
 
 export const TeamLeadProjectsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -215,8 +215,11 @@ export const TeamLeadProjectsPage: React.FC = () => {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Employee Allocation
             </h1>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
-              Managed Modernization Services
+            <span
+              className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200 whitespace-nowrap"
+              title="Managed Modernization Services"
+            >
+              Managed Services
             </span>
           </div>
 
@@ -438,16 +441,16 @@ export const TeamLeadProjectsPage: React.FC = () => {
 
       {/* Projects Table */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] shadow-2xs overflow-x-auto">
-        <table className="w-full min-w-[1050px] text-left border-collapse text-xs">
+        <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#DCE3EC] bg-[#F8FAFC] text-xs font-bold text-[#8491A3] uppercase tracking-wider">
-              <th className="py-3.5 px-4 whitespace-nowrap">Modernization Project</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Partner Client</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Conversion Target</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Progress &amp; Status</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Assigned Team Lead</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Assigned Conversion Staff</th>
-              <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[300px]">Engineering Actions</th>
+            <tr className="border-b border-[#DCE3EC] bg-[#F8FAFC] text-[11px] font-semibold text-[#8491A3] uppercase tracking-wider">
+              <th className="py-3 px-4 text-left whitespace-nowrap">Modernization Project</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">Partner Client</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">Conversion Target</th>
+              <th className="py-3 px-4 text-center whitespace-nowrap">Progress &amp; Status</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Team Lead</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Conversion Staff</th>
+              <th className="py-3 px-4 text-right whitespace-nowrap">Engineering Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -482,6 +485,39 @@ export const TeamLeadProjectsPage: React.FC = () => {
                 const completedItems = (p.screensCompleted || 0) + (p.programsCompleted || 0);
                 const progressPct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : (p.progressPct || 0);
                 const hasStaff = !!p.assignedStaffId;
+                const partnerLabel =
+                  p.partnerName && p.partnerName !== 'Not linked to a partner'
+                    ? p.partnerName
+                    : 'Enterprise Client';
+                const rowActions: TableActionItem[] = [
+                  {
+                    key: 'allocate',
+                    label: hasStaff ? 'Reallocate Staff' : 'Allocate Staff',
+                    icon: <Users className="w-3.5 h-3.5" />,
+                    variant: hasStaff ? 'outline' : 'primary',
+                    title: hasStaff ? 'Reallocate Conversion Staff (Detailed Page)' : 'Allocate Conversion Staff (Detailed Page)',
+                    to: `/team-lead/projects/${p.id}/allocate`,
+                    onClick: () => navigate(`/team-lead/projects/${p.id}/allocate`),
+                  },
+                  {
+                    key: 'detail',
+                    label: 'Detail',
+                    icon: <FolderKanban className="w-3.5 h-3.5" />,
+                    variant: 'outline',
+                    title: 'View Project Specifications, Files & Deliverables',
+                    to: `/partners/projects/${p.id}`,
+                    onClick: () => navigate(`/partners/projects/${p.id}`),
+                  },
+                  {
+                    key: 'transfer',
+                    label: 'Transfer',
+                    icon: <ArrowRightLeft className="w-3.5 h-3.5" />,
+                    variant: 'outline',
+                    title: 'Transfer Project Responsibility',
+                    to: `/team-lead/projects/${p.id}/transfer`,
+                    onClick: () => navigate(`/team-lead/projects/${p.id}/transfer`),
+                  },
+                ];
 
                 return (
                   <tr
@@ -490,39 +526,34 @@ export const TeamLeadProjectsPage: React.FC = () => {
                     className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                   >
                     {/* Modernization Project */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4 align-middle min-w-[200px]">
                       <div className="font-bold text-slate-900 group-hover:text-[#244A70] transition-colors text-xs">
                         <Link
                           to={`/partners/projects/${p.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="hover:underline flex items-center gap-1.5"
+                          className="hover:underline inline-flex items-center gap-1.5"
                           title="View Project Specifications & Details"
                         >
                           <FolderKanban className="w-4 h-4 text-[#244A70] shrink-0" />
-                          <span>{p.name}</span>
+                          <span className="truncate">{p.name}</span>
                         </Link>
                       </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs font-mono text-slate-500">{p.id}</span>
-                        {p.contractNumber && (
-                          <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-blue-50 text-[#244A70] border border-blue-200 font-medium">
-                            {p.contractNumber}
-                          </span>
-                        )}
+                      <div className="mt-0.5">
+                        <span className="text-[11px] font-mono text-slate-500 whitespace-nowrap" title={p.id}>
+                          {p.id}
+                        </span>
                       </div>
                     </td>
 
                     {/* Partner Client */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4 align-middle min-w-[180px]">
                       <div className="flex items-center gap-2">
                         <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
-                        <div>
-                          <div className="font-bold text-slate-900 text-xs">
-                            {p.partnerName && p.partnerName !== 'Not linked to a partner'
-                              ? p.partnerName
-                              : 'Enterprise Client'}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 text-xs truncate">
+                            {partnerLabel}
                           </div>
-                          <div className="text-xs font-mono text-slate-500 mt-0.5">
+                          <div className="text-[11px] font-mono text-slate-500 mt-0.5 whitespace-nowrap" title={p.partnerId || p.organizationId}>
                             {p.partnerId || p.organizationId}
                           </div>
                         </div>
@@ -530,27 +561,27 @@ export const TeamLeadProjectsPage: React.FC = () => {
                     </td>
 
                     {/* Conversion Target */}
-                    <td className="py-3.5 px-4">
-                      <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-xs font-mono font-medium text-slate-800">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      <Badge variant="secondary" className="font-mono">
                         {p.targetFramework}
-                      </span>
-                      <div className="text-xs text-slate-500 mt-1">
-                        {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL -> Java' : 'BMS/DSPF -> React'}
+                      </Badge>
+                      <div className="text-[11px] text-slate-500 mt-1 whitespace-nowrap">
+                        {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                       </div>
                     </td>
 
                     {/* Progress & Status */}
-                    <td className="py-3.5 px-4">
-                      <div className="space-y-1.5">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      <div className="inline-flex flex-col items-center gap-1.5">
                         <StatusBadge status={p.status} />
-                        <div className="flex items-center gap-2 text-xs text-slate-600">
+                        <div className="flex items-center gap-2 text-[11px] text-slate-600 tabular-nums">
                           <div className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                             <div
                               className="h-full bg-[#244A70] rounded-full"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>
-                          <span className="font-mono text-xs">
+                          <span className="font-mono">
                             {completedItems}/{totalItems} ({progressPct}%)
                           </span>
                         </div>
@@ -558,75 +589,43 @@ export const TeamLeadProjectsPage: React.FC = () => {
                     </td>
 
                     {/* Assigned Team Lead */}
-                    <td className="py-3.5 px-4">
-                      <div className="text-slate-800 font-medium flex items-center gap-2">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      <div className="text-slate-800 font-medium inline-flex items-center gap-2">
                         <div className="w-6 h-6 rounded-md bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
                           {(p.assignedTeamLeadName || 'TL').charAt(0)}
                         </div>
-                        <span className="text-xs font-medium text-slate-900">{p.assignedTeamLeadName || <span className="text-slate-500 italic">Unassigned</span>}</span>
+                        <span className="text-xs font-medium text-slate-900">
+                          {p.assignedTeamLeadName || <span className="text-slate-500 italic">Unassigned</span>}
+                        </span>
                       </div>
                     </td>
 
                     {/* Assigned Conversion Staff */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                       {hasStaff ? (
-                        <div className="flex items-center gap-2">
+                        <div className="inline-flex items-center gap-2">
                           <div className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold shrink-0">
                             {(p.assignedStaffName || 'CS').charAt(0)}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900 flex items-center gap-1 text-xs">
+                            <div className="font-semibold text-slate-900 flex items-center gap-1 text-xs">
                               {p.assignedStaffName}
                               <Check className="w-3.5 h-3.5 text-emerald-600" />
                             </div>
-                            <span className="text-xs text-slate-500">Conversion Staff</span>
+                            <span className="text-[11px] text-slate-500">Conversion Staff</span>
                           </div>
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          Awaiting Staff Allocation
-                        </span>
+                        <Badge variant="warning">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>Awaiting Staff Allocation</span>
+                        </Badge>
                       )}
                     </td>
 
                     {/* Actions */}
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap min-w-[300px]">
-                      <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {/* Allocate Staff -> directly navigates to /team-lead/projects/:projectId/allocate */}
-                        <Link
-                          to={`/team-lead/projects/${p.id}/allocate`}
-                          title={hasStaff ? 'Reallocate Conversion Staff (Detailed Page)' : 'Allocate Conversion Staff (Detailed Page)'}
-                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all h-8 shadow-xs ${
-                            hasStaff
-                              ? 'border border-[#DCE3EC] bg-white text-slate-800 hover:bg-slate-50'
-                              : 'bg-[#244A70] text-white hover:bg-[#1B3856]'
-                          }`}
-                        >
-                          <Users className="w-3.5 h-3.5 shrink-0" />
-                          <span className="whitespace-nowrap">{hasStaff ? 'Reallocate Staff' : 'Allocate Staff'}</span>
-                        </Link>
-
-                        {/* Project Details -> navigates to /partners/projects/:projectId */}
-                        <Link
-                          to={`/partners/projects/${p.id}`}
-                          title="View Project Specifications, Files & Deliverables"
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border border-blue-200 bg-blue-50 text-[#244A70] hover:bg-blue-100 transition-all h-8 shadow-xs"
-                        >
-                          <FolderKanban className="w-3.5 h-3.5 shrink-0" />
-                          <span className="whitespace-nowrap">Detail</span>
-                        </Link>
-
-                        {/* Transfer Ownership -> navigates to /team-lead/projects/:projectId/transfer */}
-                        <Link
-                          to={`/team-lead/projects/${p.id}/transfer`}
-                          title="Transfer Project Responsibility"
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border border-[#DCE3EC] bg-white text-slate-800 hover:bg-slate-50 hover:text-[#244A70] transition-all h-8 shadow-xs"
-                        >
-                          <ArrowRightLeft className="w-3.5 h-3.5 shrink-0 text-[#244A70]" />
-                          <span className="whitespace-nowrap">Transfer</span>
-                        </Link>
-                      </div>
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <TableActions actions={rowActions} maxVisible={3} />
                     </td>
                   </tr>
                 );

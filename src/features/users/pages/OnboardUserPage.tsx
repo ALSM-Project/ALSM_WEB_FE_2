@@ -224,7 +224,7 @@ export const OnboardUserPage: React.FC = () => {
       )}
 
       {/* ── 3. Main Form & Dossier Layout ──────────────────────────────────── */}
-      <form id="onboard-user-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <form noValidate id="onboard-user-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (8 cols): Form Sections */}
         <div className="lg:col-span-8 space-y-6">
           {/* Section 1: Staff Identity & Profile Information */}
