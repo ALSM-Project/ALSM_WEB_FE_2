@@ -1,143 +1,317 @@
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  Wrench, RefreshCw, AlertTriangle, 
-  Search, X, Terminal
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Layers,
+  RefreshCw,
+  Search,
+  Server,
+  ShieldAlert,
+  Wrench,
+  X,
 } from 'lucide-react';
-import { Button, Card, PageHeader, Modal } from '@/shared/ui';
+import { Button, Card, Modal, PageHeader } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { 
-  queueError as conversionError,
-  conversionQueueService, 
-  type JobStatus, 
-  type QueueJob 
+import {
+  conversionError,
+  conversionQueueService,
+  type JobStatus,
+  type OperationalJobSummary,
+  type OperationalServiceModel,
 } from '../services/conversion-queue.service';
 import { tokenStore } from '@/services/api/tokenStore';
 import { ConversionTroubleshootingWorkspace } from '../components/ConversionTroubleshootingWorkspace';
 
-const statuses: JobStatus[] = ['QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED', 'DEAD', 'CANCELLED'];
+const STATUS_OPTIONS: JobStatus[] = [
+  'QUEUED',
+  'PROCESSING',
+  'COMPLETED',
+  'FAILED',
+  'DEAD',
+  'CANCELLED',
+];
+
+const STATUS_STYLES: Record<JobStatus, string> = {
+  QUEUED: 'bg-slate-100 text-slate-700 border-slate-200',
+  PROCESSING: 'bg-amber-50 text-amber-800 border-amber-200',
+  COMPLETED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  FAILED: 'bg-rose-50 text-rose-800 border-rose-200',
+  DEAD: 'bg-rose-100 text-rose-900 border-rose-300',
+  CANCELLED: 'bg-slate-100 text-slate-500 border-slate-200',
+};
+
+const SERVICE_MODEL_LABELS: Record<OperationalServiceModel, string> = {
+  PLATFORM_BASED: 'Platform-Based Modernization',
+  MANAGED_SERVICES: 'Managed Modernization Services',
+};
+
+const SCOPE_LABELS = {
+  PLATFORM: 'Platform-Wide Operations',
+  ASSIGNED: 'Assigned Conversion Scope',
+  ORGANIZATION: 'Organization Scope',
+} as const;
+
+const formatDuration = (durationMs: number | null): string => {
+  if (durationMs === null || durationMs < 0) return '—';
+  if (durationMs < 1000) return `${durationMs}ms`;
+  const secs = Math.round(durationMs / 1000);
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  return `${mins}m ${secs % 60}s`;
+};
+
+const isForbiddenError = (error: unknown): boolean =>
+  (error as { response?: { status?: number } })?.response?.status === 403;
 
 export default function ConversionQueuePage({ reviewOnly = false }: { reviewOnly?: boolean }) {
   const { user, isLoading, hasPermission } = useAuth();
   const session = useSyncExternalStore(tokenStore.subscribe, tokenStore.epoch);
   const [searchParams] = useSearchParams();
-  if (isLoading) return <p role="status">Loading session...</p>;
-  if (!user || !tokenStore.getRefreshToken() || tokenStore.isLogoutPending()) return <p role="alert">Sign in to view the conversion queue.</p>;
-  if (!hasPermission(reviewOnly ? 'quality-review.manage' : 'conversions.queue.view')) return <p role="alert">You do not have permission to view this queue.</p>;
-  // A new login, user, permission set, or project must not inherit old selections or cached records.
+  if (isLoading) return <p role="status" className="text-xs text-slate-500">Loading session...</p>;
+  if (!user || !tokenStore.getRefreshToken() || tokenStore.isLogoutPending()) {
+    return <p role="alert" className="text-xs text-rose-600">Sign in to view the conversion queue.</p>;
+  }
+  if (!hasPermission(reviewOnly ? 'quality-review.manage' : 'conversions.queue.view')) {
+    return <p role="alert" className="text-xs text-rose-600">You do not have permission to view this queue.</p>;
+  }
   const identity = `${user.id}:${session}:${user.effectivePermissions?.join(',')}:${user.isPlatformAdmin}`;
-  return <ScopedConversionQueue key={`${identity}:${searchParams.get('projectId') || ''}:${reviewOnly}`} identity={identity} reviewOnly={reviewOnly} />;
+  return (
+    <ScopedConversionQueue
+      key={`${identity}:${searchParams.get('projectId') || ''}:${reviewOnly}`}
+      identity={identity}
+      reviewOnly={reviewOnly}
+    />
+  );
 }
 
 function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; reviewOnly: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const projectId = searchParams.get('projectId') || '';
-  const [activePageTab, setActivePageTab] = useState<'queue' | 'troubleshoot'>(searchParams.get('tab') === 'troubleshoot' ? 'troubleshoot' : 'queue');
-  const [troubleshootTargetJobId, setTroubleshootTargetJobId] = useState('');
-  const [status, setStatus] = useState<JobStatus | ''>(reviewOnly ? 'COMPLETED' : '');
-  const [typeFilter, setTypeFilter] = useState('ALL');
+  const initialProjectId = searchParams.get('projectId') || '';
+
+  const [activePageTab, setActivePageTab] = useState<'queue' | 'troubleshoot' | 'worker' | 'dataMigration'>(
+    searchParams.get('tab') === 'troubleshoot' ? 'troubleshoot' : 'queue',
+  );
+  const [serviceModeFilter, setServiceModeFilter] = useState<'' | OperationalServiceModel>('');
+  const [organizationFilter, setOrganizationFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState(initialProjectId);
+  const [statusFilter, setStatusFilter] = useState<JobStatus | ''>(reviewOnly ? 'COMPLETED' : '');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = 20;
+
   const [selectedJobId, setSelectedJobId] = useState('');
+  const [troubleshootTargetJobId, setTroubleshootTargetJobId] = useState('');
+  const [retryTargetJob, setRetryTargetJob] = useState<OperationalJobSummary | null>(null);
+  const [retryReason, setRetryReason] = useState('');
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
-  const [retryTargetJob, setRetryTargetJob] = useState<QueueJob | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionFailed, setActionFailed] = useState(false);
   const retryInFlight = useRef(false);
+
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsMobileView(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   const { hasPermission } = useAuth();
   const canRetry = hasPermission('conversions.retry');
   const canTroubleshoot = hasPermission('conversions.troubleshoot.view');
 
-  const projects = useQuery({
-    queryKey: ['conversion-projects', identity],
-    queryFn: ({ signal }) => conversionQueueService.listProjects(signal),
+  const queryParams = {
+    organizationId: organizationFilter || undefined,
+    projectId: projectFilter || undefined,
+    serviceMode: serviceModeFilter || undefined,
+    status: statusFilter || undefined,
+    conversionType: typeFilter || undefined,
+    from: fromDate || undefined,
+    to: toDate ? `${toDate}T23:59:59.999Z` : undefined,
+    search: searchQuery.trim() || undefined,
+    page,
+    limit,
+  };
+
+  const jobsQuery = useQuery({
+    queryKey: ['conversion-monitoring', identity, queryParams],
+    queryFn: ({ signal }) => conversionQueueService.listOperationalJobs(queryParams, signal),
     refetchInterval: 10000,
     retry: false,
   });
-  const authorizedProject = projects.isSuccess ? projects.data.find((project) => project.id === projectId) : undefined;
-  const jobs = useQuery({
-    queryKey: ['conversion-queue', identity, authorizedProject?.organizationId, projectId],
-    queryFn: ({ signal }) => conversionQueueService.listJobs(projectId, signal, authorizedProject?.organizationId),
-    enabled: Boolean(authorizedProject),
+
+  const detailQuery = useQuery({
+    queryKey: ['conversion-monitoring-detail', identity, selectedJobId],
+    queryFn: ({ signal }) => conversionQueueService.getOperationalJobDetail(selectedJobId, signal),
+    enabled: Boolean(selectedJobId),
     refetchInterval: 10000,
     retry: false,
   });
-  // Hide cached data on authorization or refresh errors; never substitute sample records.
-  const rawDataset = authorizedProject && jobs.isSuccess
-    ? jobs.data.filter((job) => job.projectId === projectId && job.organizationId === authorizedProject.organizationId)
-    : [];
-  const selectedJob = rawDataset.find((job) => job.id === selectedJobId);
-  const details = useQuery({
-    queryKey: ['conversion-job', identity, authorizedProject?.organizationId, projectId, selectedJobId],
-    queryFn: ({ signal }) => conversionQueueService.getJob(selectedJobId, signal, authorizedProject?.organizationId),
-    enabled: Boolean(selectedJob),
-    refetchInterval: 10000,
+
+  const workerHealthQuery = useQuery({
+    queryKey: ['conversion-worker-health', identity],
+    queryFn: ({ signal }) => conversionQueueService.getWorkerHealth(signal),
+    enabled: activePageTab === 'worker',
+    refetchInterval: activePageTab === 'worker' ? 10000 : false,
     retry: false,
   });
-  const detailJob = selectedJob && details.isSuccess && details.data.id === selectedJobId &&
-    details.data.projectId === projectId && details.data.organizationId === authorizedProject?.organizationId ? details.data : undefined;
-  const visibleJobs = rawDataset.filter((job) => {
-    const term = searchQuery.toLowerCase().trim();
-    return (!status || job.status === status) && (typeFilter === 'ALL' || job.conversionType === typeFilter) &&
-      (!term || [job.id, job.screenId, job.createdBy, authorizedProject?.name].some((value) => value?.toLowerCase().includes(term)));
+
+  const dataMigrationJobsQuery = useQuery({
+    queryKey: ['data-migration-monitoring', identity],
+    queryFn: ({ signal }) => conversionQueueService.listOperationalDataMigrationJobs(signal),
+    enabled: activePageTab === 'dataMigration',
+    refetchInterval: activePageTab === 'dataMigration' ? 10000 : false,
+    retry: false,
   });
-  const failedJobs = visibleJobs.filter((job) => job.status === 'FAILED' || job.status === 'DEAD');
-  const jobCount = (states: JobStatus[]) => rawDataset.filter((job) => states.includes(job.status)).length;
-  const screenWaitingCount = rawDataset.filter((job) => job.status === 'QUEUED' && job.conversionType === 'BMS_DSPF_TO_FRONTEND').length;
-  const cobolWaitingCount = rawDataset.filter((job) => job.status === 'QUEUED' && job.conversionType.startsWith('COBOL_')).length;
-  const deadLetterCount = jobCount(['DEAD']);
+
+  const monitoringData = jobsQuery.data;
+  const items = monitoringData?.items ?? [];
+  const total = monitoringData?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const metrics = monitoringData?.metrics ?? {
+    total: 0,
+    queued: 0,
+    processing: 0,
+    completed: 0,
+    failed: 0,
+    dead: 0,
+    cancelled: 0,
+  };
+
+  const organizations = monitoringData?.organizations ?? [];
+  const availableOrganizations = serviceModeFilter
+    ? organizations.filter((org) => org.serviceMode === serviceModeFilter)
+    : organizations;
+  const projects = monitoringData?.projects ?? [];
+  const availableProjects = projects.filter(
+    (proj) =>
+      (!serviceModeFilter || proj.serviceMode === serviceModeFilter) &&
+      (!organizationFilter || proj.organizationId === organizationFilter),
+  );
+
+  const failedItems = items.filter((job) => job.status === 'FAILED' || job.status === 'DEAD');
+  const detailJob = detailQuery.data;
+  const hasActiveFilters = Boolean(
+    serviceModeFilter ||
+      organizationFilter ||
+      projectFilter ||
+      statusFilter ||
+      typeFilter ||
+      fromDate ||
+      toDate ||
+      searchQuery.trim(),
+  );
+
+  const handleResetFilters = () => {
+    setServiceModeFilter('');
+    setOrganizationFilter('');
+    setProjectFilter('');
+    setStatusFilter(reviewOnly ? 'COMPLETED' : '');
+    setTypeFilter('');
+    setFromDate('');
+    setToDate('');
+    setSearchQuery('');
+    setPage(1);
+    const next = new URLSearchParams(searchParams);
+    next.delete('projectId');
+    setSearchParams(next, { replace: true });
+  };
 
   const handleConfirmRetryJob = async () => {
-    if (!retryTargetJob || !canRetry || retryInFlight.current || !rawDataset.some((job) => job.id === retryTargetJob.id && ['FAILED', 'DEAD'].includes(job.status))) return;
+    if (
+      !retryTargetJob ||
+      !canRetry ||
+      retryInFlight.current ||
+      !['FAILED', 'DEAD'].includes(retryTargetJob.status)
+    ) {
+      return;
+    }
     retryInFlight.current = true;
     const targetId = retryTargetJob.id;
+    const targetOrgId = retryTargetJob.organizationId;
+    const reason = retryReason.trim();
     setRetryTargetJob(null);
+    setRetryReason('');
     setRetryingJobId(targetId);
     setActionMessage(null);
     try {
-      await conversionQueueService.retryJob(targetId, authorizedProject?.organizationId);
-      // Never infer the new status or attempts: the worker may already have advanced the record.
-      const refreshed = await jobs.refetch();
-      const refreshedDetail = selectedJobId === targetId ? await details.refetch() : undefined;
+      await conversionQueueService.retryJob(targetId, targetOrgId, reason || undefined);
+      const refreshed = await jobsQuery.refetch();
+      const refreshedDetail = selectedJobId === targetId ? await detailQuery.refetch() : undefined;
       const refreshFailed = refreshed.error || refreshedDetail?.error;
       setActionFailed(Boolean(refreshFailed));
-      setActionMessage(refreshFailed
-        ? 'Retry accepted, but the queue could not be refreshed. Refresh to see the current state.'
-        : `Retry accepted for job ${targetId}. Queue refreshed from the server.`);
+      setActionMessage(
+        refreshFailed
+          ? 'Retry accepted, but the queue could not be refreshed. Refresh to see the current state.'
+          : `Retry accepted for job ${targetId}. Queue refreshed from the server.`,
+      );
     } catch (err: unknown) {
       setActionFailed(true);
       setActionMessage(`Failed to retry job: ${conversionError(err)}`);
-      // An enqueue failure can persist FAILED; reload even after a rejected retry.
-      await jobs.refetch();
-      if (selectedJobId === targetId) await details.refetch();
+      await jobsQuery.refetch();
+      if (selectedJobId === targetId) await detailQuery.refetch();
     } finally {
       retryInFlight.current = false;
       setRetryingJobId(null);
     }
   };
-  const handleOpenTroubleshooting = (job: QueueJob) => {
+
+  const handleOpenTroubleshooting = (job: OperationalJobSummary) => {
     setSelectedJobId(job.id);
     setTroubleshootTargetJobId(job.id);
     setActivePageTab('troubleshoot');
   };
+
+  const reportingPeriodLabel =
+    fromDate || toDate
+      ? `Reporting window: ${fromDate || 'Beginning'} to ${toDate || 'Present'}`
+      : 'Reporting window: All recorded jobs in authorized scope';
+
   return (
-    <div className="space-y-6 w-full">
+    <div className="space-y-6 w-full min-w-0">
       {/* Top Header */}
-      <PageHeader 
-        title={reviewOnly ? 'Conversion Quality Reviews' : 'Conversion Queue'}
+      <PageHeader
+        title={reviewOnly ? 'Conversion Quality Reviews' : 'Conversion Queue & Operations'}
         badge={
-          <span className="text-xs font-semibold text-[#244A70] bg-[#E8F1FF] px-3 py-1 rounded-full border border-[#D4E3FC] shadow-2xs">
-            Contract 1: Platform-Based Modernization
-          </span>
+          jobsQuery.data?.scope ? (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">
+              {SCOPE_LABELS[jobsQuery.data.scope]}
+            </span>
+          ) : undefined
+        }
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void jobsQuery.refetch();
+              if (activePageTab === 'worker') void workerHealthQuery.refetch();
+            }}
+            disabled={jobsQuery.isFetching}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${jobsQuery.isFetching ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </Button>
         }
       />
 
-      {/* Top Tab Bar: Queue Monitor vs Troubleshooting */}
-      <div className="flex items-center gap-1 border-b border-slate-200 text-xs sm:text-sm">
+      {/* Top Tab Bar */}
+      <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 text-xs sm:text-sm" role="tablist">
         <button
           type="button"
+          role="tab"
+          aria-selected={activePageTab === 'queue'}
           onClick={() => setActivePageTab('queue')}
-          className={`px-4 py-2.5 font-medium transition-all border-b-2 cursor-pointer ${
+          className={`px-4 py-2.5 font-medium transition-all border-b-2 cursor-pointer whitespace-nowrap ${
             activePageTab === 'queue'
               ? 'border-[#244A70] text-[#244A70] font-semibold'
               : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300'
@@ -145,552 +319,869 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
         >
           Queue Monitoring
         </button>
+
         {canTroubleshoot && (
           <button
             type="button"
+            role="tab"
+            aria-selected={activePageTab === 'troubleshoot'}
             onClick={() => setActivePageTab('troubleshoot')}
-            className={`px-4 py-2.5 font-medium transition-all border-b-2 cursor-pointer flex items-center gap-1.5 ${
+            className={`px-4 py-2.5 font-medium transition-all border-b-2 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activePageTab === 'troubleshoot'
                 ? 'border-[#244A70] text-[#244A70] font-semibold'
                 : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300'
             }`}
           >
-            <Wrench className="w-3.5 h-3.5" />
-            <span>Troubleshooting & Error Investigation</span>
-            {deadLetterCount > 0 && (
+            <Wrench className="w-3.5 h-3.5 shrink-0" />
+            <span>Troubleshooting &amp; Error Investigation</span>
+            {metrics.dead > 0 && (
               <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
-                {deadLetterCount}
+                {metrics.dead}
               </span>
             )}
           </button>
         )}
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activePageTab === 'worker'}
+          onClick={() => setActivePageTab('worker')}
+          className={`px-4 py-2.5 font-medium transition-all border-b-2 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            activePageTab === 'worker'
+              ? 'border-[#244A70] text-[#244A70] font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300'
+          }`}
+        >
+          <Server className="w-3.5 h-3.5 shrink-0" />
+          <span>Worker Health</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activePageTab === 'dataMigration'}
+          onClick={() => setActivePageTab('dataMigration')}
+          className={`px-4 py-2.5 font-medium transition-all border-b-2 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            activePageTab === 'dataMigration'
+              ? 'border-[#244A70] text-[#244A70] font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300'
+          }`}
+        >
+          <Layers className="w-3.5 h-3.5 shrink-0" />
+          <span>Data Migration Queue</span>
+        </button>
       </div>
 
-      {/* Failed records in the selected authorized project. */}
-      {activePageTab === 'troubleshoot' && canTroubleshoot && (
-        <div className="space-y-4">
-          <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-                Failed Conversions & Dead-Letter Items
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Inspect broken screen schemas, COBOL AST parser failures, and dead-letter queue items requiring support intervention.
-              </p>
-            </div>
-            <div className="relative w-full sm:w-72">
-              <input
-                type="text"
-                placeholder="Filter failed items..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-8 pl-8 pr-3 text-xs bg-white border border-slate-200 rounded-md outline-none focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70] shadow-xs"
-              />
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-            </div>
-          </div>
-
-          {/* Failed Items Table */}
-          <div className="alsm-table-container rounded-lg border border-slate-200 bg-white shadow-xs overflow-hidden">
-            <table className="alsm-table w-full text-xs text-left border-collapse">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <tr>
-                  <th className="py-2.5 px-3.5">Organisation</th>
-                  <th className="py-2.5 px-3.5">Project</th>
-                  <th className="py-2.5 px-3.5">Screen / Program</th>
-                  <th className="py-2.5 px-3.5">Conversion Type</th>
-                  <th className="py-2.5 px-3.5">Status</th>
-                  <th className="py-2.5 px-3.5">Failure Reason</th>
-                  <th className="py-2.5 px-3.5">Last Attempt</th>
-                  <th className="py-2.5 px-3.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {failedJobs.map((job) => (
-                  <tr key={job.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-2.5 px-3.5 font-medium text-slate-900">
-                      {job.organizationId}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-slate-600">
-                      {authorizedProject?.name || job.projectId}
-                    </td>
-                    <td className="py-2.5 px-3.5 font-mono font-medium text-slate-900">
-                      {job.screenId || job.id}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-slate-700">
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono">
-                        {job.conversionType}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3.5">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        job.status === 'DEAD' ? 'bg-rose-50 text-rose-800 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
-                      }`}>
-                        {job.status === 'DEAD' ? 'DEAD (DLQ)' : 'FAILED'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3.5 font-mono text-[11px] text-rose-700 max-w-xs truncate" title={job.errorMessage}>
-                      {job.errorMessage || 'Not available'}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-slate-500">
-                      Attempt {job.attemptCount}/{job.maxAttempts}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-right">
-                      {canTroubleshoot && (
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          onClick={() => handleOpenTroubleshooting(job)}
-                          className="text-xs py-1 px-2.5 rounded-md"
-                        >
-                          <Wrench className="w-3 h-3 mr-1" />
-                          Troubleshoot
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {authorizedProject && jobs.isSuccess && failedJobs.length === 0 && <p className="p-4 text-xs text-slate-500">No failed conversion jobs match this selection.</p>}
-          </div>
+      {/* Status / Action Feedback */}
+      {actionMessage && (
+        <div
+          role={actionFailed ? 'alert' : 'status'}
+          className={`p-3 rounded-lg border text-xs font-medium flex items-center justify-between gap-2 ${
+            actionFailed
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          <span>{actionMessage}</span>
+          <button type="button" onClick={() => setActionMessage(null)} className="cursor-pointer shrink-0" aria-label="Dismiss message">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
-      {/* Shared project scope and controls remain available on both tabs. */}
-      {(
-        <div className="space-y-5">
-          {/* Main Control Card: Filters & Controls */}
-          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs space-y-3.5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="flex flex-wrap items-end gap-3">
-                <label className="text-xs font-medium text-slate-700">
-                  Project
-                  <select 
-                    aria-label="Project" 
-                    value={projectId} 
-                    className="block mt-1 border border-slate-200 rounded-md p-1.5 min-w-56 text-xs text-slate-900 bg-white shadow-xs focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70]" 
-                    onChange={(event) => {
-                      setSearchParams(event.target.value ? { projectId: event.target.value } : {});
-                      setSelectedJobId('');
-                    }}
-                  >
-                    <option value="">Select a project</option>
-                    {projects.data?.map((project) => (
-                      <option key={project.id} value={project.id}>{project.name}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="text-xs font-medium text-slate-700">
-                  Status
-                  <select 
-                    aria-label="Status" 
-                    value={status} 
-                    className="block mt-1 border border-slate-200 rounded-md p-1.5 text-xs text-slate-900 bg-white shadow-xs focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70]" 
-                    onChange={(event) => setStatus(event.target.value as JobStatus | '')}
-                  >
-                    {!reviewOnly && <option value="">All statuses</option>}
-                    {(reviewOnly ? ['COMPLETED'] : statuses).map((value) => (
-                      <option key={value}>{value}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="text-xs font-medium text-slate-700">
-                  Job Type
-                  <select 
-                    aria-label="Job Type" 
-                    value={typeFilter} 
-                    className="block mt-1 border border-slate-200 rounded-md p-1.5 text-xs text-slate-900 bg-white shadow-xs focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70]" 
-                    onChange={(event) => setTypeFilter(event.target.value)}
-                  >
-                    <option value="ALL">All Types</option>
-                    <option value="BMS_DSPF_TO_FRONTEND">BMS / DSPF to React</option>
-                    <option value="COBOL_TO_JAVA">COBOL to Java 17</option>
-                    <option value="COBOL_TO_NESTJS">COBOL to NestJS</option>
-                  </select>
-                </label>
-              </div>
-
-              {/* Refresh Action with last-updated timestamp */}
-              <div className="flex items-center gap-2">
-                <button 
-                  disabled={projects.isFetching || jobs.isFetching || details.isFetching} 
-                  onClick={() => {
-                    void projects.refetch();
-                    if (projectId && projects.data?.some((project) => project.id === projectId)) void jobs.refetch();
-                    if (selectedJobId) void details.refetch();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                  <span>Refresh</span>
-                </button>
-              </div>
+      {/* Data Migration Queue Monitoring Tab (Sanitized metadata only) */}
+      {activePageTab === 'dataMigration' && (
+        <Card className="p-4 sm:p-5 border border-slate-200 bg-white space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#17263A]">Legacy Data Migration Jobs</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Sanitized BullMQ data-migration job statuses and record counters (zero raw business records exposed).
+              </p>
             </div>
-
-            {/* Search Input Filter Toolbar */}
-            <div className="pt-1">
-              <div className="relative max-w-md">
-                <input
-                  type="text"
-                  placeholder="Search by job ID, screen name, or program name..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-8 pl-9 pr-3 bg-white border border-slate-200 rounded-md text-xs focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70] outline-none shadow-xs"
-                />
-                <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-              </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void dataMigrationJobsQuery.refetch()}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${dataMigrationJobsQuery.isFetching ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </Button>
+          </div>
+          {dataMigrationJobsQuery.isLoading ? (
+            <p className="text-xs text-slate-500">Loading data migration queue…</p>
+          ) : dataMigrationJobsQuery.isError ? (
+            <p className="text-xs text-rose-600">{conversionError(dataMigrationJobsQuery.error)}</p>
+          ) : (dataMigrationJobsQuery.data ?? []).length === 0 ? (
+            <p className="text-xs text-slate-500">No data migration jobs recorded yet.</p>
+          ) : (
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                  <tr>
+                    <th className="py-2.5 px-3">Organization / Project</th>
+                    <th className="py-2.5 px-3">Datasets</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3 text-right">Prepared / Source</th>
+                    <th className="py-2.5 px-3 text-right">Rejected</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(dataMigrationJobsQuery.data ?? []).map((dm) => (
+                    <tr key={dm.id}>
+                      <td className="py-2 px-3">
+                        <div className="font-semibold text-[#17263A]">{dm.projectName}</div>
+                        <div className="text-[11px] text-slate-500">{dm.organizationName}</div>
+                      </td>
+                      <td className="py-2 px-3 font-mono">{dm.datasetCount}</td>
+                      <td className="py-2 px-3 font-semibold">{dm.status} ({dm.progressPct}%)</td>
+                      <td className="py-2 px-3 text-right font-mono">{dm.preparedRecordCount} / {dm.sourceRecordCount}</td>
+                      <td className="py-2 px-3 text-right font-mono text-amber-700">{dm.rejectedRecordCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          )}
+        </Card>
+      )}
 
-            {projects.isPending && <p role="status" className="text-xs text-slate-500">Loading projects...</p>}
-            {projects.isError && <p role="alert" className="text-xs text-rose-600">Unable to load projects: {conversionError(projects.error)}</p>}
-            {projects.isSuccess && projects.data.length === 0 && <p className="text-xs text-slate-500">No accessible projects found.</p>}
-            
-            {/* Project unavailable in current org alert */}
-            {projects.isSuccess && projectId && !projects.data.some((project) => project.id === projectId) && (
-              <p role="alert" className="text-xs text-rose-600">This project is unavailable in your current authorized assignments or organization.</p>
-            )}
-
-            {authorizedProject && jobs.isFetching && !jobs.data && <p role="status" className="text-xs text-slate-500">Loading conversion jobs...</p>}
-            {authorizedProject && jobs.isError && <p role="alert" className="text-xs text-rose-600">Unable to load jobs: {conversionError(jobs.error)}</p>}
-
-            {!projectId && projects.isSuccess && projects.data.length > 0 && <p>Select a project to view its conversion queue.</p>}
-            {actionMessage && <p role={actionFailed ? 'alert' : 'status'}>{actionMessage}</p>}
-            {activePageTab === 'troubleshoot' && troubleshootTargetJobId && canTroubleshoot && selectedJob && (
-              details.isPending ? <p role="status">Loading job details...</p> : details.isError
-                ? <p role="alert">Unable to load job: {conversionError(details.error)}</p>
-                : detailJob && <ConversionTroubleshootingWorkspace job={detailJob} projectName={authorizedProject?.name}
-                    onBack={() => { setTroubleshootTargetJobId(''); setActivePageTab('queue'); }}
-                    onRetry={canRetry ? () => setRetryTargetJob(detailJob) : undefined} retrying={Boolean(retryingJobId)}
-                    onPatched={() => { void jobs.refetch(); void details.refetch(); }} />
-            )}
-            {/* Summary Metrics Section */}
-            {authorizedProject && jobs.isSuccess && (
-              <>
-                <section aria-label="Project queue status summary" className="rounded-lg bg-slate-50/80 border border-slate-200 p-3.5 space-y-2.5">
-                  <h2 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">
-                    Project: {projects.data?.find((project) => project.id === projectId)?.name || projectId}
-                  </h2>
-                  <p className="text-[11px] text-[#8491A3]">
-                    Persisted statuses across all {rawDataset.length} jobs in this scope. The status filter only changes the list below.
-                  </p>
-                  
-                  {/* 5-Card Operational Metrics Grid */}
-                  <dl className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
-                    {/* Waiting Jobs */}
-                    <div className="bg-white p-3 rounded-md border border-slate-200 shadow-xs">
-                      <dt className="text-[10px] font-bold text-[#8491A3] uppercase tracking-wider">Waiting (QUEUED)</dt>
-                      <dd aria-label="Waiting jobs" className="text-2xl font-bold text-[#17263A] mt-0.5">
-                        {jobCount(['QUEUED'])}
-                      </dd>
-                      <span className="text-[10px] text-[#8491A3]">({screenWaitingCount} Screens, {cobolWaitingCount} COBOL)</span>
-                    </div>
-
-                    {/* Processing Jobs */}
-                    <div className="bg-white p-3 rounded-md border border-slate-200 shadow-xs">
-                      <dt className="text-[10px] font-bold text-[#8491A3] uppercase tracking-wider">Processing (recorded)</dt>
-                      <dd aria-label="Processing jobs" className="text-2xl font-bold text-amber-600 mt-0.5">
-                        {jobCount(['PROCESSING'])}
-                      </dd>
-                      <span className="text-[10px] text-[#8491A3]">Last recorded processing state</span>
-                    </div>
-
-                    {/* Failed or Dead Jobs */}
-                    <div className="bg-white p-3 rounded-md border border-slate-200 shadow-xs">
-                      <dt className="text-[10px] font-bold text-[#8491A3] uppercase tracking-wider">Failed / dead (FAILED + DEAD)</dt>
-                      <dd aria-label="Failed or dead jobs" className="text-2xl font-bold text-rose-600 mt-0.5">
-                        {jobCount(['FAILED', 'DEAD'])}
-                      </dd>
-                      <span className="text-[10px] text-[#8491A3]">Error states</span>
-                    </div>
-
-                    {/* Dead Letter Queue */}
-                    <div className="bg-white p-3 rounded-md border border-rose-200 bg-rose-50/20 shadow-xs">
-                      <dt className="text-[10px] font-bold text-rose-800 uppercase tracking-wider flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3 text-rose-600" />
-                        Dead-Letter (DLQ)
-                      </dt>
-                      <dd className="text-2xl font-bold text-rose-700 mt-0.5">
-                        {deadLetterCount}
-                      </dd>
-                      <span className="text-[10px] text-rose-700">Recorded DEAD status</span>
-                    </div>
-
-                    {/* Completed Jobs */}
-                    <div className="bg-white p-3 rounded-md border border-slate-200 shadow-xs">
-                      <dt className="text-[10px] font-bold text-[#8491A3] uppercase tracking-wider">Completed</dt>
-                      <dd className="text-2xl font-bold text-emerald-600 mt-0.5">
-                        {jobCount(['COMPLETED'])}
-                      </dd>
-                      <span className="text-[10px] text-[#8491A3]">Recorded COMPLETED status</span>
-                    </div>
-                  </dl>
-                </section>
-
-                <p className="text-xs text-[#8491A3]">
-                  {visibleJobs.length} matching jobs · Last updated {new Date(jobs.dataUpdatedAt).toLocaleTimeString()}. QUEUED jobs await a worker; PROCESSING is the last recorded worker state.
-                </p>
-
-
-                {activePageTab === 'queue' && (visibleJobs.length === 0 ? (
-                  <p className="py-4 text-xs text-[#8491A3]">No conversion jobs match this selection.</p>
-                ) : (
-                  <div className="alsm-table-container rounded-lg border border-slate-200 bg-white shadow-xs overflow-hidden mt-3">
-                    <div className="overflow-x-auto">
-                      <table className="alsm-table w-full text-xs text-left border-collapse">
-                        <thead>
-                          <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                            <th className="py-3 px-4">Job ID / Target</th>
-                            <th className="py-3 px-4">Status</th>
-                            <th className="py-3 px-4">Type / Pipeline</th>
-                            <th className="py-3 px-4">Attempts / Limit</th>
-                            <th className="py-3 px-4">Submitted By</th>
-                            <th className="py-3 px-4">Created / Updated</th>
-                            <th className="py-3 px-4 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#DCE3EC]">
-                          {visibleJobs.map((job) => {
-                            const isDead = job.status === 'DEAD';
-                            return (
-                              <tr key={job.id} className="hover:bg-slate-50/80 transition-colors align-top">
-                                <td className="py-3.5 px-4 font-mono">
-                                  <span className="font-semibold text-[#17263A]">{job.id}</span>
-                                  <div className="text-[10px] text-[#8491A3]">
-                                    {job.screenId || 'Not available'}
-                                  </div>
-                                </td>
-                                <td className="py-3.5 px-4">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                    job.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' :
-                                    job.status === 'PROCESSING' ? 'bg-amber-100 text-amber-800' :
-                                    job.status === 'FAILED' || job.status === 'DEAD' ? 'bg-rose-100 text-rose-800' :
-                                    'bg-gray-100 text-gray-800'
-                                  }`}>
-                                    {job.status}
-                                  </span>
-                                  {isDead && (
-                                    <span className="block text-[9px] font-extrabold text-rose-700 mt-0.5">
-                                      DLQ LIMIT REACHED
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="py-3.5 px-4 text-[#17263A]">
-                                  <div>{job.conversionType}</div>
-                                  <div className="text-[10px] text-[#8491A3]">{job.priority}</div>
-                                </td>
-                                <td className="py-3.5 px-4 font-mono text-[#8491A3]">
-                                  <span className={isDead ? 'text-rose-700 font-bold' : ''}>
-                                    {job.attemptCount} / {job.maxAttempts}
-                                  </span>
-                                </td>
-                                <td className="py-3.5 px-4 font-mono text-[#8491A3] text-[11px]">
-                                  {job.createdBy}
-                                </td>
-                                <td className="py-3.5 px-4 text-[#8491A3]">
-                                  {new Date(job.createdAt).toLocaleString()}<br />{new Date(job.updatedAt).toLocaleString()}
-                                </td>
-                                <td className="py-3.5 px-4 text-right">
-                                  <div className="flex flex-col items-end gap-1.5">
-                                    <button 
-                                      className="text-xs text-[#244A70] font-semibold hover:underline cursor-pointer" 
-                                      onClick={() => setSelectedJobId(job.id)}
-                                    >
-                                      View job {job.id}
-                                    </button>
-
-                                    {/* Troubleshoot Action for Failed / Dead items */}
-                                    {(job.status === 'FAILED' || job.status === 'DEAD') && canTroubleshoot && (
-                                      <button
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100 cursor-pointer"
-                                        onClick={() => handleOpenTroubleshooting(job)}
-                                        title="Inspect persisted job metadata"
-                                      >
-                                        <Wrench className="w-3 h-3" />
-                                        Troubleshoot
-                                      </button>
-                                    )}
-
-                                    {/* The backend accepts retries only for FAILED and DEAD records. */}
-                                    {['FAILED', 'DEAD'].includes(job.status) && canRetry && (
-                                      <button
-                                        disabled={Boolean(retryingJobId)}
-                                        className="px-2 py-0.5 text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-300 rounded-lg hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
-                                        onClick={() => setRetryTargetJob(job)}
-                                      >
-                                        {retryingJobId === job.id ? 'Retrying...' : 'Retry Job'}
-                                      </button>
-                                    )}
-
-                                    {job.status === 'COMPLETED' && hasPermission('quality-review.manage') && (
-                                      <Link 
-                                        className="text-xs text-[#244A70] font-semibold hover:underline" 
-                                        to={`/admin/projects/${encodeURIComponent(job.projectId)}/conversions/${encodeURIComponent(job.id)}/quality-review?organizationId=${encodeURIComponent(job.organizationId)}`}
-                                      >
-                                        Review quality
-                                      </Link>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))}
-              </>
+      {/* Worker Health Tab */}
+      {activePageTab === 'worker' && (
+        <Card className="p-4 sm:p-5 border border-slate-200 bg-white space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#17263A] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#244A70]" />
+                <span>Conversion Worker &amp; BullMQ Health</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Live queue connectivity and worker availability reported by the backend queue adapter.
+              </p>
+            </div>
+            {workerHealthQuery.data && (
+              <span
+                className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                  workerHealthQuery.data.queueConnected && workerHealthQuery.data.workerAvailable
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                {workerHealthQuery.data.queueConnected
+                  ? workerHealthQuery.data.workerAvailable
+                    ? `Worker Online (${workerHealthQuery.data.workerCount})`
+                    : 'Queue Connected · No Active Worker'
+                  : 'Queue Disconnected'}
+              </span>
             )}
           </div>
 
-          {/* Job Details Drawer / Panel */}
-          {selectedJob && !troubleshootTargetJobId && (
-            <Card className="space-y-4 border-2 border-blue-100">
-              <div className="flex items-center justify-between pb-3 border-b border-[#DCE3EC]">
-                <div>
-                  <h2 className="text-base font-bold text-[#17263A]">Job Details: {selectedJobId}</h2>
-                  <p className="text-xs text-[#8491A3]">Persisted job metadata</p>
+          {workerHealthQuery.isLoading ? (
+            <p role="status" className="text-xs text-slate-500 py-4">Checking live worker &amp; Redis health...</p>
+          ) : workerHealthQuery.isError ? (
+            <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              Unable to retrieve worker health: {conversionError(workerHealthQuery.error)}
+            </div>
+          ) : workerHealthQuery.data ? (
+            <div className="space-y-4">
+              <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <dt className="text-[11px] font-semibold text-slate-500 uppercase">Queue Connection</dt>
+                  <dd className="text-sm font-bold text-[#17263A] mt-1">
+                    {workerHealthQuery.data.queueConnected ? 'Connected' : 'Unavailable'}
+                  </dd>
                 </div>
-                <div className="flex items-center gap-2">
-                  {detailJob && (detailJob.status === 'FAILED' || detailJob.status === 'DEAD') && (
-                    <>
-                      {canTroubleshoot && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenTroubleshooting(detailJob!)}
-                          className="text-xs"
-                        >
-                          <Wrench className="w-3.5 h-3.5 mr-1 text-[#244A70]" />
-                          Troubleshoot in Workspace
-                        </Button>
-                      )}
-                      {canRetry && (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          disabled={Boolean(retryingJobId)}
-                          onClick={() => setRetryTargetJob(detailJob!)}
-                          className="text-xs bg-rose-600 hover:bg-rose-700 text-white"
-                        >
-                          Retry Job
-                        </Button>
-                      )}
-                    </>
-                  )}
-                  <button
-                    onClick={() => setSelectedJobId('')}
-                    className="p-1 rounded-lg text-[#8491A3] hover:bg-gray-100 cursor-pointer"
-                    title="Close details"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <dt className="text-[11px] font-semibold text-slate-500 uppercase">Active Workers</dt>
+                  <dd className="text-sm font-bold text-[#17263A] mt-1">{workerHealthQuery.data.workerCount}</dd>
                 </div>
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <dt className="text-[11px] font-semibold text-slate-500 uppercase">Waiting</dt>
+                  <dd className="text-sm font-bold text-[#17263A] mt-1">{workerHealthQuery.data.waiting}</dd>
+                </div>
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <dt className="text-[11px] font-semibold text-slate-500 uppercase">Active</dt>
+                  <dd className="text-sm font-bold text-amber-700 mt-1">{workerHealthQuery.data.active}</dd>
+                </div>
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <dt className="text-[11px] font-semibold text-slate-500 uppercase">Failed (Queue)</dt>
+                  <dd className="text-sm font-bold text-rose-700 mt-1">{workerHealthQuery.data.failed}</dd>
+                </div>
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <dt className="text-[11px] font-semibold text-slate-500 uppercase">Last Completed</dt>
+                  <dd className="text-xs font-semibold text-[#17263A] mt-1">
+                    {workerHealthQuery.data.lastCompletedAt
+                      ? new Date(workerHealthQuery.data.lastCompletedAt).toLocaleString()
+                      : 'No completed jobs'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ) : null}
+        </Card>
+      )}
+
+      {/* Queue Monitoring & Troubleshooting Content */}
+      {activePageTab !== 'worker' && (
+        <div className="space-y-5">
+          {/* Operational Overview */}
+          <section aria-label="Operational monitoring overview" className="rounded-xl bg-white border border-slate-200 p-4 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#244A70]" />
+                <h2 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
+                  Operational Overview
+                </h2>
+              </div>
+              <span className="text-[11px] text-slate-500 font-medium">{reportingPeriodLabel}</span>
+            </div>
+
+            <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs">
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+                <dt className="text-[10px] font-bold text-slate-500 uppercase">Total Jobs</dt>
+                <dd aria-label="Total jobs" className="text-xl font-extrabold text-[#17263A] mt-0.5">{metrics.total}</dd>
+              </div>
+              <div className="p-3 rounded-lg border border-slate-200 bg-white">
+                <dt className="text-[10px] font-bold text-slate-500 uppercase">Queued</dt>
+                <dd aria-label="Waiting jobs" className="text-xl font-extrabold text-[#17263A] mt-0.5">{metrics.queued}</dd>
+              </div>
+              <div className="p-3 rounded-lg border border-amber-200 bg-amber-50/30">
+                <dt className="text-[10px] font-bold text-amber-800 uppercase">Processing</dt>
+                <dd aria-label="Processing jobs" className="text-xl font-extrabold text-amber-700 mt-0.5">{metrics.processing}</dd>
+              </div>
+              <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/30">
+                <dt className="text-[10px] font-bold text-emerald-800 uppercase">Completed</dt>
+                <dd aria-label="Completed jobs" className="text-xl font-extrabold text-emerald-700 mt-0.5">{metrics.completed}</dd>
+              </div>
+              <div className="p-3 rounded-lg border border-rose-200 bg-rose-50/30">
+                <dt className="text-[10px] font-bold text-rose-800 uppercase">Failed</dt>
+                <dd aria-label="Failed jobs" className="text-xl font-extrabold text-rose-700 mt-0.5">{metrics.failed}</dd>
+              </div>
+              <div className="p-3 rounded-lg border border-rose-300 bg-rose-50/60">
+                <dt className="text-[10px] font-bold text-rose-900 uppercase">Dead Letter</dt>
+                <dd aria-label="Dead letter jobs" className="text-xl font-extrabold text-rose-800 mt-0.5">{metrics.dead}</dd>
+              </div>
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/40">
+                <dt className="text-[10px] font-bold text-slate-500 uppercase">Cancelled</dt>
+                <dd aria-label="Cancelled jobs" className="text-xl font-extrabold text-slate-600 mt-0.5">{metrics.cancelled}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* Filter Toolbar */}
+          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative w-full lg:flex-1 lg:min-w-[220px]">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  aria-label="Search conversion jobs"
+                  placeholder="Search by Job ID, screen/program, or error code..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-8 pl-8 pr-3 text-xs bg-[#F8FAFC] focus:bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+                />
               </div>
 
-              {details.isPending && <p role="status" className="text-xs text-[#8491A3]">Loading job details...</p>}
-              {details.isError && <p role="alert" className="text-xs text-rose-600">Unable to load job: {conversionError(details.error)}</p>}
+              <select
+                aria-label="Service Model"
+                value={serviceModeFilter}
+                onChange={(e) => {
+                  setServiceModeFilter(e.target.value as '' | OperationalServiceModel);
+                  setOrganizationFilter('');
+                  setProjectFilter('');
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              >
+                <option value="">All Service Models</option>
+                <option value="PLATFORM_BASED">Platform-Based Modernization</option>
+                <option value="MANAGED_SERVICES">Managed Modernization Services</option>
+              </select>
 
-              {detailJob && (
+              <select
+                aria-label="Organization"
+                value={organizationFilter}
+                onChange={(e) => {
+                  setOrganizationFilter(e.target.value);
+                  setProjectFilter('');
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              >
+                <option value="">All Organizations</option>
+                {availableOrganizations.map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Project"
+                value={projectFilter}
+                onChange={(e) => {
+                  setProjectFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              >
+                <option value="">All Projects</option>
+                {availableProjects.map((proj) => (
+                  <option key={proj.id} value={proj.id}>
+                    {proj.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as JobStatus | '');
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              >
+                <option value="">All Statuses</option>
+                {STATUS_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Job Type"
+                value={typeFilter}
+                onChange={(e) => {
+                  setTypeFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              >
+                <option value="">All Types</option>
+                <option value="BMS_DSPF_TO_FRONTEND">BMS / DSPF → React</option>
+                <option value="COBOL_TO_JAVA">COBOL → Java</option>
+              </select>
+
+              <input
+                type="date"
+                aria-label="From date"
+                value={fromDate}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              />
+
+              <input
+                type="date"
+                aria-label="To date"
+                value={toDate}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              />
+
+              {hasActiveFilters && (
+                <Button variant="outline" size="sm" onClick={handleResetFilters}>
+                  Clear Filters
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Troubleshooting Tab */}
+          {activePageTab === 'troubleshoot' && canTroubleshoot && (
+            <div className="space-y-4">
+              {troubleshootTargetJobId && detailJob && (
+                <ConversionTroubleshootingWorkspace
+                  job={{
+                    ...detailJob,
+                    createdBy: 'redacted',
+                  }}
+                  projectName={detailJob.projectName}
+                  onBack={() => {
+                    setTroubleshootTargetJobId('');
+                    setActivePageTab('queue');
+                  }}
+                  onRetry={canRetry ? () => setRetryTargetJob(detailJob) : undefined}
+                  retrying={Boolean(retryingJobId)}
+                  onPatched={() => {
+                    void jobsQuery.refetch();
+                    void detailQuery.refetch();
+                  }}
+                />
+              )}
+
+              <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#17263A]">
+                      Failed Conversions &amp; Dead-Letter Items ({failedItems.length})
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Sanitized failure metadata. Infrastructure incidents are owned by ALSM Operations; source/mapping issues remain the customer&apos;s responsibility on Contract 1.
+                    </p>
+                  </div>
+                </div>
+                {failedItems.length === 0 ? (
+                  <p className="p-6 text-xs text-slate-500 text-center">No failed or dead-letter jobs in the current view.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                        <tr>
+                          <th className="py-3 px-4 text-left whitespace-nowrap">Organization / Project</th>
+                          <th className="py-3 px-4 text-left whitespace-nowrap">Job / Asset</th>
+                          <th className="py-3 px-4 text-center whitespace-nowrap">Category</th>
+                          <th className="py-3 px-4 text-left whitespace-nowrap">Sanitized Failure</th>
+                          <th className="py-3 px-4 text-right whitespace-nowrap">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {failedItems.map((job) => (
+                          <tr key={job.id} className="hover:bg-slate-50">
+                            <td className="py-3 px-4 align-middle">
+                              <div className="font-semibold text-[#17263A]">{job.organizationName}</div>
+                              <div className="text-[11px] text-slate-500">{job.projectName}</div>
+                            </td>
+                            <td className="py-3 px-4 align-middle font-mono">
+                              <div className="font-semibold text-[#17263A] whitespace-nowrap">{job.screenId || job.id}</div>
+                              <div className="text-[11px] text-slate-500 whitespace-nowrap">{job.id}</div>
+                            </td>
+                            <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border whitespace-nowrap ${
+                                  job.failureCategory === 'INFRASTRUCTURE'
+                                    ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                                }`}
+                              >
+                                {job.failureCategory === 'INFRASTRUCTURE' ? 'Infrastructure (Ops)' : 'Source / Validation'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 align-middle font-mono text-[11px] text-rose-700 max-w-xs truncate" title={job.errorMessage}>
+                              {job.errorMessage || job.errorCode || 'Failure recorded'}
+                            </td>
+                            <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
+                              <Button size="sm" variant="primary" onClick={() => handleOpenTroubleshooting(job)}>
+                                <Wrench className="w-3 h-3" />
+                                <span>Investigate</span>
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Queue Monitoring Table & States */}
+          {activePageTab === 'queue' && (
+            <>
+              {jobsQuery.isLoading ? (
+                <div role="status" className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+                  Loading operational conversion queue...
+                </div>
+              ) : jobsQuery.isError ? (
+                <div role="alert" className="bg-white rounded-xl border border-rose-200 p-6 text-center space-y-3">
+                  <ShieldAlert className="w-7 h-7 text-rose-600 mx-auto" />
+                  <h3 className="text-sm font-bold text-[#17263A]">
+                    {isForbiddenError(jobsQuery.error)
+                      ? 'Access denied'
+                      : 'Conversion monitoring service unavailable'}
+                  </h3>
+                  <p className="text-xs text-slate-600 max-w-md mx-auto">
+                    {conversionError(jobsQuery.error)}
+                  </p>
+                  {!isForbiddenError(jobsQuery.error) && (
+                    <Button size="sm" variant="primary" onClick={() => void jobsQuery.refetch()}>
+                      Try Again
+                    </Button>
+                  )}
+                </div>
+              ) : organizations.length === 0 && projects.length === 0 ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2">
+                  <Layers className="w-7 h-7 text-slate-400 mx-auto" />
+                  <h3 className="text-sm font-bold text-[#17263A]">No organizations or projects in your monitoring scope</h3>
+                  <p className="text-xs text-slate-500">
+                    Your account does not currently have assigned projects or organizations to monitor.
+                  </p>
+                </div>
+              ) : items.length === 0 ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2">
+                  <CheckCircle2 className="w-7 h-7 text-slate-400 mx-auto" />
+                  <h3 className="text-sm font-bold text-[#17263A]">
+                    {hasActiveFilters ? 'No conversion jobs match the selected filters' : 'No conversion jobs have been submitted'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {hasActiveFilters
+                      ? 'Adjust or clear your active filters to view jobs in your authorized scope.'
+                      : 'Submitted Contract 1 and Contract 2 conversion jobs will appear here automatically.'}
+                  </p>
+                  {hasActiveFilters && (
+                    <Button size="sm" variant="outline" onClick={handleResetFilters}>
+                      Clear Filters
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                  {isMobileView ? (
+                    <div className="divide-y divide-slate-200">
+                      {items.map((job) => (
+                        <div key={job.id} className="p-4 space-y-2 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-mono font-bold text-[#17263A] truncate">{job.screenId || job.id}</div>
+                              <div className="text-[11px] text-slate-500 truncate">{job.organizationName} · {job.projectName}</div>
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${STATUS_STYLES[job.status]}`}>
+                              {job.status}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                            <span>{SERVICE_MODEL_LABELS[job.serviceMode]}</span>
+                            <span>{job.attemptCount}/{job.maxAttempts} attempts · {formatDuration(job.durationMs)}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                            <Button size="sm" variant="outline" onClick={() => setSelectedJobId(job.id)}>
+                              View job {job.id}
+                            </Button>
+                            {canRetry && ['FAILED', 'DEAD'].includes(job.status) && (
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                onClick={() => setRetryTargetJob(job)}
+                                disabled={retryingJobId === job.id}
+                              >
+                                Retry
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                            <th className="py-3 px-4 text-left whitespace-nowrap">Job ID / Asset</th>
+                            <th className="hidden md:table-cell py-3 px-4 text-left whitespace-nowrap">Organization / Project</th>
+                            <th className="hidden lg:table-cell py-3 px-4 text-left whitespace-nowrap">Service Model</th>
+                            <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Type</th>
+                            <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
+                            <th className="hidden sm:table-cell py-3 px-4 text-right whitespace-nowrap">Duration / Attempts</th>
+                            <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Submitted</th>
+                            <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {items.map((job) => (
+                            <tr key={job.id} className="hover:bg-slate-50/80 transition-colors">
+                              <td className="py-3 px-4 align-middle">
+                                <div className="font-mono font-bold text-[#17263A] whitespace-nowrap">{job.screenId || job.id}</div>
+                                <div className="font-mono text-[11px] text-slate-500 whitespace-nowrap">{job.id}</div>
+                              </td>
+                              <td className="hidden md:table-cell py-3 px-4 align-middle text-left">
+                                <div className="font-semibold text-[#17263A]">{job.organizationName}</div>
+                                <div className="text-[11px] text-slate-500">{job.projectName}</div>
+                              </td>
+                              <td className="hidden lg:table-cell py-3 px-4 align-middle text-left whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${
+                                    job.serviceMode === 'MANAGED_SERVICES'
+                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                      : 'bg-blue-50 text-[#244A70] border-blue-200'
+                                  }`}
+                                >
+                                  {SERVICE_MODEL_LABELS[job.serviceMode]}
+                                </span>
+                              </td>
+                              <td className="hidden xl:table-cell py-3 px-4 align-middle text-left font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                                {job.conversionType}
+                              </td>
+                              <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${STATUS_STYLES[job.status]}`}>
+                                  {job.status}
+                                </span>
+                              </td>
+                              <td className="hidden sm:table-cell py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap text-slate-600">
+                                <div>{formatDuration(job.durationMs)}</div>
+                                <div className="text-[11px] text-slate-500">
+                                  Attempt {job.attemptCount}/{job.maxAttempts}
+                                </div>
+                              </td>
+                              <td className="hidden xl:table-cell py-3 px-4 align-middle text-left tabular-nums text-slate-600 whitespace-nowrap">
+                                {new Date(job.createdAt).toLocaleString()}
+                              </td>
+                              <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    aria-label={`View job ${job.id}`}
+                                    onClick={() => setSelectedJobId(job.id)}
+                                  >
+                                    Details
+                                  </Button>
+                                  {canRetry && ['FAILED', 'DEAD'].includes(job.status) && (
+                                    <Button
+                                      size="sm"
+                                      variant="primary"
+                                      onClick={() => setRetryTargetJob(job)}
+                                      disabled={retryingJobId === job.id}
+                                    >
+                                      {retryingJobId === job.id ? 'Retrying...' : 'Retry'}
+                                    </Button>
+                                  )}
+                                  {canTroubleshoot && ['FAILED', 'DEAD'].includes(job.status) && (
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      onClick={() => handleOpenTroubleshooting(job)}
+                                    >
+                                      Troubleshoot
+                                    </Button>
+                                  )}
+                                  {reviewOnly && job.status === 'COMPLETED' && (
+                                    <Link
+                                      to={`/admin/projects/${encodeURIComponent(job.projectId)}/conversions/${encodeURIComponent(job.id)}/quality-review?organizationId=${encodeURIComponent(job.organizationId)}`}
+                                      className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#244A70] text-white text-xs font-semibold hover:bg-[#1B3856]"
+                                    >
+                                      Review quality
+                                    </Link>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Pagination */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-slate-200 bg-slate-50 text-xs text-slate-600">
+                    <span>
+                      Showing {(page - 1) * limit + 1} – {Math.min(page * limit, total)} of {total} jobs
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">
+                        Page {page} of {totalPages}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      >
+                        Previous
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Sanitized Operational Job Detail Panel */}
+          {selectedJobId && (
+            <Card className="p-4 sm:p-5 border border-slate-200 bg-white space-y-4">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-[#17263A]">Operational Job Detail</h3>
+                  <p className="text-xs text-slate-500">
+                    Sanitized operational metadata and status history (customer source code and secrets are excluded).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedJobId('')}
+                  className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                  aria-label="Close job detail"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {detailQuery.isLoading ? (
+                <p role="status" className="text-xs text-slate-500">Loading job details...</p>
+              ) : detailQuery.isError ? (
+                <p role="alert" className="text-xs text-rose-600">Unable to load job: {conversionError(detailQuery.error)}</p>
+              ) : detailJob ? (
                 <div className="space-y-4">
-                  <dl className="grid sm:grid-cols-3 gap-4 text-xs pt-1">
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <dt className="font-semibold text-[#8491A3]">Job ID</dt>
-                      <dd className="font-mono text-[#17263A] mt-0.5 font-bold">{detailJob.id}</dd>
+                      <dt className="font-semibold text-slate-500">Correlation / Job ID</dt>
+                      <dd className="font-mono font-bold text-[#17263A] mt-0.5 break-all">{detailJob.correlationId}</dd>
                     </div>
                     <div>
-                      <dt className="font-semibold text-[#8491A3]">Worker Status</dt>
-                      <dd className="font-semibold mt-0.5 text-[#17263A]">{detailJob.status}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-semibold text-[#8491A3]">Attempt Counter / Limit</dt>
-                      <dd className="font-mono font-semibold text-[#17263A] mt-0.5">
-                        {detailJob.attemptCount} / {detailJob.maxAttempts}
+                      <dt className="font-semibold text-slate-500">Organization &amp; Project</dt>
+                      <dd className="font-semibold text-[#17263A] mt-0.5">
+                        {detailJob.organizationName} / {detailJob.projectName}
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-semibold text-[#8491A3]">Started</dt>
-                      <dd className="text-[#17263A] mt-0.5">{detailJob.startedAt ? new Date(detailJob.startedAt).toLocaleString() : 'Not started'}</dd>
+                      <dt className="font-semibold text-slate-500">Service Model</dt>
+                      <dd className="font-semibold text-[#17263A] mt-0.5">{SERVICE_MODEL_LABELS[detailJob.serviceMode]}</dd>
                     </div>
                     <div>
-                      <dt className="font-semibold text-[#8491A3]">Completed</dt>
-                      <dd className="text-[#17263A] mt-0.5">{detailJob.completedAt ? new Date(detailJob.completedAt).toLocaleString() : 'Not completed'}</dd>
+                      <dt className="font-semibold text-slate-500">Status &amp; Attempts</dt>
+                      <dd className="font-semibold text-[#17263A] mt-0.5">
+                        {detailJob.status} ({detailJob.attemptCount}/{detailJob.maxAttempts})
+                      </dd>
                     </div>
                     <div>
-                      <dt className="font-semibold text-[#8491A3]">Engine version</dt>
+                      <dt className="font-semibold text-slate-500">Processing Duration</dt>
+                      <dd className="text-[#17263A] mt-0.5">{formatDuration(detailJob.durationMs)}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-slate-500">Started</dt>
+                      <dd className="text-[#17263A] mt-0.5">
+                        {detailJob.startedAt ? new Date(detailJob.startedAt).toLocaleString() : 'Not started'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-slate-500">Completed</dt>
+                      <dd className="text-[#17263A] mt-0.5">
+                        {detailJob.completedAt ? new Date(detailJob.completedAt).toLocaleString() : 'Not completed'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-slate-500">Engine Version</dt>
                       <dd className="font-mono text-[#17263A] mt-0.5">{detailJob.toolVersion || 'Not reported'}</dd>
                     </div>
                   </dl>
 
                   {(detailJob.errorCode || detailJob.errorMessage) && (
-                    <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
-                      <dt className="font-bold flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4 text-rose-600" />
-                        Error Code: {detailJob.errorCode}
-                      </dt>
-                      <dd className="font-mono text-xs">{detailJob.errorMessage}</dd>
+                    <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1.5">
+                      <div className="font-bold flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5">
+                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                          <span>Error Code: {detailJob.errorCode || 'RECORDED_ERROR'}</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] bg-white border border-rose-200">
+                          {detailJob.failureCategory === 'INFRASTRUCTURE'
+                            ? 'Infrastructure Failure · ALSM Operations'
+                            : 'Source / Validation · Customer or Staff'}
+                        </span>
+                      </div>
+                      <p className="font-mono text-xs break-words">{detailJob.errorMessage}</p>
                     </div>
                   )}
 
-                  {/* Terminal Execution Logs */}
-                  <div className="bg-slate-900 rounded-xl p-3 text-slate-100 font-mono text-[11px] space-y-1 max-h-40 overflow-y-auto">
-                    <div className="text-slate-400 border-b border-slate-700 pb-1 mb-1 flex items-center gap-1.5">
-                      <Terminal className="w-3.5 h-3.5 text-blue-400" />
-                      Worker Execution Stream
-                    </div>
-                    <p>Not available. Worker logs are not provided by this job endpoint.</p>
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#244A70]" />
+                      <span>Status History</span>
+                    </h4>
+                    <ul className="space-y-1.5 text-xs border-l-2 border-slate-200 pl-3">
+                      {detailJob.statusHistory.map((entry, idx) => (
+                        <li key={idx} className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-medium text-[#17263A]">
+                            <strong>{entry.status}</strong> — {entry.note}
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : '—'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
-              )}
+              ) : null}
             </Card>
           )}
-
-          {/* Dead-Letter Retry Confirmation Modal */}
-          <Modal
-            isOpen={Boolean(retryTargetJob)}
-            onClose={() => setRetryTargetJob(null)}
-            title="Retry conversion job"
-          >
-            {retryTargetJob && (
-              <div className="space-y-4">
-                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
-                  <div className="font-bold flex items-center gap-1.5 text-sm">
-                    <AlertTriangle className="w-4 h-4 text-amber-700" />
-                    Retry Confirmation
-                  </div>
-                  <p>
-                    Job <strong className="font-mono">{retryTargetJob.id}</strong> is recorded as {retryTargetJob.status}, with {retryTargetJob.attemptCount}/{retryTargetJob.maxAttempts} attempts.
-                  </p>
-                  <p>
-                    Request a retry from the server. Current status and attempts will be reloaded after the server accepts the request.
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DCE3EC]">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setRetryTargetJob(null)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleConfirmRetryJob}
-                    className="bg-amber-600 hover:bg-amber-700 text-white"
-                  >
-                    Confirm & Re-Queue Job
-                  </Button>
-                </div>
-              </div>
-            )}
-          </Modal>
         </div>
       )}
+
+      {/* Safe Retry Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(retryTargetJob)}
+        onClose={() => {
+          setRetryTargetJob(null);
+          setRetryReason('');
+        }}
+        title="Retry Conversion Job"
+      >
+        {retryTargetJob && (
+          <div className="space-y-4">
+            <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1.5">
+              <div className="font-bold flex items-center gap-1.5 text-sm">
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Safe Retry Confirmation</span>
+              </div>
+              <p>
+                Job <strong className="font-mono">{retryTargetJob.id}</strong> ({retryTargetJob.organizationName} ·{' '}
+                {SERVICE_MODEL_LABELS[retryTargetJob.serviceMode]}) is currently{' '}
+                <strong>{retryTargetJob.status}</strong> ({retryTargetJob.attemptCount}/{retryTargetJob.maxAttempts}{' '}
+                attempts).
+              </p>
+              <p>
+                Retrying re-queues the existing job record and writes an immutable audit log entry.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="retry-reason-input" className="block text-xs font-semibold text-[#17263A] mb-1">
+                Operational Retry Reason (optional)
+              </label>
+              <input
+                id="retry-reason-input"
+                type="text"
+                value={retryReason}
+                onChange={(e) => setRetryReason(e.target.value)}
+                placeholder="e.g. Redis queue recovered after transient outage"
+                className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#DCE3EC]">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setRetryTargetJob(null);
+                  setRetryReason('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleConfirmRetryJob}
+                className="bg-amber-600 hover:bg-amber-700 text-white"
+              >
+                Confirm &amp; Re-Queue Job
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

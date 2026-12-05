@@ -226,7 +226,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
           </div>
 
           {/* Form to Create New Lead */}
-          <form id="convert-lead-form" onSubmit={handleSubmit} className="space-y-4">
+          <form noValidate id="convert-lead-form" onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-1">
                 Company / Organization Name *

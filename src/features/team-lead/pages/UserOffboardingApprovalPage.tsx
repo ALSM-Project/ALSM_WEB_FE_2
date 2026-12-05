@@ -670,7 +670,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
         className="max-w-md"
       >
         {rejectTarget && (
-          <form onSubmit={handleConfirmReject} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleConfirmReject} className="space-y-4 text-xs">
             <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3EC]">
               <p className="text-xs text-slate-500">Target Staff Member:</p>
               <p className="font-bold text-[#17263A] text-sm mt-0.5">

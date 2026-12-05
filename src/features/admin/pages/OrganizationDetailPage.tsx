@@ -40,7 +40,11 @@ export const OrganizationDetailPage: React.FC = () => {
   const [maxProjects, setMaxProjects] = useState<number>(10);
   const [maxConversions, setMaxConversions] = useState<number>(100);
   const [maxStorageGb, setMaxStorageGb] = useState<number>(50);
-  const [aiEnabled, setAiEnabled] = useState<boolean>(true);
+  const [aiEnabled, setAiEnabled] = useState<boolean>(false);
+  const [aiSuggestedFixEnabled, setAiSuggestedFixEnabled] = useState<boolean>(false);
+  const [aiPrivacyPolicy, setAiPrivacyPolicy] = useState<'RULE_BASED_ONLY' | 'EXTERNAL_AI_ALLOWED'>(
+    'RULE_BASED_ONLY'
+  );
 
   // Demo Project Modal
   const [showDemoModal, setShowDemoModal] = useState<boolean>(false);
@@ -78,7 +82,13 @@ export const OrganizationDetailPage: React.FC = () => {
     setMaxProjects(organization.limits?.maxProjects ?? 10);
     setMaxConversions(organization.limits?.maxConversionsPerMonth ?? 100);
     setMaxStorageGb(organization.limits?.maxStorageGb ?? 50);
-    setAiEnabled(organization.limits?.aiValidationEnabled ?? true);
+    setAiEnabled(organization.limits?.aiValidationEnabled === true);
+    setAiSuggestedFixEnabled(organization.limits?.aiSuggestedFixEnabled === true);
+    setAiPrivacyPolicy(
+      organization.aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED'
+        ? 'EXTERNAL_AI_ALLOWED'
+        : 'RULE_BASED_ONLY'
+    );
     setTrialScreens(organization.limits?.trialScreens ?? organization.limits?.maxScreens ?? 15);
     setTrialPrograms(organization.limits?.trialPrograms ?? organization.limits?.maxPrograms ?? 8);
     setTrialStorageGb(organization.limits?.trialStorageGb ?? 5);
@@ -123,11 +133,14 @@ export const OrganizationDetailPage: React.FC = () => {
       setSubmitting(true);
       setEngagementError(null);
 
+      const effectiveValidation = aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED' && aiEnabled;
+      const effectiveSuggestedFix = effectiveValidation && aiSuggestedFixEnabled;
       const updatedLimits = {
         maxProjects,
         maxConversionsPerMonth: maxConversions,
         maxStorageGb,
-        aiValidationEnabled: aiEnabled,
+        aiValidationEnabled: effectiveValidation,
+        aiSuggestedFixEnabled: effectiveSuggestedFix,
         trialScreens,
         trialPrograms,
         trialStorageGb,
@@ -136,6 +149,7 @@ export const OrganizationDetailPage: React.FC = () => {
       const updated = await adminApi.updateEngagement(org.id, {
         status: editStatus,
         engagementType: editEngagement.trim(),
+        aiPrivacyPolicy,
         ...(editTrialExpiresAt ? { trialExpiresAt: new Date(`${editTrialExpiresAt}T00:00:00.000Z`).toISOString() } : {}),
         limits: updatedLimits,
       });
@@ -387,6 +401,26 @@ export const OrganizationDetailPage: React.FC = () => {
                 {org.limits?.aiValidationEnabled ? 'Active (Cobol & Forms)' : 'Disabled'}
               </span>
             </div>
+            <div className="flex justify-between">
+              <span className="text-[#8491A3]">AI Processing Policy:</span>
+              <span className="font-semibold text-[#17263A]">
+                {org.aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED'
+                  ? 'EXTERNAL_AI_ALLOWED'
+                  : 'RULE_BASED_ONLY'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#8491A3]">AI Suggested Fix:</span>
+              <span className="font-semibold text-[#17263A]">
+                {org.limits?.aiSuggestedFixEnabled ? 'Enabled (Gated)' : 'Disabled'}
+              </span>
+            </div>
+            {org.aiPolicyUpdatedAt && (
+              <div className="flex justify-between text-[11px] text-[#8491A3]">
+                <span>Policy Updated:</span>
+                <span>{new Date(org.aiPolicyUpdatedAt).toLocaleString()}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -654,7 +688,7 @@ export const OrganizationDetailPage: React.FC = () => {
         onClose={() => { if (!submitting) setShowEditModal(false); }}
         title="Edit Organisation Engagement & Limits"
       >
-        <form onSubmit={handleUpdateEngagement} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleUpdateEngagement} className="space-y-4 text-xs">
           {engagementError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-700">{engagementError}</p>}
           <p className="text-xs text-[#8491A3]">
             Configure commercial engagement tier, Trial sandbox constraints, and post-upgrade production usage limits.
@@ -810,18 +844,55 @@ export const OrganizationDetailPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="checkbox"
-                id="aiCheck"
-                checked={aiEnabled}
-                onChange={(e) => setAiEnabled(e.target.checked)}
-                disabled={submitting}
-                className="rounded text-[#244A70] focus:ring-[#244A70]"
-              />
-              <label htmlFor="aiCheck" className="text-xs font-semibold text-[#17263A] cursor-pointer">
-                Enable AI Validation Engine (COBOL & Forms Modernization AST)
-              </label>
+            <div className="space-y-2 pt-2 border-t border-blue-200/70">
+              <div>
+                <label htmlFor="aiPrivacyPolicy" className="block text-[11px] font-semibold text-[#17263A] mb-1">
+                  AI Processing Policy
+                </label>
+                <select
+                  id="aiPrivacyPolicy"
+                  value={aiPrivacyPolicy}
+                  onChange={(e) => {
+                    const next = e.target.value as 'RULE_BASED_ONLY' | 'EXTERNAL_AI_ALLOWED';
+                    setAiPrivacyPolicy(next);
+                    if (next === 'RULE_BASED_ONLY') {
+                      setAiEnabled(false);
+                      setAiSuggestedFixEnabled(false);
+                    }
+                  }}
+                  disabled={submitting}
+                  className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                >
+                  <option value="RULE_BASED_ONLY">RULE_BASED_ONLY (Zero external AI transmission)</option>
+                  <option value="EXTERNAL_AI_ALLOWED">EXTERNAL_AI_ALLOWED (Sanitized & policy-gated)</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="aiCheck"
+                  checked={aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED' && aiEnabled}
+                  onChange={(e) => setAiEnabled(e.target.checked)}
+                  disabled={submitting || aiPrivacyPolicy === 'RULE_BASED_ONLY'}
+                  className="rounded text-[#244A70] focus:ring-[#244A70]"
+                />
+                <label htmlFor="aiCheck" className="text-xs font-semibold text-[#17263A] cursor-pointer">
+                  Enable External AI Validation (COBOL & BMS/DSPF Semantic Review)
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="aiSuggestedFixCheck"
+                  checked={aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED' && aiEnabled && aiSuggestedFixEnabled}
+                  onChange={(e) => setAiSuggestedFixEnabled(e.target.checked)}
+                  disabled={submitting || aiPrivacyPolicy === 'RULE_BASED_ONLY' || !aiEnabled}
+                  className="rounded text-[#244A70] focus:ring-[#244A70]"
+                />
+                <label htmlFor="aiSuggestedFixCheck" className="text-xs font-semibold text-[#17263A] cursor-pointer">
+                  Enable Human-Approved AI Suggested Fix (Diff Preview + Build Gate)
+                </label>
+              </div>
             </div>
           </div>
 
@@ -851,7 +922,7 @@ export const OrganizationDetailPage: React.FC = () => {
 
       {/* Create Demo Project Modal */}
       <Modal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} title="Create Pre-Configured Demo Project">
-        <form onSubmit={handleCreateDemo} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleCreateDemo} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Initializes an enterprise demonstration project populated with standard BMS Oracle Forms screens and ready-to-test conversions.
           </p>

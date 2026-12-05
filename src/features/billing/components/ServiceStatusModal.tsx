@@ -55,7 +55,7 @@ export const ServiceStatusModal: React.FC<ServiceStatusModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           <div
             className={`p-3.5 rounded-xl border flex items-start gap-3 ${
               action === 'SUSPEND'

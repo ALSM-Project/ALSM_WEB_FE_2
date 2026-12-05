@@ -78,7 +78,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Add New Commercial Sales Lead">
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMsg && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />

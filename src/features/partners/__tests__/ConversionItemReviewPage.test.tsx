@@ -145,4 +145,49 @@ describe('ConversionItemReviewPage (Full-Width Workspace)', () => {
       expect(screen.getByRole('button', { name: /Run Semantic Validation|Re-validate/i })).not.toBeDisabled();
     });
   });
+
+  it('does not render blind bulk Accept All AI Fixes and opens the gated AI Suggested Fix modal', async () => {
+    const baseGet = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(async (url: string, config?: any) => {
+      if (url.includes('/validation-runs') && !url.includes('/findings')) {
+        return [{ id: 'run-be-1', status: 'COMPLETED', findingCount: 1 }];
+      }
+      if (url.includes('/validation-runs/run-be-1/findings') && !url.includes('/ai-suggestions')) {
+        return [
+          {
+            id: 'finding-1',
+            source: 'AI',
+            category: 'ATTRIBUTE_MISMATCH',
+            severity: 'HIGH',
+            status: 'PENDING',
+            title: 'Protected input mismatch',
+            explanation: 'Numeric attribute missing',
+            suggestion: 'Add inputMode="numeric"',
+          },
+        ];
+      }
+      if (url.includes('/ai-suggestions')) {
+        return [];
+      }
+      return baseGet ? baseGet(url, config) : (undefined as any);
+    });
+
+    render(
+      <Routes>
+        <Route
+          path="/partners/projects/:projectId/items/:itemId/review"
+          element={<ConversionItemReviewPage />}
+        />
+      </Routes>,
+      { wrapper: createWrapper() },
+    );
+
+    await screen.findByRole('heading', { name: /CUSTINQ/i });
+    fireEvent.click(screen.getByRole('button', { name: /^Validation/i }));
+
+    expect(screen.queryByRole('button', { name: /Accept All AI Fixes/i })).not.toBeInTheDocument();
+    const fixBtn = await screen.findByRole('button', { name: /AI Suggested Fix/i });
+    fireEvent.click(fixBtn);
+    expect(await screen.findByRole('button', { name: /Generate Fix Preview/i })).toBeInTheDocument();
+  });
 });

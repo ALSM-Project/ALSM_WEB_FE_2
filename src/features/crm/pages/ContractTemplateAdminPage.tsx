@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Plus, RefreshCw, XCircle } from 'lucide-react';
 import { crmApi } from '../api/crm.api';
 import type { ApprovedContractTemplateVersion } from '../types/crm.types';
+import { promptDialog } from '@/shared/ui/ConfirmationDialog';
 
 type DraftSection = { heading: string; body: string };
 
@@ -96,7 +97,16 @@ export const ContractTemplateAdminPage: React.FC = () => {
   };
 
   const reject = async (versionId: string) => {
-    const reason = window.prompt('Provide a reason for rejecting this template draft:')?.trim();
+    const reason = (
+      await promptDialog({
+        title: 'Reject Template Draft',
+        label: 'Rejection Reason',
+        placeholder: 'Provide a reason for rejecting this template draft...',
+        confirmLabel: 'Reject Draft',
+        required: true,
+        requiredMessage: 'Please provide a reason for rejecting this template draft.',
+      })
+    )?.trim();
     if (!reason) return;
     setError(null); setNotice(null);
     try {
@@ -134,7 +144,7 @@ export const ContractTemplateAdminPage: React.FC = () => {
       {notice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
 
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)]">
-        <form onSubmit={(event) => void createVersion(event)} className="space-y-4 rounded-xl border bg-white p-4 shadow-sm">
+        <form noValidate onSubmit={(event) => void createVersion(event)} className="space-y-4 rounded-xl border bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-semibold text-slate-900">Create a template version</h2>
             <button type="button" onClick={() => { setSelectedTemplateId(''); pendingTemplateId.current = crypto.randomUUID(); }} className="text-xs font-medium text-blue-700 hover:underline">New template</button>

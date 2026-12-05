@@ -4,7 +4,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { useNavigation } from '@/hooks/useNavigation';
 import { SidebarItem } from './SidebarItem';
 import { MenuItem } from '@/features/menus/types/menu';
-import { ChevronLeft, ChevronRight, LogOut, AlertTriangle, RefreshCw, Layers } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LogOut, AlertTriangle, RefreshCw, Layers, X } from 'lucide-react';
 import logo from '@/assets/logo.png';
 
 export interface SidebarUser {
@@ -137,6 +137,12 @@ export function findActiveMenuItemId(items: MenuItem[], pathname: string): strin
   const exact = leafNodes.find((n) => n.path === cleanPath);
   if (exact) return exact.id;
 
+  // Quality review oversight route belongs to Quality Review (/review), not Team Lead Assignment (/admin/projects)
+  if (/^\/admin\/projects\/[^/]+\/conversions\/[^/]+\/quality-review$/.test(cleanPath)) {
+    const reviewNode = leafNodes.find((n) => n.path === '/review' || n.path === '/conversions/quality-review');
+    if (reviewNode) return reviewNode.id;
+  }
+
   // 2. Longest prefix match for sub-paths (excluding root '/')
   let bestMatch: { id: string; path: string } | null = null;
   let maxLen = 0;
@@ -184,19 +190,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return findActiveMenuItemId(filteredSidebarNav, location.pathname);
   }, [filteredSidebarNav, location.pathname]);
 
-  const sidebarContent = (
+  const renderSidebarBody = (collapsed: boolean, isDrawer = false) => (
     <aside
       className={`bg-[#14263F] text-white flex flex-col h-screen sticky top-0 border-r border-[#203954] transition-all duration-200 z-30 shrink-0 select-none ${
-        isCollapsed ? 'w-16' : 'w-[240px]'
+        collapsed ? 'w-16' : 'w-[240px]'
       }`}
     >
       {/* Sidebar Header / Brand Area — Matches Global Header 56px (h-14) */}
       <div
         className={`h-14 px-3.5 border-b border-[#203954] flex items-center ${
-          isCollapsed ? 'justify-center' : 'justify-between'
+          collapsed ? 'justify-center' : 'justify-between'
         }`}
       >
-        {!isCollapsed && (
+        {!collapsed && (
           <div className="flex items-center space-x-2.5 overflow-hidden">
             <img
               src={logo}
@@ -216,15 +222,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
         )}
-        <button
-          type="button"
-          onClick={onToggle}
-          className="p-1.5 rounded-md text-[#8491A3] hover:text-white hover:bg-[#203954] transition-colors cursor-pointer"
-          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-          aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-        >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
+        {isDrawer ? (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="p-1.5 rounded-md text-[#8491A3] hover:text-white hover:bg-[#203954] transition-colors cursor-pointer"
+            title="Close Menu"
+            aria-label="Close navigation menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="p-1.5 rounded-md text-[#8491A3] hover:text-white hover:bg-[#203954] transition-colors cursor-pointer"
+            title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        )}
       </div>
 
       {/* Dynamic Navigation Items */}
@@ -232,12 +250,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {loading && filteredSidebarNav.length === 0 ? (
           <div className="p-4 text-xs text-[#8491A3] text-center flex flex-col items-center gap-2">
             <RefreshCw className="w-4 h-4 animate-spin text-[#8491A3]" />
-            {!isCollapsed && <span>Loading Menu...</span>}
+            {!collapsed && <span>Loading Menu...</span>}
           </div>
         ) : error && filteredSidebarNav.length === 0 ? (
           <div className="p-3 bg-rose-950/40 border border-rose-500/30 rounded-lg text-xs text-rose-300 text-center space-y-2">
             <AlertTriangle className="w-4 h-4 mx-auto text-rose-400" />
-            {!isCollapsed && (
+            {!collapsed && (
               <>
                 <p className="font-medium">Failed to load menu</p>
                 <button
@@ -254,14 +272,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : filteredSidebarNav.length === 0 ? (
           <div className="p-4 text-xs text-[#8491A3] text-center flex flex-col items-center gap-2">
             <Layers className="w-4 h-4 text-[#8491A3]" />
-            {!isCollapsed && <span>No menu items available.</span>}
+            {!collapsed && <span>No menu items available.</span>}
           </div>
         ) : (
           filteredSidebarNav.map((item) => (
             <SidebarItem
               key={item.id}
               item={item}
-              isCollapsed={isCollapsed}
+              isCollapsed={collapsed}
               activeItemId={activeItemId}
             />
           ))
@@ -274,13 +292,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={onLogout}
           className={`w-full flex items-center ${
-            isCollapsed ? 'justify-center py-2' : 'space-x-2.5 px-3 py-2'
+            collapsed ? 'justify-center py-2' : 'space-x-2.5 px-3 py-2'
           } rounded-md text-xs font-semibold text-[#8491A3] hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer`}
           title="Sign Out"
           aria-label="Sign Out"
         >
           <LogOut className="w-4 h-4 shrink-0" />
-          {!isCollapsed && <span>Sign Out</span>}
+          {!collapsed && <span>Sign Out</span>}
         </button>
       </div>
     </aside>
@@ -288,21 +306,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Persistent Sidebar */}
-      <div className="hidden md:block">
-        {sidebarContent}
+      {/* Desktop & Laptop Persistent Sidebar */}
+      <div className="hidden lg:block">
+        {renderSidebarBody(isCollapsed, false)}
       </div>
 
-      {/* Mobile Drawer (with backdrop) */}
+      {/* Mobile & Tablet Drawer (with backdrop) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
           <div
             className="fixed inset-0 bg-[#14263F]/75 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
           <div className="relative flex-1 flex flex-col max-w-[260px] w-full bg-[#14263F] shadow-xl z-50">
-            {sidebarContent}
+            {renderSidebarBody(false, true)}
           </div>
         </div>
       )}

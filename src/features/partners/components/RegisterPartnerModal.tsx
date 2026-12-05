@@ -108,7 +108,7 @@ export const RegisterPartnerModal: React.FC<RegisterPartnerModalProps> = ({
       title="Register Partner Organization"
       maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit} className="space-y-5">
         <p className="text-xs text-[#8491A3] -mt-2">
           Set up a new enterprise partner workspace, configure dedicated SLA tiers, and assign internal conversion leads.
         </p>

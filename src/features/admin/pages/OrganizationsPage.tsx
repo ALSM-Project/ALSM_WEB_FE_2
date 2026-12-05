@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, Trash2
 } from 'lucide-react';
 import { adminApi, OrganizationDto, EngagementTypeDto, OrganizationInvitationStatus } from '../api/admin.api';
-import { Button, Input, Modal } from '@/shared/ui';
+import { Badge, Button, Input, Modal, TableActions, TableActionItem, formatBadgeLabel } from '@/shared/ui';
 import { SUPPORT_VIEW_UNAVAILABLE_MESSAGE } from '../context/SupportViewContext';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
@@ -161,12 +161,6 @@ export const OrganizationsPage: React.FC = () => {
     }
   };
 
-  const handleDeleteClick = (org: OrganizationDto, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setDeleteError(null);
-    setDeleteTargetOrg(org);
-  };
-
   const handleConfirmDelete = async () => {
     if (!deleteTargetOrg) return;
     try {
@@ -230,28 +224,28 @@ export const OrganizationsPage: React.FC = () => {
   const getStatusBadge = (status: OrganizationDto['status']) => {
     switch (status) {
       case 'ACTIVE':
-        return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active</span>;
+        return <Badge variant="success">Active</Badge>;
       case 'TRIAL':
-        return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Trial</span>;
+        return <Badge variant="warning">Trial</Badge>;
       case 'SUSPENDED':
-        return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Suspended</span>;
+        return <Badge variant="danger">Suspended</Badge>;
       default:
-        return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{status}</span>;
+        return <Badge variant="secondary">{formatBadgeLabel(status)}</Badge>;
     }
   };
 
   const getTypeBadge = (type?: string) => {
     const normalized = (type || 'ENTERPRISE').toUpperCase();
     if (normalized === 'PARTNER') {
-      return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">PARTNER</span>;
+      return <Badge variant="info" title="Partner Organization">Partner</Badge>;
     }
     if (normalized === 'STANDARD') {
-      return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">STANDARD</span>;
+      return <Badge variant="secondary" title="Standard Organization">Standard</Badge>;
     }
     if (normalized === 'SELF_SERVICE' || normalized === 'PLATFORM_BASED') {
-      return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200">PLATFORM-BASED</span>;
+      return <Badge variant="warning" title="Platform-Based Modernization (Self-Service)">Platform-Based</Badge>;
     }
-    return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">ENTERPRISE</span>;
+    return <Badge variant="primary" title="Enterprise Organization">Enterprise</Badge>;
   };
 
   return (
@@ -376,17 +370,17 @@ export const OrganizationsPage: React.FC = () => {
 
       {/* Organisations Table */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
+          <table className="w-full text-left border-collapse text-xs table-auto">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-4">Organisation Name</th>
-                <th className="py-3.5 px-4">Type</th>
-                <th className="py-3.5 px-4">Members</th>
-                <th className="py-3.5 px-4">Projects</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Created Date</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[220px]">Organisation Name</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[140px]">Type</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap min-w-[80px]">Members</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap min-w-[80px]">Projects</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap min-w-[90px]">Status</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[110px]">Created Date</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap min-w-[180px]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]" aria-live="polite" aria-busy={loading}>
@@ -418,97 +412,99 @@ export const OrganizationsPage: React.FC = () => {
                 paginatedOrgs.map((org) => {
                   const projectCount = org.projectCount ?? 0;
                   const memberCount = org.memberCount ?? org.members?.length ?? 0;
+                  const isInternalOrg =
+                    org.domain === 'alsm.internal' || org.name.toLowerCase().includes('internal operations');
+                  const rowActions: TableActionItem[] = [
+                    ...(canImpersonate
+                      ? [
+                          {
+                            key: 'support-view',
+                            label: 'Support View',
+                            icon: <Eye className="w-3.5 h-3.5" />,
+                            variant: 'primary' as const,
+                            disabled: true,
+                            title: SUPPORT_VIEW_UNAVAILABLE_MESSAGE,
+                            onClick: () => undefined,
+                          },
+                        ]
+                      : []),
+                    {
+                      key: 'details',
+                      label: 'Details',
+                      variant: 'outline',
+                      onClick: () => navigate(`/admin/organizations/${org.id}`),
+                    },
+                    ...(canManageOrganizations
+                      ? [
+                          {
+                            key: 'delete',
+                            label: 'Delete Organisation',
+                            icon: <Trash2 className="w-3.5 h-3.5" />,
+                            variant: 'danger' as const,
+                            disabled: isInternalOrg,
+                            title: isInternalOrg
+                              ? 'Internal ALSM operations organisation cannot be deleted'
+                              : `Delete "${org.name}"`,
+                            onClick: () => {
+                              setDeleteTargetOrg(org);
+                              setDeleteError(null);
+                            },
+                          },
+                        ]
+                      : []),
+                  ];
                   return (
                     <tr
                       key={org.id}
                       onClick={() => navigate(`/admin/organizations/${org.id}`)}
                       className="hover:bg-blue-50/40 transition-colors group cursor-pointer"
                     >
-                      <td className="py-3.5 px-4 font-semibold text-[#17263A]">
+                      <td className="py-3 px-4 align-middle min-w-[220px]">
                         <div className="flex items-center gap-2.5">
                           <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#244A70] flex items-center justify-center font-bold text-xs shrink-0">
                             {org.name.slice(0, 2).toUpperCase()}
                           </div>
-                          <div>
-                            <div className="group-hover:text-[#244A70] transition-colors font-medium text-[#17263A]">
+                          <div className="min-w-0">
+                            <div className="group-hover:text-[#244A70] transition-colors font-semibold text-[#17263A] truncate">
                               {org.name}
                             </div>
-                            <div className="text-xs text-slate-500 font-medium flex flex-wrap items-center gap-2 mt-0.5">
-                              <span className="font-mono text-xs text-slate-500">{org.id}</span>
+                            <div className="text-[11px] text-slate-500 font-medium flex items-center gap-2 mt-0.5">
+                              <span className="font-mono text-slate-500 whitespace-nowrap" title={org.id}>
+                                {org.id}
+                              </span>
                               {org.contactEmail && (
-                                <span className="flex items-center gap-1 text-slate-600">
-                                  <Mail className="w-3 h-3 text-slate-400" />
-                                  <span>{org.contactEmail}</span>
+                                <span className="inline-flex items-center gap-1 text-slate-600 truncate">
+                                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span className="truncate">{org.contactEmail}</span>
                                 </span>
                               )}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap min-w-[140px]">
                         {getTypeBadge(org.type)}
                       </td>
-                      <td className="py-3.5 px-4 text-[#17263A] font-medium">
-                        <div className="flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-[#8491A3]" />
-                          <span>{memberCount} {memberCount === 1 ? 'member' : 'members'}</span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#17263A]">
-                          <FolderKanban className="w-3.5 h-3.5 text-[#244A70]" />
-                          {projectCount} {projectCount === 1 ? 'project' : 'projects'}
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-[#17263A] font-semibold min-w-[80px]">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[#8491A3] shrink-0" />
+                          <span>{memberCount}</span>
                         </span>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-[#17263A] font-semibold min-w-[80px]">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <FolderKanban className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+                          <span>{projectCount}</span>
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap min-w-[90px]">
                         {getStatusBadge(org.status)}
                       </td>
-                      <td className="py-3.5 px-4 text-[#8491A3]">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-slate-500 min-w-[110px]">
                         {new Date(org.createdAt).toLocaleDateString()}
                       </td>
-                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
-                          {canImpersonate && (
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              className="text-xs bg-[#244A70] text-white hover:bg-[#244A70] py-1 px-2.5"
-                              disabled
-                              aria-describedby="support-view-unavailable"
-                              title={SUPPORT_VIEW_UNAVAILABLE_MESSAGE}
-                            >
-                              <Eye className="w-3 h-3 shrink-0" />
-                              <span>Support View</span>
-                            </Button>
-                          )}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs border-[#DCE3EC] text-[#17263A] hover:bg-[#F8FAFC]"
-                            onClick={() => navigate(`/admin/organizations/${org.id}`)}
-                          >
-                            Details
-                          </Button>
-                          {canManageOrganizations && (
-                            <button
-                              type="button"
-                              onClick={(e) => handleDeleteClick(org, e)}
-                              disabled={org.domain === 'alsm.internal' || org.name.toLowerCase().includes('internal operations')}
-                              className={`p-1.5 rounded-lg border transition-colors ${
-                                org.domain === 'alsm.internal' || org.name.toLowerCase().includes('internal operations')
-                                  ? 'border-slate-100 text-slate-300 cursor-not-allowed opacity-50'
-                                  : 'border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 cursor-pointer'
-                              }`}
-                              title={
-                                org.domain === 'alsm.internal' || org.name.toLowerCase().includes('internal operations')
-                                  ? 'Internal ALSM operations organisation cannot be deleted'
-                                  : `Delete "${org.name}"`
-                              }
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap min-w-[180px]" onClick={(e) => e.stopPropagation()}>
+                        <TableActions actions={rowActions} maxVisible={2} />
                       </td>
                     </tr>
                   );

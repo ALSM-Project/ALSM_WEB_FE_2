@@ -589,7 +589,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
       </div>
 
       {/* ── 4. Main Assignment Form ──────────────────────────────────────── */}
-      <form id="assign-lead-form" onSubmit={handleSubmit} className="space-y-6">
+      <form noValidate id="assign-lead-form" onSubmit={handleSubmit} className="space-y-6">
         {/* CARD 1: Team Lead Selection (Full Roster Directory & Profile) */}
         <div className="bg-white border border-[#DCE3EC] rounded-2xl p-6 shadow-2xs space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">

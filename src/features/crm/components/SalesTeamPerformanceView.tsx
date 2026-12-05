@@ -18,7 +18,6 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 
 interface Props {
   initialDateRange?: string;
-  initialRegion?: string;
   initialMember?: string;
 }
 
@@ -26,7 +25,6 @@ type SortField = 'leadsAssigned' | 'wonDeals' | 'revenueGenerated' | 'conversion
 
 export const SalesTeamPerformanceView: React.FC<Props> = ({
   initialDateRange = 'ALL',
-  initialRegion = 'ALL',
   initialMember = 'ALL',
 }) => {
   const { user } = useAuth();
@@ -36,7 +34,6 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
 
   // Filters
   const [dateRange, setDateRange] = useState<string>(initialDateRange);
-  const [region, setRegion] = useState<string>(initialRegion);
   const [teamMember, setTeamMember] = useState<string>(initialMember);
 
   // Sorting
@@ -51,7 +48,6 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
       setLoading(true);
       const perf = await crmApi.getTeamPerformance({
         dateRange,
-        region,
         teamMember,
         userRole: (user as any)?.role || 'ADMIN',
         userEmail: (user as any)?.email,
@@ -75,7 +71,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
 
   useEffect(() => {
     fetchPerformance();
-  }, [dateRange, region, teamMember]);
+  }, [dateRange, teamMember]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -109,25 +105,18 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
-      {/* Manager Scope Banner */}
-      <div className="flex items-start gap-3 p-4 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-900">
-        <Shield className="w-5 h-5 text-[#244A70] shrink-0 mt-0.5" />
-        <div>
-          <h2 className="font-bold text-blue-950">
-            Manager Visibility Scope: {user?.fullName || (user as any)?.name || 'Alex Mercer'} (Sales Manager)
-          </h2>
-          <p className="text-slate-700 mt-0.5 leading-relaxed max-w-prose">
-            Viewing aggregated output metrics across 3 sales regions. All representative activity is tracked against baseline performance thresholds.
-          </p>
-        </div>
-      </div>
-      
-
       {/* Filter Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-white rounded-2xl border border-[#DCE3EC] shadow-xs">
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-600" />
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Filter className="w-4 h-4 text-slate-600 shrink-0" />
           <span className="text-xs font-semibold text-[#17263A]">Filters:</span>
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200 whitespace-nowrap"
+            title={`Manager Visibility Scope: ${user?.fullName || (user as any)?.name || 'Sales Manager'}`}
+          >
+            <Shield className="w-3 h-3 shrink-0" />
+            <span>Scope: Sales Team</span>
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -144,22 +133,6 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
               <option value="30D">Last 30 Days</option>
               <option value="90D">Last 90 Days</option>
               <option value="YTD">Year to Date (2026)</option>
-            </select>
-          </div>
-
-          {/* Region */}
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-600">Region:</span>
-            <select
-              aria-label="Region Filter"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-medium text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
-            >
-              <option value="ALL">All Regions</option>
-              <option value="North America">North America</option>
-              <option value="EMEA">EMEA</option>
-              <option value="APAC">APAC</option>
             </select>
           </div>
 
@@ -317,7 +290,6 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-[#17263A]">{rep.repName}</span>
-                      <span className="text-xs text-slate-600">({rep.region})</span>
                     </div>
                     <span className="font-mono font-bold text-[#244A70]">{formattedVal}</span>
                   </div>
@@ -349,7 +321,6 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
             <thead className="bg-white text-slate-600 font-semibold uppercase tracking-wider border-b border-[#DCE3EC]">
               <tr>
                 <th className="px-4 py-3">Representative</th>
-                <th className="px-4 py-3">Region</th>
                 <th
                   className="px-4 py-3 cursor-pointer hover:text-[#17263A]"
                   onClick={() => handleSort('leadsAssigned')}
@@ -395,7 +366,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
             <tbody className="divide-y divide-[#DCE3EC]">
               {members.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-8 text-center text-slate-600">
+                  <td colSpan={9} className="px-4 py-8 text-center text-slate-600">
                     No sales representative records found matching filter criteria.
                   </td>
                 </tr>
@@ -411,11 +382,6 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
                       <td className="px-4 py-3.5 font-medium text-[#17263A]">
                         <div className="font-semibold">{rep.repName}</div>
                         <div className="text-xs text-slate-600 font-normal">{rep.repEmail}</div>
-                      </td>
-                      <td className="px-4 py-3.5 text-slate-600">
-                        <span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
-                          {rep.region}
-                        </span>
                       </td>
                       <td className="px-4 py-3.5 font-mono text-[#17263A]">{rep.leadsAssigned}</td>
                       <td className="px-4 py-3.5 font-mono text-slate-600">{rep.qualifiedLeads}</td>

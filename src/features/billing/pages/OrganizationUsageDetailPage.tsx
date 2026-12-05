@@ -391,7 +391,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
                   style={{ width: `${Math.min(100, screenPct)}%` }}
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 text-center text-xs">
                 <div className="p-2 rounded-lg bg-slate-50">
                   <span className="text-xs text-slate-500 block uppercase font-medium">Consumed</span>
                   <span className={`font-bold ${isOverQuota ? 'text-rose-600' : 'text-slate-900'}`}>{org.screenUsage}</span>
@@ -426,7 +426,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
               <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                 <div className="h-full bg-emerald-600 transition-all duration-300" style={{ width: `${Math.min(100, projectPct)}%` }} />
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 text-center text-xs">
                 <div className="p-2 rounded-lg bg-slate-50">
                   <span className="text-xs text-slate-500 block uppercase font-medium">Active</span>
                   <span className="font-bold text-slate-900">{org.activeProjects}</span>
@@ -454,7 +454,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
               <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                 <div className="h-full bg-purple-600 transition-all duration-300" style={{ width: `${Math.min(100, storagePct)}%` }} />
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 text-center text-xs">
                 <div className="p-2 rounded-lg bg-slate-50">
                   <span className="text-xs text-slate-500 block uppercase font-medium">Used</span>
                   <span className="font-bold text-slate-900">{org.storageUsageGb} GB</span>

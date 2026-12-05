@@ -23,15 +23,7 @@ import {
   formatProjectOrganization,
 } from './TargetProjectSelector';
 
-export interface ProjectOptionItem {
-  id: string;
-  name: string;
-  assignedStaffId?: string;
-  assignedStaffName?: string;
-  status?: string;
-  targetFramework?: string;
-  partnerName?: string;
-}
+export type ProjectOptionItem = ProjectOption;
 
 export interface RequestTemporaryRoleViewProps {
   onBack: () => void;
@@ -101,6 +93,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
       return Boolean(matchId || matchName);
     });
   }, [projectsList, user, currentUserId, currentUserFullName, currentUserEmail]);
+
 
 
   // Role Catalog Data
@@ -329,7 +322,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
       )}
 
       {/* ── FORM CONTAINER ── */}
-      <form onSubmit={handleFinalSubmit} className="space-y-8">
+      <form noValidate onSubmit={handleFinalSubmit} className="space-y-8">
         {/* ══════════════════════════════════════════════════
             SECTION 1: REQUESTER PROFILE & SCOPE CONTEXT
            ══════════════════════════════════════════════════ */}

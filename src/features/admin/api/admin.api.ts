@@ -14,6 +14,9 @@ export interface OrganizationDto {
   contractId?: string;
   memberCount?: number;
   trialExpiresAt?: string;
+  aiPrivacyPolicy?: 'RULE_BASED_ONLY' | 'EXTERNAL_AI_ALLOWED';
+  aiPolicyUpdatedAt?: string;
+  aiPolicyUpdatedBy?: string;
   limits?: {
     maxScreens?: number;
     maxPrograms?: number;
@@ -21,6 +24,7 @@ export interface OrganizationDto {
     maxConversionsPerMonth: number;
     maxStorageGb: number;
     aiValidationEnabled: boolean;
+    aiSuggestedFixEnabled?: boolean;
     trialScreens?: number;
     trialPrograms?: number;
     trialStorageGb?: number;
@@ -162,6 +166,7 @@ export const adminApi = {
       engagementType?: string;
       status?: 'ACTIVE' | 'TRIAL' | 'SUSPENDED';
       trialExpiresAt?: string;
+      aiPrivacyPolicy?: 'RULE_BASED_ONLY' | 'EXTERNAL_AI_ALLOWED';
       limits?: Partial<NonNullable<OrganizationDto['limits']>>;
     }
   ): Promise<OrganizationDto> => {

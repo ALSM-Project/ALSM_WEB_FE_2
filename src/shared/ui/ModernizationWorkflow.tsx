@@ -209,17 +209,31 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
         {/* Desktop / Tablet Horizontal Stepper */}
         <div className="hidden md:flex items-center justify-between relative">
           {steps.map((step, idx) => {
-            const isCompleted = idx < currentIndex || completedSteps.includes(step.id as WorkflowStepId);
+            const isStepCompleted = (i: number) =>
+              i < currentIndex || completedSteps.includes(steps[i].id as WorkflowStepId);
+            const isCompleted = isStepCompleted(idx);
             const isCurrent = idx === currentIndex;
+            const isReachable =
+              idx === 0 ||
+              idx <= currentIndex ||
+              isCompleted ||
+              steps.slice(0, idx).every((_, prevIdx) => isStepCompleted(prevIdx));
 
             return (
               <React.Fragment key={step.id}>
                 <button
                   type="button"
-                  onClick={() => onStepClick?.(step.id as WorkflowStepId)}
-                  disabled={!onStepClick}
+                  onClick={() => {
+                    if (isReachable) onStepClick?.(step.id as WorkflowStepId);
+                  }}
+                  disabled={!onStepClick || !isReachable}
+                  title={!isReachable ? 'Complete the previous step first' : undefined}
                   className={`flex items-start space-x-3 text-left transition-all group ${
-                    onStepClick ? 'cursor-pointer' : 'cursor-default'
+                    onStepClick && isReachable
+                      ? 'cursor-pointer'
+                      : !isReachable
+                      ? 'cursor-not-allowed opacity-55'
+                      : 'cursor-default'
                   }`}
                 >
                   {/* Step Indicator */}
@@ -274,17 +288,29 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
         {/* Mobile Vertical Stepper */}
         <div className="md:hidden space-y-3">
           {steps.map((step, idx) => {
-            const isCompleted = idx < currentIndex;
+            const isStepCompleted = (i: number) =>
+              i < currentIndex || completedSteps.includes(steps[i].id as WorkflowStepId);
+            const isCompleted = isStepCompleted(idx);
             const isCurrent = idx === currentIndex;
+            const isReachable =
+              idx === 0 ||
+              idx <= currentIndex ||
+              isCompleted ||
+              steps.slice(0, idx).every((_, prevIdx) => isStepCompleted(prevIdx));
 
             return (
               <button
                 key={step.id}
                 type="button"
-                onClick={() => onStepClick?.(step.id as WorkflowStepId)}
-                disabled={!onStepClick}
+                onClick={() => {
+                  if (isReachable) onStepClick?.(step.id as WorkflowStepId);
+                }}
+                disabled={!onStepClick || !isReachable}
+                title={!isReachable ? 'Complete the previous step first' : undefined}
                 className={`w-full flex items-center space-x-3 p-2.5 rounded-md text-left transition-colors ${
-                  isCurrent
+                  !isReachable
+                    ? 'opacity-55 cursor-not-allowed text-slate-500'
+                    : isCurrent
                     ? 'bg-[#EEF1F6] text-[#244A70]'
                     : 'hover:bg-[#F4F7FB] text-[#17263A]'
                 }`}

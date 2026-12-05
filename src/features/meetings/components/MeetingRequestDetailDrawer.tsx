@@ -225,7 +225,7 @@ export const MeetingRequestDetailDrawer: React.FC<MeetingRequestDetailDrawerProp
               </span>
             )}
           </div>
-          <div className="grid grid-cols-6 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5">
             {timelineSteps.map((st, idx) => (
               <div key={st.id} className="text-center group">
                 <div className="flex items-center justify-center">
@@ -776,7 +776,7 @@ export const MeetingRequestDetailDrawer: React.FC<MeetingRequestDetailDrawerProp
           {activeTab === 'notes' && (
             <div className="space-y-6">
               {/* Add Note Form */}
-              <form onSubmit={handleAddNote} className="space-y-2">
+              <form noValidate onSubmit={handleAddNote} className="space-y-2">
                 <label className="block text-xs font-semibold text-slate-700">
                   Add Internal Consultation Note
                 </label>

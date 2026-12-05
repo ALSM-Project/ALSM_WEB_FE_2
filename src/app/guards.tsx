@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { consumeHandoff, staffDestination, staffLoginUrl } from './handoffUrl';
 import { tokenStore } from '@/services/api/tokenStore';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { AccessDeniedPage } from '@/shared/pages/AccessDeniedPage';
 
 const userPortalOrigin = () => import.meta.env.VITE_USER_PORTAL_URL || 'http://localhost:5173';
 
@@ -24,13 +25,13 @@ export const AuthCallbackPage = () => {
       return;
     }
     void tokenStore.acceptTokens({ accessToken, refreshToken })
-      .then(() => navigate(destination ?? '/dashboard', { replace: true }))
+      .then(() => navigate(destination ?? '/dashboard', { replace: true, state: { fromAuthCallback: true } }))
       .catch(login);
   }, [navigate]);
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+    <div className="flex h-screen w-screen items-center justify-center bg-[#F6F8FB]">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#244A70] border-t-transparent" role="status" aria-label="Loading" />
     </div>
   );
 };
@@ -40,15 +41,15 @@ export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => 
   const { pathname, search, hash } = useLocation();
 
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isLoading && !user && !tokenStore.isLogoutPending?.()) {
       window.location.replace(staffLoginUrl(userPortalOrigin(), window.location.origin, pathname + search + hash));
     }
   }, [user, isLoading, pathname, search, hash]);
 
   if (isLoading) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+      <div className="flex h-screen w-screen items-center justify-center bg-[#F6F8FB]">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#244A70] border-t-transparent" role="status" aria-label="Loading" />
       </div>
     );
   }
@@ -56,17 +57,20 @@ export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => 
   return children ? <>{children}</> : <Outlet />;
 };
 
-export const PermissionGuard = ({
-  permission,
-  anyPermissions,
-  children,
-  platformAdminOnly = false,
-}: {
+type PermissionGuardProps = {
   permission?: string;
   anyPermissions?: string[];
   children?: React.ReactNode;
   platformAdminOnly?: boolean;
-}) => {
+};
+
+const PermissionGuardContent = ({
+  permission,
+  anyPermissions,
+  children,
+  platformAdminOnly = false,
+  onGoDashboard,
+}: PermissionGuardProps & { onGoDashboard: () => void }) => {
   const { user, hasPermission } = useAuth();
 
   const hasSingle = permission ? hasPermission(permission) : true;
@@ -77,20 +81,35 @@ export const PermissionGuard = ({
 
   // Presentation only: the backend independently checks persisted authority.
   if ((platformAdminOnly && user?.isPlatformAdmin !== true) || !hasSingle || !hasAny) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen space-y-4">
-        <div className="text-red-500 text-6xl">🔒</div>
-        <h1 className="text-2xl font-bold">Access Denied</h1>
-        <p className="text-gray-500">You do not have permission to view this page.</p>
-        <button 
-          onClick={() => window.history.back()}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-        >
-          Go Back
-        </button>
-      </div>
-    );
+    return <AccessDeniedPage onGoDashboard={onGoDashboard} />;
   }
 
   return children ? <>{children}</> : <Outlet />;
+};
+
+const RouterPermissionGuard = (props: PermissionGuardProps) => {
+  const { user, hasPermission } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const hasSingle = props.permission ? hasPermission(props.permission) : true;
+  const hasAny =
+    props.anyPermissions && props.anyPermissions.length > 0
+      ? props.anyPermissions.some((p) => hasPermission(p))
+      : true;
+  const denied = (props.platformAdminOnly && user?.isPlatformAdmin !== true) || !hasSingle || !hasAny;
+
+  if (denied && (location.state as { fromAuthCallback?: boolean } | null)?.fromAuthCallback && location.pathname !== '/dashboard') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <PermissionGuardContent {...props} onGoDashboard={() => navigate('/dashboard', { replace: true })} />;
+};
+
+export const PermissionGuard = (props: PermissionGuardProps) => {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return <RouterPermissionGuard {...props} />;
+  }
+  return <PermissionGuardContent {...props} onGoDashboard={() => window.location.assign('/dashboard')} />;
 };

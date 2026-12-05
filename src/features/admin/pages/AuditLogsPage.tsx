@@ -372,13 +372,13 @@ export const AuditLogsPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#DCE3EC] text-xs font-bold text-[#526071] uppercase tracking-wider">
-                <th className="py-3 px-4">Timestamp</th>
-                <th className="py-3 px-4">Actor</th>
-                <th className="py-3 px-4">Action</th>
-                <th className="py-3 px-4">Target Resource</th>
-                <th className="py-3 px-4">IP Address</th>
-                <th className="py-3 px-4">Audit Details & Context</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-[#526071] uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Timestamp</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Actor</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Action</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Target Resource</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">IP Address</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Audit Details & Context</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
@@ -409,12 +409,12 @@ export const AuditLogsPage: React.FC = () => {
                     className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
                   >
                     {/* Timestamp */}
-                    <td className="py-3.5 px-4 font-mono text-xs text-[#526071] whitespace-nowrap">
+                    <td className="py-3 px-4 align-middle font-mono text-xs text-[#526071] whitespace-nowrap tabular-nums">
                       {new Date(log.timestamp).toLocaleString()}
                     </td>
 
                     {/* Actor */}
-                    <td className="py-3.5 px-4 font-semibold text-[#17263A]">
+                    <td className="py-3 px-4 align-middle font-semibold text-[#17263A] whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
                         <span>{log.actor}</span>
@@ -422,29 +422,29 @@ export const AuditLogsPage: React.FC = () => {
                     </td>
 
                     {/* Action */}
-                    <td className="py-3.5 px-4">
-                      <span className="font-mono text-xs px-2 py-0.5 rounded-full font-bold bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] group-hover:border-[#244A70]/30 transition-colors">
+                    <td className="py-3 px-4 align-middle whitespace-nowrap">
+                      <span className="font-mono text-xs px-2.5 py-0.5 rounded-md font-semibold bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] group-hover:border-[#244A70]/30 transition-colors inline-flex items-center whitespace-nowrap">
                         {log.action}
                       </span>
                     </td>
 
                     {/* Target Resource */}
-                    <td className="py-3.5 px-4 text-[#17263A]">
-                      <div className="font-semibold text-xs">{log.resourceType?.toUpperCase()}</div>
+                    <td className="py-3 px-4 align-middle text-[#17263A]">
+                      <div className="font-semibold text-xs whitespace-nowrap">{log.resourceType?.toUpperCase()}</div>
                       {log.resourceId && (
-                        <div className="font-mono text-xs text-[#526071] truncate max-w-[160px]">
+                        <div className="font-mono text-xs text-[#526071] truncate max-w-[160px]" title={log.resourceId}>
                           {log.resourceId}
                         </div>
                       )}
                     </td>
 
                     {/* IP Address (Requirement H) */}
-                    <td className="py-3.5 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
+                    <td className="py-3 px-4 align-middle font-mono text-xs text-slate-700 whitespace-nowrap tabular-nums">
                       {formatIpAddress(log.ipAddress)}
                     </td>
 
                     {/* Context / Metadata */}
-                    <td className="py-3.5 px-4 text-[#526071] font-mono text-xs">
+                    <td className="py-3 px-4 align-middle text-[#526071] font-mono text-xs">
                       <div className="flex items-center justify-between gap-2 max-w-sm">
                         <span className="truncate text-slate-700">
                           {log.metadata && Object.keys(log.metadata).length > 0

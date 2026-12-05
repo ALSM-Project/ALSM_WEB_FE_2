@@ -117,7 +117,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
       title="Transfer Resource Ownership"
       size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMessage && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />

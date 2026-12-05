@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { toast } from '@/shared/ui';
+import { toast, confirmDialog } from '@/shared/ui';
 import { quoteApi } from '../api/quote.api';
 import { AdminQuoteRequestsPage } from './AdminQuoteRequestsPage';
 
@@ -18,6 +18,8 @@ vi.mock('@/shared/ui', async (importOriginal) => {
   const actual: any = await importOriginal();
   return {
     ...actual,
+    confirmDialog: vi.fn().mockResolvedValue(true),
+    promptDialog: vi.fn().mockResolvedValue(null),
     toast: {
       ...actual.toast,
       error: vi.fn(),
@@ -87,15 +89,22 @@ describe('AdminQuoteRequestsPage (UC-32 Enterprise Admin portal)', () => {
     await waitFor(() => {
       expect(quoteApi.updateQuoteStatus).toHaveBeenCalledWith('quote-32-1', 'APPROVED', undefined);
     });
-    expect(window.confirm).toHaveBeenCalledWith('Approve the Enterprise upgrade for ACME Bank?');
+    expect(confirmDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: 'Approve the Enterprise upgrade for ACME Bank?',
+      }),
+    );
     expect(await screen.findByText('Successfully updated request quote-32-1 to Approved and Enterprise activated!')).toBeInTheDocument();
   });
 
   it('does not submit an approval when the admin cancels confirmation', async () => {
-    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    vi.mocked(confirmDialog).mockResolvedValueOnce(false);
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Approve & Activate Enterprise' }));
 
+    await waitFor(() => {
+      expect(confirmDialog).toHaveBeenCalled();
+    });
     expect(quoteApi.updateQuoteStatus).not.toHaveBeenCalled();
   });
 

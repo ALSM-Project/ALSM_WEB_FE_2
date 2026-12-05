@@ -120,10 +120,10 @@ describe('Platform Administration UI Enhancements', () => {
       });
 
       // Verify member count and type badges
-      expect(screen.getByText('24 members')).toBeInTheDocument();
-      expect(screen.getByText('8 members')).toBeInTheDocument();
-      expect(screen.getByText('PARTNER')).toBeInTheDocument();
-      expect(screen.getByText('ENTERPRISE')).toBeInTheDocument();
+      expect(screen.getByText('24')).toBeInTheDocument();
+      expect(screen.getByText('8')).toBeInTheDocument();
+      expect(screen.getAllByText('Partner').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Enterprise').length).toBeGreaterThan(0);
 
       // Filter by Type: PARTNER
       const typeSelect = screen.getByDisplayValue('All Types');
@@ -586,7 +586,7 @@ describe('Platform Administration UI Enhancements', () => {
       // Success feedback and account locked badge in table
       await waitFor(() => {
         expect(screen.getByText(/has been locked/i)).toBeInTheDocument();
-        expect(screen.getByText('ACCOUNT LOCKED')).toBeInTheDocument();
+        expect(screen.getByText(/Account Locked/i)).toBeInTheDocument();
       });
 
       // Unlock Account

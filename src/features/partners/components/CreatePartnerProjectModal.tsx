@@ -128,7 +128,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
       title="Create Partner Modernization Project"
       maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit} className="space-y-5">
         <p className="text-xs text-[#8491A3] -mt-2">
           Initiate a modernization project on behalf of an onboarded partner organization.
         </p>

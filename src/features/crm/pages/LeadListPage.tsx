@@ -16,7 +16,8 @@ export const LeadListPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState('ALL');
-  const [sortByScoreDesc, setSortByScoreDesc] = useState(true);
+  type LeadSortOption = 'date_desc' | 'date_asc' | 'score_desc' | 'score_asc';
+  const [sortOption, setSortOption] = useState<LeadSortOption>('date_desc');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
@@ -49,18 +50,32 @@ export const LeadListPage: React.FC = () => {
   };
 
   const sortedLeads = useMemo(() => {
+    const getLeadTimestamp = (lead: LeadDto) => {
+      const raw = lead.lastContactAt || lead.updatedAt || lead.createdAt;
+      if (!raw) return 0;
+      const ms = new Date(raw).getTime();
+      return Number.isNaN(ms) ? 0 : ms;
+    };
+
     return [...leads].sort((a, b) => {
-      if (sortByScoreDesc) {
-        return (b.score || 0) - (a.score || 0);
+      switch (sortOption) {
+        case 'date_desc':
+          return getLeadTimestamp(b) - getLeadTimestamp(a);
+        case 'date_asc':
+          return getLeadTimestamp(a) - getLeadTimestamp(b);
+        case 'score_asc':
+          return (a.score || 0) - (b.score || 0);
+        case 'score_desc':
+        default:
+          return (b.score || 0) - (a.score || 0);
       }
-      return (a.score || 0) - (b.score || 0);
     });
-  }, [leads, sortByScoreDesc]);
+  }, [leads, sortOption]);
 
   // Reset to first page when filtering or searching
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, stageFilter, sortByScoreDesc]);
+  }, [searchTerm, stageFilter, sortOption]);
 
   const totalPages = Math.max(1, Math.ceil(sortedLeads.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -130,7 +145,7 @@ export const LeadListPage: React.FC = () => {
       {/* Filter / Search Bar */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 shadow-2xs">
         <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-          <form onSubmit={handleSearchSubmit} className="relative w-full md:w-80">
+          <form noValidate onSubmit={handleSearchSubmit} className="relative w-full md:w-80">
             <input
               type="text"
               placeholder="Search by company, contact, or email..."
@@ -160,14 +175,20 @@ export const LeadListPage: React.FC = () => {
               </button>
             ))}
 
-            <button
-              onClick={() => setSortByScoreDesc(!sortByScoreDesc)}
-              className="ml-2 h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shadow-2xs"
-              title="Toggle sort by lead qualification score"
-            >
+            <div className="ml-2 h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0">
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span>Score: {sortByScoreDesc ? 'High-to-Low' : 'Low-to-High'}</span>
-            </button>
+              <select
+                aria-label="Sort leads"
+                value={sortOption}
+                onChange={(e) => setSortOption(e.target.value as LeadSortOption)}
+                className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1"
+              >
+                <option value="date_desc">Date: Newest First</option>
+                <option value="date_asc">Date: Oldest First</option>
+                <option value="score_desc">Score: High-to-Low</option>
+                <option value="score_asc">Score: Low-to-High</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
@@ -177,15 +198,15 @@ export const LeadListPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-4 sm:px-5">Contact & Company</th>
-                <th className="py-3.5 px-4 sm:px-5">Contact Info</th>
-                <th className="py-3.5 px-3 text-center">Score</th>
-                <th className="py-3.5 px-4 sm:px-5">Deal Value</th>
-                <th className="py-3.5 px-4 sm:px-5">Stage</th>
-                <th className="py-3.5 px-4 sm:px-5">Assigned Rep</th>
-                <th className="py-3.5 px-4 sm:px-5">Last Activity</th>
-                <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Contact & Company</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Contact Info</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Score</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Deal Value</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Stage</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Rep</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Last Activity</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC] text-xs">
@@ -213,7 +234,7 @@ export const LeadListPage: React.FC = () => {
                     className="hover:bg-[#F8FAFC] cursor-pointer transition-colors group"
                     title="Click to view lead details"
                   >
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-3 px-4 align-middle">
                       <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors">
                         {lead.contactName}
                       </div>
@@ -222,39 +243,39 @@ export const LeadListPage: React.FC = () => {
                         <span>{lead.company}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-3 px-4 align-middle">
                       <div className="text-xs text-slate-700 font-medium flex items-center gap-1.5">
                         <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{lead.email}</span>
+                        <span className="whitespace-nowrap">{lead.email}</span>
                       </div>
                       {lead.phone && (
-                        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-0.5">
+                        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-0.5 tabular-nums">
                           <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>{lead.phone}</span>
+                          <span className="whitespace-nowrap">{lead.phone}</span>
                         </div>
                       )}
                     </td>
-                    <td className="py-4 px-3 text-center">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
                       {getScoreBadge(lead.score)}
                     </td>
-                    <td className="py-4 px-4 sm:px-5 font-semibold text-xs text-slate-800">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-semibold text-xs text-slate-800">
                       {formatVnd(lead.dealValue || 0)}
                     </td>
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                       {getStageBadge(lead.stage)}
                     </td>
-                    <td className="py-4 px-4 sm:px-5 text-xs text-slate-700">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap text-xs text-slate-700">
+                      <div className="inline-flex items-center gap-1.5">
                         <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span>{lead.assignedToName || 'Unassigned'}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-4 sm:px-5 text-xs text-slate-500 font-medium">
+                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-xs text-slate-500 font-medium">
                       {lead.lastContactAt
                         ? new Date(lead.lastContactAt).toLocaleDateString()
                         : 'No activity'}
                     </td>
-                    <td className="py-4 px-4 sm:px-5 text-right whitespace-nowrap">
+                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                       <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
                         <Button
                           variant="secondary"

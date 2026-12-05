@@ -1253,7 +1253,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
 
       {/* 3.E Request Temporary Role Modal (Self-Service - UC-95) */}
       <Modal isOpen={showRequestModal} onClose={() => setShowRequestModal(false)} title="Request Temporary Role Elevation">
-        <form onSubmit={handleRequestSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleRequestSubmit} className="space-y-4 text-xs">
 
 
           {myActiveRole && (
@@ -1393,7 +1393,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         onClose={() => setRevokeTarget(null)} 
         title="Revoke Temporary Role"
       >
-        <form onSubmit={handleRevokeSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleRevokeSubmit} className="space-y-4 text-xs">
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 space-y-1">
             <div className="font-semibold text-rose-900">
               Immediate Early Revocation Alert
@@ -1497,7 +1497,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         onClose={() => setApproveTarget(null)}
         title="Approve Temporary Elevation Request"
       >
-        <form onSubmit={handleApproveRequest} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleApproveRequest} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Granting elevated permissions to <strong className="text-[#17263A]">{approveTarget?.userFullName}</strong>.
           </p>
@@ -1537,7 +1537,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         onClose={() => setRejectTarget(null)}
         title="Reject Temporary Elevation Request"
       >
-        <form onSubmit={handleRejectRequest} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleRejectRequest} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Rejecting elevation request for <strong className="text-[#17263A]">{rejectTarget?.userFullName}</strong>.
           </p>

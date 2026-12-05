@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Copy, Check, RotateCcw, Save } from 'lucide-react';
 
 export interface CodeEditorProps {
@@ -11,6 +11,9 @@ export interface CodeEditorProps {
   language?: string;
   readOnly?: boolean;
   height?: string;
+  fillHeight?: boolean;
+  scrollContainerRef?: React.RefObject<HTMLTextAreaElement | null>;
+  onBodyScroll?: (e: React.UIEvent<HTMLTextAreaElement>) => void;
 }
 
 export const CodeEditor: React.FC<CodeEditorProps> = ({
@@ -23,19 +26,34 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   language = 'tsx',
   readOnly = false,
   height = '560px',
+  fillHeight = false,
+  scrollContainerRef,
+  onBodyScroll,
 }) => {
   const [copied, setCopied] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
+
+  const assignTextareaRef = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      textareaRef.current = node;
+      if (scrollContainerRef) {
+        (scrollContainerRef as React.MutableRefObject<HTMLTextAreaElement | null>).current = node;
+      }
+    },
+    [scrollContainerRef],
+  );
 
   const lines = code.split('\n');
   const lineCount = lines.length;
+  const displayName = filename || `generated-screen.${language}`;
 
   // Synchronize vertical scroll between textarea and line numbers gutter
-  const handleScroll = () => {
+  const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     if (textareaRef.current && lineNumbersRef.current) {
       lineNumbersRef.current.scrollTop = textareaRef.current.scrollTop;
     }
+    onBodyScroll?.(e);
   };
 
   const handleCopy = () => {
@@ -60,7 +78,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       const nextCode = val.substring(0, start) + '  ' + val.substring(end);
       onChange(nextCode);
 
-      // Restore cursor position after state re-render
       requestAnimationFrame(() => {
         if (textareaRef.current) {
           textareaRef.current.selectionStart = textareaRef.current.selectionEnd = start + 2;
@@ -70,65 +87,71 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   return (
-    <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden font-mono text-xs flex flex-col shadow-inner">
-      {/* Editor Header Bar */}
-      <div className="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center text-slate-400 select-none flex-wrap gap-2">
-        <div className="flex items-center space-x-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
-          <span className="font-semibold text-slate-200">
-            {filename || `generated-screen.${language}`}
+    <div
+      className={`bg-slate-950 border border-slate-800 rounded-xl overflow-hidden font-mono text-xs flex flex-col min-w-0 w-full ${
+        fillHeight ? 'h-full min-h-0' : 'shadow-inner'
+      }`}
+    >
+      {/* Editor Header Bar — locked to exact same h-10 height as CodeViewer */}
+      <div className="h-10 min-h-[40px] shrink-0 bg-slate-900 px-3.5 border-b border-slate-800 flex justify-between items-center gap-3 text-slate-400 select-none min-w-0">
+        <div className="flex items-center space-x-2 min-w-0 flex-1">
+          <span className="w-2 h-2 rounded-full bg-[#3B82F6] shrink-0"></span>
+          <span className="font-semibold text-slate-200 truncate" title={displayName}>
+            {displayName}
           </span>
           {isModified && (
-            <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] px-2 py-0.5 rounded font-mono font-medium">
+            <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] px-1.5 py-0.5 rounded font-mono font-medium shrink-0 leading-none">
               Modified
             </span>
           )}
-          <span className="text-[11px] text-emerald-400/90 flex items-center space-x-1 pl-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>Live Sync Active</span>
-          </span>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1.5 shrink-0">
           {onSave && (
             <button
+              type="button"
               onClick={onSave}
-              className="flex items-center space-x-1.5 px-3 py-1 rounded bg-[#244A70] hover:bg-[#244A70] text-white font-semibold transition-colors shadow-sm"
-              title="Save TSX code"
+              className="h-7 flex items-center space-x-1 px-2.5 rounded bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold transition-colors shadow-xs cursor-pointer"
+              title="Save code"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-3.5 h-3.5" />
               <span>Save Code</span>
             </button>
           )}
 
           {isModified && onReset && (
             <button
+              type="button"
               onClick={onReset}
-              className="flex items-center space-x-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border border-slate-700 transition-colors"
+              className="h-7 flex items-center space-x-1 px-2 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border border-slate-700 transition-colors cursor-pointer"
               title="Reset code back to the initial conversion output"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={handleCopy}
-            className="flex items-center space-x-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors"
+            className="h-7 flex items-center space-x-1 px-2.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
       </div>
 
       {/* Code Editor Body */}
-      <div className="relative flex flex-grow overflow-hidden" style={{ height }}>
+      <div
+        className={`relative flex flex-1 min-h-0 overflow-hidden ${fillHeight ? '' : ''}`}
+        style={fillHeight ? undefined : { height }}
+      >
         {/* Line Numbers Gutter */}
         <div
           ref={lineNumbersRef}
           aria-hidden="true"
-          className="w-12 bg-slate-900/60 border-r border-slate-800/80 py-3 pr-2.5 select-none text-right font-mono text-slate-600 text-xs overflow-hidden"
+          className="w-12 min-w-[3rem] bg-slate-900/60 border-r border-slate-800/80 py-3 pr-3 pl-2 select-none text-right font-mono text-slate-600 text-xs overflow-hidden leading-6 shrink-0"
           style={{ lineHeight: '1.5rem' }}
         >
           {Array.from({ length: lineCount }, (_, i) => (
@@ -140,7 +163,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
         {/* Editable Textarea */}
         <textarea
-          ref={textareaRef}
+          ref={assignTextareaRef}
           value={code}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -150,17 +173,17 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
-          className="flex-grow p-3 bg-transparent text-slate-100 font-mono text-xs resize-none focus:outline-none overflow-auto leading-6 whitespace-pre tab-size-2 select-text"
+          className="flex-1 min-w-0 py-3 pl-3 pr-4 bg-transparent text-slate-100 font-mono text-xs resize-none focus:outline-none overflow-auto leading-6 whitespace-pre tab-size-2 select-text [scrollbar-width:thin] [scrollbar-color:#334155_transparent]"
           style={{
             lineHeight: '1.5rem',
             tabSize: 2,
           }}
-          placeholder="// Paste or edit React TSX component here..."
+          placeholder="// Paste or edit generated source code here..."
         />
       </div>
 
       {/* Editor Footer Bar */}
-      <div className="bg-slate-900/80 px-4 py-1.5 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-500 font-mono">
+      <div className="h-8 min-h-[32px] shrink-0 bg-slate-900/80 px-4 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-500 font-mono">
         <div className="flex items-center space-x-3">
           <span>Lines: {lineCount}</span>
           <span>Chars: {code.length}</span>

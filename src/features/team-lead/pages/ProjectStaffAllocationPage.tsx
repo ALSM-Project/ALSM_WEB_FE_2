@@ -383,7 +383,7 @@ export const ProjectStaffAllocationPage: React.FC = () => {
       )}
 
       {/* ── FORM: SECTION 1 (Target Staff Selection) & SECTION 2 (Allocation Parameters) ── */}
-      <form onSubmit={handleConfirmAllocation} className="space-y-6">
+      <form noValidate onSubmit={handleConfirmAllocation} className="space-y-6">
         {/* ══════════════════════════════════════════════════
             SECTION 1: TARGET CONVERSION STAFF ENGINEER SELECTION
            ══════════════════════════════════════════════════ */}

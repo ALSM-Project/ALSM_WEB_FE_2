@@ -90,7 +90,7 @@ export const ProposeSlotsModal: React.FC<ProposeSlotsModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="space-y-3">
             <label className="block text-xs font-semibold text-slate-700">
               Available Consultation Time Slots

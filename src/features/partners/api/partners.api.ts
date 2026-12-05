@@ -376,8 +376,9 @@ function toProject(dto: any): PartnerProject {
     id: dto.id,
     name: dto.name,
     description: dto.description,
-    partnerId: link?.partnerId ?? '',
-    partnerName: link?.partnerName || 'Not linked to a partner',
+    partnerId: link?.partnerId || dto.organizationId || '',
+    partnerName: link?.partnerName || dto.organizationName || 'Not linked to a partner',
+    partnerContactEmail: dto.partnerContactEmail,
     organizationId: dto.organizationId,
     conversionType: convType,
     targetFramework: dto.targetFramework || TARGET_FRAMEWORK[convType] || 'React 19 + TypeScript',
@@ -469,7 +470,6 @@ export const partnersApi = {
       createdAt?: string;
       updatedAt?: string;
     }> = [];
-    let orgsError: unknown = null;
     try {
       orgs = await apiClient
         .get<
@@ -489,14 +489,13 @@ export const partnersApi = {
             updatedAt?: string;
           }>
         >('/admin/organizations');
-    } catch (err) {
-      orgsError = err;
+    } catch {
       orgs = [];
     }
 
-    // If both /partners and /admin/organizations failed (e.g. offline/network failure), throw user-safe error
-    if (records.length === 0 && orgs.length === 0 && (partnersError || orgsError)) {
-      throw toPartnerApiError(partnersError || orgsError, 'load');
+    // Throw if /partners failed and /admin/organizations could not provide any fallback records.
+    if (records.length === 0 && orgs.length === 0 && partnersError) {
+      throw toPartnerApiError(partnersError, 'load');
     }
 
     let contractsList: any[] = [];
@@ -652,6 +651,45 @@ export const partnersApi = {
             updatedAt: org.updatedAt || new Date().toISOString(),
           });
         }
+      });
+    }
+
+    // For non-admin roles (e.g. TEAM_LEAD) that cannot query /admin/organizations,
+    // derive partner entries from authorized managed projects returned by /projects.
+    if (managedProjects.length > 0) {
+      const grouped = new Map<string, PartnerProject[]>();
+      managedProjects.forEach((p) => {
+        const key = p.organizationId || p.partnerId;
+        if (!key) return;
+        const alreadyInList = partnerList.some((pl) => pl.id === key);
+        if (alreadyInList) return;
+        const bucket = grouped.get(key) ?? [];
+        bucket.push(p);
+        grouped.set(key, bucket);
+      });
+
+      grouped.forEach((orgProjects, orgId) => {
+        const sample = orgProjects[0];
+        const rawName =
+          sample.partnerName && sample.partnerName !== 'Not linked to a partner'
+            ? sample.partnerName
+            : `Partner ${orgId.slice(-6)}`;
+        const slug = rawName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'partner';
+        partnerList.push({
+          id: orgId,
+          name: rawName,
+          companyName: rawName,
+          domain: `${slug}.com`,
+          contactEmail: `contact@${slug}.com`,
+          contactName: rawName,
+          status: 'ACTIVE',
+          completedExportCount: orgProjects.filter((p) => p.isExported || p.status === 'COMPLETED').length,
+          projectCount: orgProjects.length,
+          activeConversionCount: orgProjects.filter((p) => !p.isExported && p.status !== 'COMPLETED').length,
+          engagementType: 'Managed Modernization Services',
+          createdAt: sample.createdAt || new Date().toISOString(),
+          updatedAt: sample.createdAt || new Date().toISOString(),
+        });
       });
     }
 
@@ -1201,7 +1239,109 @@ export const partnersApi = {
   async deleteInternalWorkingFile(projectId: string, fileId: string): Promise<void> {
     await apiClient.delete(`/projects/${projectId}/internal-working-files/${fileId}`);
   },
+
+  async getScreenFieldMappings(projectId: string, screenId: string): Promise<StudioFieldMapping[]> {
+    const res = await apiClient.get<{ mappings?: Array<Omit<StudioFieldMapping, 'id'>> }>(
+      `/projects/${projectId}/screens/${screenId}/field-mapping`,
+    );
+    if (res?.mappings && Array.isArray(res.mappings)) {
+      return res.mappings.map((entry, index) => ({ id: `fm-${index}`, ...entry }));
+    }
+    return [];
+  },
+
+  async saveScreenFieldMapping(
+    projectId: string,
+    screenId: string,
+    mappings: StudioFieldMapping[],
+  ): Promise<boolean> {
+    await apiClient.put(`/projects/${projectId}/screens/${screenId}/field-mapping`, {
+      mappings: mappings.map(({ legacyField, componentMapping }) => ({
+        legacyField,
+        componentMapping,
+      })),
+    });
+    return true;
+  },
+
+  async reconvertScreen(
+    projectId: string,
+    screenId: string,
+    mappings: StudioFieldMapping[],
+  ): Promise<{ job: { id: string; status: string }; validation?: unknown }> {
+    return apiClient.post<{ job: { id: string; status: string }; validation?: unknown }>(
+      `/projects/${projectId}/screens/${screenId}/reconvert`,
+      {
+        mappings: mappings.map(({ legacyField, componentMapping }) => ({
+          legacyField,
+          componentMapping,
+        })),
+      },
+    );
+  },
+
+  async getMethodMapping(projectId: string, screenId: string): Promise<MethodMappingView> {
+    return apiClient.get<MethodMappingView>(`/projects/${projectId}/screens/${screenId}/method-mapping`);
+  },
+
+  async saveMethodMapping(
+    projectId: string,
+    screenId: string,
+    entries: MethodMappingEntry[],
+  ): Promise<MethodMappingView> {
+    return apiClient.put<MethodMappingView>(`/projects/${projectId}/screens/${screenId}/method-mapping`, {
+      entries,
+    });
+  },
+
+  async saveScreenCode(
+    projectId: string,
+    screenId: string,
+    code: string,
+    filename?: string,
+  ): Promise<{ conversionJobId?: string }> {
+    return apiClient.put<{ conversionJobId?: string }>(
+      `/projects/${projectId}/screens/${screenId}/code`,
+      { code, filename },
+    );
+  },
 };
+
+export interface StudioFieldMapping {
+  id: string;
+  legacyField: {
+    name: string;
+    position: string;
+    length: number;
+    type: string;
+  };
+  componentMapping: {
+    componentType: string;
+    labelText: string;
+    placeholder?: string;
+    required?: boolean;
+    isRequired?: boolean;
+    minLength?: number;
+    maxLength?: number;
+    regexPattern?: string;
+    validationRule?: string;
+    displayRow?: number;
+    displayCol?: number;
+  };
+}
+
+export interface MethodMappingEntry {
+  relativePath: string;
+  kind: 'CLASS' | 'METHOD';
+  originalName: string;
+  targetName: string;
+  cobolSource?: string;
+}
+
+export interface MethodMappingView {
+  entries: MethodMappingEntry[];
+  hasGeneratedCode: boolean;
+}
 
 export interface PartnerDeliverableItem {
   id: string;

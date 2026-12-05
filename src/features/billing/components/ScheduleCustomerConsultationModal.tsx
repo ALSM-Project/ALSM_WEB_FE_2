@@ -254,7 +254,7 @@ ALSM Enterprise Sales Team`;
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Customer Context Header */}
           <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-blue-950 flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">

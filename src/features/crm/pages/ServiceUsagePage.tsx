@@ -13,7 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { Button, PageHeader, StatCard } from '@/shared/ui';
+import { Badge, Button, PageHeader, StatCard, TableActions } from '@/shared/ui';
 import { crmApi } from '../api/crm.api';
 
 export const ServiceUsagePage: React.FC = () => {
@@ -73,22 +73,25 @@ export const ServiceUsagePage: React.FC = () => {
   const getCapacityStatusBadge = (usageStatus: string, pct: number) => {
     if (pct >= 100 || usageStatus === 'EXCEEDED') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-          <ShieldAlert className="w-3 h-3 text-rose-600" /> At Quota (100%)
-        </span>
+        <Badge variant="danger">
+          <ShieldAlert className="w-3 h-3 text-rose-600 shrink-0" />
+          <span>At Quota (100%)</span>
+        </Badge>
       );
     }
     if (pct >= 80 || usageStatus === 'NEAR_CAPACITY') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-          <AlertTriangle className="w-3 h-3 text-amber-600" /> Near Limit ({pct}%)
-        </span>
+        <Badge variant="warning">
+          <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
+          <span>Near Limit ({pct}%)</span>
+        </Badge>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Normal ({pct}%)
-      </span>
+      <Badge variant="success">
+        <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+        <span>Normal ({pct}%)</span>
+      </Badge>
     );
   };
 
@@ -180,7 +183,7 @@ export const ServiceUsagePage: React.FC = () => {
 
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-slate-200 shadow-2xs">
-        <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md relative">
+        <form noValidate onSubmit={handleSearchSubmit} className="flex-1 max-w-md relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none shrink-0" />
           <input
             type="text"
@@ -212,14 +215,14 @@ export const ServiceUsagePage: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4">Organization & Domain</th>
-                <th className="py-3 px-4">Engagement Mode</th>
-                <th className="py-3 px-4">Active Contract</th>
-                <th className="py-3 px-4 w-64">Screen Capacity</th>
-                <th className="py-3 px-4">Programs & Projects</th>
-                <th className="py-3 px-4">Seats & Storage</th>
-                <th className="py-3 px-4">Quota Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Organization & Domain</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Engagement Mode</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Active Contract</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[220px]">Screen Capacity</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Programs & Projects</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Seats & Storage</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Quota Status</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -241,37 +244,41 @@ export const ServiceUsagePage: React.FC = () => {
                   const pct = org.screenCapacity.pct;
                   const barColor =
                     pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-[#244A70]';
+                  const isManaged = org.serviceMode === 'ALSM_MANAGED';
 
                   return (
                     <tr key={org.organizationId} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle min-w-[200px]">
                         <div className="font-semibold text-slate-900">{org.name}</div>
-                        <div className="text-[11px] text-slate-500 font-mono">{org.domain}</div>
+                        <div className="text-[11px] text-slate-500 font-mono whitespace-nowrap">{org.domain}</div>
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                          org.serviceMode === 'ALSM_MANAGED'
-                            ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                            : 'bg-blue-50 text-blue-700 border border-blue-200'
-                        }`}>
-                          {org.serviceMode === 'ALSM_MANAGED' ? 'Managed Modernization Services' : 'Platform-Based Modernization'}
-                        </span>
-                        <div className="text-[10px] text-slate-400 mt-0.5">{org.engagementType}</div>
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                        <Badge
+                          variant={isManaged ? 'primary' : 'info'}
+                          title={isManaged ? 'Managed Modernization Services' : 'Platform-Based Modernization'}
+                        >
+                          {isManaged ? 'Managed Services' : 'Self-Service'}
+                        </Badge>
+                        {org.engagementType && (
+                          <div className="text-[11px] text-slate-500 mt-1 whitespace-nowrap">
+                            {org.engagementType}
+                          </div>
+                        )}
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <div className="font-mono font-bold text-slate-800 text-[11px]">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                        <div className="font-mono font-semibold text-slate-800 text-[11px] whitespace-nowrap">
                           {org.contractNumber}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-slate-400 tabular-nums whitespace-nowrap">
                           Expires: {formatDate(org.contractExpiresAt)}
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
-                          <span className="text-slate-800">
+                      <td className="py-3 px-4 align-middle min-w-[220px]">
+                        <div className="flex items-center justify-between text-[11px] font-semibold mb-1 tabular-nums">
+                          <span className="text-slate-800 whitespace-nowrap">
                             {org.screenCapacity.used} / {org.screenCapacity.allocated} Screens
                           </span>
                           <span className="font-mono text-slate-500">{pct}%</span>
@@ -282,12 +289,12 @@ export const ServiceUsagePage: React.FC = () => {
                             style={{ width: `${Math.min(100, pct)}%` }}
                           />
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          {org.screenCapacity.remaining} screens remaining
+                        <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums whitespace-nowrap">
+                          {org.screenCapacity.remaining} remaining
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-700">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-slate-700">
                         <div>
                           <span className="font-semibold">{org.programCapacity.used}</span>
                           <span className="text-slate-400"> / {org.programCapacity.allocated} Programs</span>
@@ -298,7 +305,7 @@ export const ServiceUsagePage: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-700">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-slate-700">
                         <div>
                           <span className="font-semibold">{org.userSeats.used}</span>
                           <span className="text-slate-400"> / {org.userSeats.allocated} Seats</span>
@@ -309,19 +316,23 @@ export const ServiceUsagePage: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         {getCapacityStatusBadge(org.usageStatus, pct)}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => navigate(`/admin/organizations/${org.organizationId}`)}
-                          title="View Organization Workspace Details"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </Button>
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
+                        <TableActions
+                          actions={[
+                            {
+                              key: 'details',
+                              label: 'Details',
+                              icon: <ExternalLink className="w-3.5 h-3.5" />,
+                              variant: 'outline',
+                              title: 'View Organization Workspace Details',
+                              onClick: () => navigate(`/admin/organizations/${org.organizationId}`),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

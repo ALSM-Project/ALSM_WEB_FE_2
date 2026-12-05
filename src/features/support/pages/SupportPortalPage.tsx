@@ -87,7 +87,7 @@ function SupportPortal({
         <>
           <Card>
             <h2 className="font-semibold mb-4">Find an Organisation</h2>
-            <form
+            <form noValidate
               className="flex flex-col sm:flex-row sm:items-end gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -162,29 +162,30 @@ function SupportPortal({
                 <p className="p-5 text-sm text-slate-500">No eligible Organisations found.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead className="bg-slate-50 text-xs text-slate-500">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       <tr>
-                        <th className="p-4">Organisation</th>
-                        <th className="p-4">Type</th>
-                        <th className="p-4">Status</th>
-                        <th className="p-4">
+                        <th className="py-3 px-4 text-left whitespace-nowrap">Organisation</th>
+                        <th className="py-3 px-4 text-left whitespace-nowrap">Type</th>
+                        <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
+                        <th className="py-3 px-4 text-right whitespace-nowrap">
                           <span className="sr-only">Actions</span>
                         </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {state.organizations.items.map((org) => (
-                        <tr key={org.id}>
-                          <td className="p-4">
-                            <p className="font-semibold">{org.name}</p>
-                            <p className="text-xs font-mono text-slate-500 mt-1">{org.id}</p>
+                        <tr key={org.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4 align-middle">
+                            <p className="font-semibold text-slate-900">{org.name}</p>
+                            <p className="text-[11px] font-mono text-slate-500 mt-0.5 whitespace-nowrap">{org.id}</p>
                           </td>
-                          <td className="p-4">{org.type}</td>
-                          <td className="p-4">
+                          <td className="py-3 px-4 align-middle text-left whitespace-nowrap">{org.type}</td>
+                          <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                             <Badge variant="success">{org.status}</Badge>
                           </td>
-                          <td className="p-4 text-right">
+                          <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-2">
                             {adapter.recover && (
                               <Button
                                 variant="outline"
@@ -206,6 +207,7 @@ function SupportPortal({
                             >
                               Enter Organisation
                             </Button>
+                            </div>
                           </td>
                         </tr>
                       ))}

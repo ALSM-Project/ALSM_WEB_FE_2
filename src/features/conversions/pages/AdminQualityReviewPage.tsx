@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   Flag,
   LoaderCircle,
@@ -148,7 +147,7 @@ export const AdminQualityReviewPage: React.FC = () => {
   // ─── Render: Loading ──────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="p-8 max-w-5xl mx-auto flex flex-col items-center justify-center min-h-[400px] space-y-4">
+      <div className="w-full flex flex-col items-center justify-center min-h-[400px] space-y-4">
         <LoaderCircle className="w-8 h-8 text-blue-600 animate-spin" />
         <p className="text-sm font-medium text-slate-600">Loading conversion review details...</p>
       </div>
@@ -159,7 +158,7 @@ export const AdminQualityReviewPage: React.FC = () => {
   if (isError) {
     const message = conversionError(queryError);
     return (
-      <div className="p-8 max-w-5xl mx-auto space-y-4">
+      <div className="w-full space-y-4">
         <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-6 flex items-start space-x-3">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
@@ -183,23 +182,22 @@ export const AdminQualityReviewPage: React.FC = () => {
   const fileSummary = data?.fileSummary;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
         <div>
           <button
             type="button"
-            onClick={() => navigate(`/review?projectId=${encodeURIComponent(projectId)}`)}
+            onClick={() => navigate('/review')}
             className="inline-flex items-center space-x-1 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-2 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to conversions</span>
+      
           </button>
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-slate-900">Quality Review Oversight</h1>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Enterprise Admin
+              Platform Admin
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
@@ -341,7 +339,7 @@ export const AdminQualityReviewPage: React.FC = () => {
         <div>
           <h2 className="text-sm font-bold text-slate-900">Admin Status Override</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            As an Enterprise Administrator, you can override or resolve quality review decisions.
+            As a Platform Administrator, you can override or resolve quality review decisions.
           </p>
         </div>
 

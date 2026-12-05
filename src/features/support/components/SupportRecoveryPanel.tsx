@@ -21,7 +21,7 @@ export function SupportRecoveryPanel({
         Inspect your original session’s context after a reload or lost acknowledgement. This does
         not refresh idle time or repeat an operation.
       </p>
-      <form
+      <form noValidate
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();

@@ -16,17 +16,13 @@ import {
   EligibleStaffItem,
   ElevationRoleCatalogItem,
 } from '../api/temporary-roles.api';
-import {
-  ProjectOption,
-  formatProjectFramework,
-  formatProjectOrganization,
-} from './TargetProjectSelector';
+import { ProjectScopeDirectory, ProjectDirectoryItem } from './ProjectScopeDirectory';
 
 export interface GrantTemporaryRoleWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (message?: string) => void;
-  projectOptions?: ProjectOption[];
+  projectOptions?: ProjectDirectoryItem[];
   existingUsers?: Array<{ id: string; fullName: string; email: string; roles: string[] }>;
   currentAdminEmail?: string;
   activeElevations?: Array<{ userId: string; role: string; expiresAt: string }>;
@@ -370,7 +366,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
       title="Grant Temporary Role"
       size="xl"
     >
-      <form onSubmit={handleFinalSubmit} className="space-y-4 text-slate-800 text-xs">
+      <form noValidate onSubmit={handleFinalSubmit} className="space-y-4 text-slate-800 text-xs">
         {/* Stepper Header */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2 sm:gap-3 text-xs">
@@ -894,22 +890,17 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
+            <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-2">
               Target Project or Context (Optional)
             </label>
-            <select
-              aria-label="Target project"
-              value={targetProjectId}
-              onChange={(e) => setTargetProjectId(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
-            >
-              <option value="">Not tied to a project</option>
-              {projectOptions.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name} [{formatProjectFramework(project)}] — {formatProjectOrganization(project)} (#{project.id.slice(-6).toUpperCase()})
-                </option>
-              ))}
-            </select>
+            <ProjectScopeDirectory
+              compact
+              projects={projectOptions}
+              selectedProjectId={targetProjectId}
+              onSelectProject={setTargetProjectId}
+              globalOptionLabel="Not tied to a project (Global Scope)"
+              pageSize={4}
+            />
           </div>
         </div>
 

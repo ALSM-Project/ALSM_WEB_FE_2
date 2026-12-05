@@ -20,14 +20,15 @@ import {
 } from '../api/temporary-roles.api';
 import {
   TargetProjectSelector,
-  ProjectOption,
   formatProjectOrganization,
 } from './TargetProjectSelector';
+
+import { ProjectDirectoryItem } from './ProjectScopeDirectory';
 
 export interface GrantTemporaryRoleViewProps {
   onBack: () => void;
   onSuccess: (message?: string) => void;
-  projectOptions?: ProjectOption[];
+  projectOptions?: ProjectDirectoryItem[];
   existingUsers?: Array<{ id: string; fullName: string; email: string; roles: string[] }>;
   currentAdminEmail?: string;
   activeElevations?: Array<{ userId: string; role: string; expiresAt: string }>;
@@ -445,7 +446,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
       )}
 
       {/* ── FORM CONTAINER ── */}
-      <form onSubmit={handleFinalSubmit} className="space-y-8">
+      <form noValidate onSubmit={handleFinalSubmit} className="space-y-8">
         {/* ══════════════════════════════════════════════════
             SECTION 1: TARGET INTERNAL STAFF MEMBER SELECTION
            ══════════════════════════════════════════════════ */}
@@ -941,8 +942,41 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
             </div>
           </div>
 
-          {/* Context Scope & Authorizing Administrator */}
-          <div className="space-y-5 pt-2">
+          {/* Context Scope & Business Justification */}
+          <div className="space-y-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label className="text-xs font-semibold text-[#17263A] block mb-1.5">
+                  Target Project or Context (Optional)
+                </label>
+                <div className="px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl text-[#17263A] flex items-center justify-between gap-2">
+                  <span className="truncate font-medium">
+                    {targetProjectId
+                      ? `Project: ${projectOptions.find((p) => p.id === targetProjectId)?.name || targetProjectId}`
+                      : 'Global / Not tied to a specific project'}
+                  </span>
+                  {targetProjectId && (
+                    <button
+                      type="button"
+                      onClick={() => setTargetProjectId('')}
+                      className="text-[11px] font-semibold text-[#244A70] hover:underline shrink-0 cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#17263A] block mb-1.5">
+                  Authorizing Administrator
+                </label>
+                <div className="px-1 py-2.5 text-xs border-b border-slate-200 text-[#17263A] font-mono">
+                  {currentAdminEmail}
+                </div>
+              </div>
+            </div>
+
             <TargetProjectSelector
               projects={projectOptions}
               value={targetProjectId}
@@ -953,15 +987,6 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               highlightUserId={selectedStaff?.id}
               highlightUserLabel={selectedStaff?.fullName}
             />
-
-            <div className="max-w-md">
-              <label className="text-xs font-semibold text-[#17263A] block mb-1.5">
-                Authorizing Administrator
-              </label>
-              <div className="px-1 py-2.5 text-xs border-b border-slate-200 text-[#17263A] font-mono">
-                {currentAdminEmail}
-              </div>
-            </div>
           </div>
 
           {/* Business Justification Input */}

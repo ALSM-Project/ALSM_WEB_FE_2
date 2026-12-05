@@ -266,7 +266,7 @@ export const CreateResourceTransferPage: React.FC = () => {
       {/* ──────────────────────────────────────────────────────────── */}
       {/* Main Full-Width Form Grid                                    */}
       {/* ──────────────────────────────────────────────────────────── */}
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
+      <form noValidate onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
         {/* Left Column (Inputs & Detailed Context) */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-6">
           {/* Card 1: Searchable Project Selection */}

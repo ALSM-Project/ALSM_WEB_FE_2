@@ -58,7 +58,7 @@ export const RecordOutcomeModal: React.FC<RecordOutcomeModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Consultation Summary & Key Findings *

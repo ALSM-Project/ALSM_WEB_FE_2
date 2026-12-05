@@ -87,7 +87,6 @@ export const RevenueDashboardPage: React.FC = () => {
 
   const bankTransferTotal = summary?.bankTransferVolume ?? paymentMethodTotals['BANK_TRANSFER'] ?? 0;
   const bankTransferCount = summary?.bankTransferCount ?? transactions.filter((t) => /BANK|VIETQR|TRANSFER|QR/i.test(t.paymentMethod || 'BANK_TRANSFER')).length;
-  const bankTransferPercent = totalRealisedRevenue > 0 ? Math.round((bankTransferTotal / totalRealisedRevenue) * 100) : 0;
 
   // Breakdown by Engagement Type
   const engagementTotals = summary?.revenueByEngagementType && Object.keys(summary.revenueByEngagementType).length > 0
@@ -103,7 +102,6 @@ export const RevenueDashboardPage: React.FC = () => {
       <div className="py-24 text-center text-[#8491A3]">
         <div className="w-8 h-8 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-xs font-semibold text-[#17263A]">Retrieving commercial revenue ledger via API...</p>
-        <p className="text-[11px] text-[#8491A3] mt-1">Aggregating confirmed contracts and verified settlements from database.</p>
       </div>
     );
   }
@@ -199,9 +197,7 @@ export const RevenueDashboardPage: React.FC = () => {
             <div className="text-3xl font-bold text-[#17263A]">
               {formatVnd(bankTransferTotal)}
             </div>
-            <p className="text-xs text-[#244A70] flex items-center mt-1">
-              {bankTransferPercent}% of platform settlements ({bankTransferCount} transfers)
-            </p>
+            
           </div>
         </Card>
 
