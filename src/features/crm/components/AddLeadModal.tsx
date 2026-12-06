@@ -16,7 +16,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
   const [phone, setPhone] = useState('');
   const [source, setSource] = useState('Website Inbound');
   const [dealValue, setDealValue] = useState(50000000);
-  const [score, setScore] = useState(50);
   const [assignedToName, setAssignedToName] = useState('Sarah Jenkins');
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -56,7 +55,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
         phone: phone.trim() || undefined,
         source,
         dealValue: Number(dealValue) || 50000000,
-        score: Number(score) || 50,
         assignedToName,
         notes: notes.trim() || undefined,
       });
@@ -179,18 +177,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
               />
               <DollarSign className="w-3.5 h-3.5 text-[#8491A3] absolute left-2.5 top-2.5" />
             </div>
-          </div>
-
-          <div>
-            <label className="block font-semibold text-[#17263A] mb-1">Qualification Score</label>
-            <Input
-              type="number"
-              min="0"
-              max="100"
-              value={score}
-              onChange={(e) => setScore(Number(e.target.value))}
-              className="text-xs"
-            />
           </div>
 
           <div>

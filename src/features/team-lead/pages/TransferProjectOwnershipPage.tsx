@@ -235,7 +235,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
   const getStaffSpecializations = (staffId: string, idx: number) => {
     const skillSets = [
       ['BMS / DSPF → React 19', 'AST Parser', 'COBOL → Java'],
-      ['COBOL', 'Java 17', 'Spring Boot 3.3', 'MicroFocus'],
+      ['COBOL', 'Java', 'Spring Boot 3.3', 'MicroFocus'],
       ['React 19', 'TypeScript', 'Tailwind CSS', 'AST Parser'],
       ['COBOL', 'CICS', 'Spring Boot', 'REST APIs'],
       ['AS400 / DSPF', 'Next.js', 'TypeScript', 'Jest / Vitest'],
@@ -497,7 +497,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
               <Layers className="w-3.5 h-3.5 text-[#244A70]" />
               <div>
                 <span>
-                  {project?.conversionType === 'COBOL_TO_JAVA' ? 'IBM COBOL → Java 17' : 'IBM BMS/DSPF → React 19'}
+                  {project?.conversionType === 'COBOL_TO_JAVA' ? 'IBM COBOL → Java' : 'IBM BMS/DSPF → React 19'}
                 </span>
                 <span className="text-xs text-slate-600 block">
                   {project?.conversionType === 'COBOL_TO_JAVA' ? 'COBOL -> Java' : 'BMS/DSPF -> React'}

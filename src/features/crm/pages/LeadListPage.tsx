@@ -16,7 +16,7 @@ export const LeadListPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState('ALL');
-  type LeadSortOption = 'date_desc' | 'date_asc' | 'score_desc' | 'score_asc';
+  type LeadSortOption = 'date_desc' | 'date_asc';
   const [sortOption, setSortOption] = useState<LeadSortOption>('date_desc');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -63,11 +63,8 @@ export const LeadListPage: React.FC = () => {
           return getLeadTimestamp(b) - getLeadTimestamp(a);
         case 'date_asc':
           return getLeadTimestamp(a) - getLeadTimestamp(b);
-        case 'score_asc':
-          return (a.score || 0) - (b.score || 0);
-        case 'score_desc':
         default:
-          return (b.score || 0) - (a.score || 0);
+          return getLeadTimestamp(b) - getLeadTimestamp(a);
       }
     });
   }, [leads, sortOption]);
@@ -105,16 +102,6 @@ export const LeadListPage: React.FC = () => {
     }
   };
 
-  const getScoreBadge = (score: number) => {
-    if (score >= 70) {
-      return <span className="px-2 py-0.5 rounded font-mono text-xs font-bold bg-emerald-100 text-emerald-800">{score}</span>;
-    }
-    if (score >= 40) {
-      return <span className="px-2 py-0.5 rounded font-mono text-xs font-bold bg-blue-100 text-blue-800">{score}</span>;
-    }
-    return <span className="px-2 py-0.5 rounded font-mono text-xs font-bold bg-gray-100 text-gray-700">{score}</span>;
-  };
-
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -144,8 +131,8 @@ export const LeadListPage: React.FC = () => {
 
       {/* Filter / Search Bar */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 shadow-2xs">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-          <form noValidate onSubmit={handleSearchSubmit} className="relative w-full md:w-80">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <form noValidate onSubmit={handleSearchSubmit} className="relative w-full sm:w-72 shrink-0">
             <input
               type="text"
               placeholder="Search by company, contact, or email..."
@@ -156,8 +143,8 @@ export const LeadListPage: React.FC = () => {
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
           </form>
 
-          <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-            <span className="text-xs font-bold text-slate-600 inline-flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+            <span className="text-xs font-bold text-slate-600 inline-flex items-center gap-1.5 mr-1 shrink-0">
               <Filter className="w-3.5 h-3.5 shrink-0" />
               <span>Stage:</span>
             </span>
@@ -165,7 +152,7 @@ export const LeadListPage: React.FC = () => {
               <button
                 key={st}
                 onClick={() => { setStageFilter(st); setCurrentPage(1); }}
-                className={`h-8 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center transition-all cursor-pointer ${
+                className={`h-8 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center transition-all cursor-pointer whitespace-nowrap ${
                   stageFilter === st
                     ? 'bg-[#244A70] text-white shadow-2xs'
                     : 'bg-[#F8FAFC] text-slate-700 hover:bg-[#DCE3EC]'
@@ -174,21 +161,19 @@ export const LeadListPage: React.FC = () => {
                 {st.charAt(0) + st.slice(1).toLowerCase()}
               </button>
             ))}
+          </div>
 
-            <div className="ml-2 h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0">
-              <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <select
-                aria-label="Sort leads"
-                value={sortOption}
-                onChange={(e) => setSortOption(e.target.value as LeadSortOption)}
-                className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1"
-              >
-                <option value="date_desc">Date: Newest First</option>
-                <option value="date_asc">Date: Oldest First</option>
-                <option value="score_desc">Score: High-to-Low</option>
-                <option value="score_asc">Score: Low-to-High</option>
-              </select>
-            </div>
+          <div className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0 ml-auto">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <select
+              aria-label="Sort leads"
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value as LeadSortOption)}
+              className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1"
+            >
+              <option value="date_desc">Date: Newest First</option>
+              <option value="date_asc">Date: Oldest First</option>
+            </select>
           </div>
         </div>
       </div>
@@ -201,7 +186,6 @@ export const LeadListPage: React.FC = () => {
               <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                 <th className="py-3 px-4 text-left whitespace-nowrap">Contact & Company</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap">Contact Info</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Score</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap">Deal Value</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">Stage</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Rep</th>
@@ -254,9 +238,6 @@ export const LeadListPage: React.FC = () => {
                           <span className="whitespace-nowrap">{lead.phone}</span>
                         </div>
                       )}
-                    </td>
-                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
-                      {getScoreBadge(lead.score)}
                     </td>
                     <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-semibold text-xs text-slate-800">
                       {formatVnd(lead.dealValue || 0)}

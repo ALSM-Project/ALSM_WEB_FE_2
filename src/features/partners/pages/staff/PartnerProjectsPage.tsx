@@ -494,7 +494,7 @@ export const PartnerProjectsPage: React.FC = () => {
               {[
                 { key: 'ALL', label: 'All Pipelines' },
                 { key: 'BMS_DSPF_TO_FRONTEND', label: 'BMS/DSPF to React' },
-                { key: 'COBOL_TO_JAVA', label: 'COBOL to Java 17' },
+                { key: 'COBOL_TO_JAVA', label: 'COBOL to Java' },
               ].map((p) => (
                 <button
                   key={p.key}

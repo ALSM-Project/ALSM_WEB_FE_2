@@ -164,14 +164,13 @@ describe('LeadDetailPage - Redesigned Enterprise CRM Experience', () => {
       </MemoryRouter>,
     );
 
-  it('renders lead header with company name, score, primary contact, and rep', async () => {
+  it('renders lead header with company name, primary contact, and rep', async () => {
     renderComponent();
 
     await waitFor(() => {
       expect(screen.getAllByText('FPT Software Global').length).toBeGreaterThanOrEqual(1);
     });
 
-    expect(screen.getByText(/Score: 85/i)).toBeInTheDocument();
     expect(screen.getAllByText('Hoang Nguyen').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('hoangndhde180837@fpt.edu.vn').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('+84 987 654 321').length).toBeGreaterThanOrEqual(1);

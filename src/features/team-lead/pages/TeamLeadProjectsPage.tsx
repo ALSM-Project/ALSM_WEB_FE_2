@@ -444,26 +444,25 @@ export const TeamLeadProjectsPage: React.FC = () => {
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-[#DCE3EC] bg-[#F8FAFC] text-[11px] font-semibold text-[#8491A3] uppercase tracking-wider">
-              <th className="py-3 px-4 text-left whitespace-nowrap">Modernization Project</th>
-              <th className="py-3 px-4 text-left whitespace-nowrap">Partner Client</th>
-              <th className="py-3 px-4 text-left whitespace-nowrap">Conversion Target</th>
-              <th className="py-3 px-4 text-center whitespace-nowrap">Progress &amp; Status</th>
-              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Team Lead</th>
-              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Conversion Staff</th>
-              <th className="py-3 px-4 text-right whitespace-nowrap">Engineering Actions</th>
+              <th className="py-3 px-3 text-left whitespace-nowrap">Modernization Project</th>
+              <th className="py-3 px-3 text-left whitespace-nowrap">Conversion Target</th>
+              <th className="py-3 px-3 text-center whitespace-nowrap">Progress &amp; Status</th>
+              <th className="py-3 px-3 text-left whitespace-nowrap">Assigned Team Lead</th>
+              <th className="py-3 px-3 text-left whitespace-nowrap">Assigned Conversion Staff</th>
+              <th className="py-3 px-3 text-right whitespace-nowrap sticky right-0 z-10 bg-[#F8FAFC] border-l border-[#DCE3EC]/60">Engineering Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-slate-500">
+                <td colSpan={6} className="text-center py-12 text-slate-500">
                   <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#244A70] mb-2" />
                   Loading managed modernization projects...
                 </td>
               </tr>
             ) : filteredProjects.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-slate-500">
+                <td colSpan={6} className="text-center py-12 text-slate-500">
                   <FolderKanban className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                   <p className="font-semibold text-slate-700">
                     {!isPlatformAdmin
@@ -483,7 +482,8 @@ export const TeamLeadProjectsPage: React.FC = () => {
               paginatedProjects.map((p) => {
                 const totalItems = (p.screensTotal || 0) + (p.programsTotal || 0);
                 const completedItems = (p.screensCompleted || 0) + (p.programsCompleted || 0);
-                const progressPct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : (p.progressPct || 0);
+                const hasValidProgress = totalItems > 0;
+                const progressPct = hasValidProgress ? Math.round((completedItems / totalItems) * 100) : 0;
                 const hasStaff = !!p.assignedStaffId;
                 const partnerLabel =
                   p.partnerName && p.partnerName !== 'Not linked to a partner'
@@ -525,44 +525,28 @@ export const TeamLeadProjectsPage: React.FC = () => {
                     onClick={() => navigate(`/partners/projects/${p.id}`)}
                     className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                   >
-                    {/* Modernization Project */}
-                    <td className="py-3 px-4 align-middle min-w-[200px]">
+                    {/* Modernization Project & Partner Client */}
+                    <td className="py-3 px-3 align-middle max-w-[240px]">
                       <div className="font-bold text-slate-900 group-hover:text-[#244A70] transition-colors text-xs">
                         <Link
                           to={`/partners/projects/${p.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="hover:underline inline-flex items-center gap-1.5"
-                          title="View Project Specifications & Details"
+                          className="hover:underline inline-flex items-center gap-1.5 max-w-full"
+                          title={p.name}
                         >
-                          <FolderKanban className="w-4 h-4 text-[#244A70] shrink-0" />
+                          <FolderKanban className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
                           <span className="truncate">{p.name}</span>
                         </Link>
                       </div>
-                      <div className="mt-0.5">
-                        <span className="text-[11px] font-mono text-slate-500 whitespace-nowrap" title={p.id}>
-                          {p.id}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Partner Client */}
-                    <td className="py-3 px-4 align-middle min-w-[180px]">
-                      <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="font-semibold text-slate-900 text-xs truncate">
-                            {partnerLabel}
-                          </div>
-                          <div className="text-[11px] font-mono text-slate-500 mt-0.5 whitespace-nowrap" title={p.partnerId || p.organizationId}>
-                            {p.partnerId || p.organizationId}
-                          </div>
-                        </div>
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 max-w-full" title={partnerLabel}>
+                        <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span className="truncate">{partnerLabel}</span>
                       </div>
                     </td>
 
                     {/* Conversion Target */}
-                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
-                      <Badge variant="secondary" className="font-mono">
+                    <td className="py-3 px-3 align-middle text-left whitespace-nowrap">
+                      <Badge variant="secondary" className="font-mono text-[11px]">
                         {p.targetFramework}
                       </Badge>
                       <div className="text-[11px] text-slate-500 mt-1 whitespace-nowrap">
@@ -571,60 +555,66 @@ export const TeamLeadProjectsPage: React.FC = () => {
                     </td>
 
                     {/* Progress & Status */}
-                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                    <td className="py-3 px-3 align-middle text-center whitespace-nowrap">
                       <div className="inline-flex flex-col items-center gap-1.5">
                         <StatusBadge status={p.status} />
-                        <div className="flex items-center gap-2 text-[11px] text-slate-600 tabular-nums">
-                          <div className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-600 tabular-nums">
+                          <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                             <div
-                              className="h-full bg-[#244A70] rounded-full"
+                              className="h-full bg-[#244A70] rounded-full transition-all"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>
                           <span className="font-mono">
-                            {completedItems}/{totalItems} ({progressPct}%)
+                            {hasValidProgress ? `${completedItems}/${totalItems} (${progressPct}%)` : '0/0'}
                           </span>
                         </div>
                       </div>
                     </td>
 
                     {/* Assigned Team Lead */}
-                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
-                      <div className="text-slate-800 font-medium inline-flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-md bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
+                    <td className="py-3 px-3 align-middle text-left max-w-[150px]">
+                      <div
+                        className="text-slate-800 font-medium inline-flex items-center gap-1.5 max-w-full"
+                        title={p.assignedTeamLeadName || 'Unassigned'}
+                      >
+                        <div className="w-5 h-5 rounded-md bg-blue-100 text-[#244A70] flex items-center justify-center text-[10px] font-bold shrink-0">
                           {(p.assignedTeamLeadName || 'TL').charAt(0)}
                         </div>
-                        <span className="text-xs font-medium text-slate-900">
+                        <span className="text-xs font-medium text-slate-900 truncate">
                           {p.assignedTeamLeadName || <span className="text-slate-500 italic">Unassigned</span>}
                         </span>
                       </div>
                     </td>
 
                     {/* Assigned Conversion Staff */}
-                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                    <td className="py-3 px-3 align-middle text-left max-w-[165px]">
                       {hasStaff ? (
-                        <div className="inline-flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold shrink-0">
+                        <div className="inline-flex items-center gap-1.5 max-w-full" title={p.assignedStaffName}>
+                          <div className="w-5 h-5 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center text-[10px] font-bold shrink-0">
                             {(p.assignedStaffName || 'CS').charAt(0)}
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <div className="font-semibold text-slate-900 flex items-center gap-1 text-xs">
-                              {p.assignedStaffName}
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="truncate">{p.assignedStaffName}</span>
+                              <Check className="w-3 h-3 text-emerald-600 shrink-0" />
                             </div>
-                            <span className="text-[11px] text-slate-500">Conversion Staff</span>
+                            <span className="text-[10px] text-slate-500 block truncate">Conversion Staff</span>
                           </div>
                         </div>
                       ) : (
                         <Badge variant="warning">
-                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <AlertCircle className="w-3 h-3 shrink-0" />
                           <span>Awaiting Staff Allocation</span>
                         </Badge>
                       )}
                     </td>
 
                     {/* Actions */}
-                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className="py-3 px-3 align-middle text-right whitespace-nowrap sticky right-0 z-10 bg-white group-hover:bg-slate-50 border-l border-slate-100"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <TableActions actions={rowActions} maxVisible={3} />
                     </td>
                   </tr>

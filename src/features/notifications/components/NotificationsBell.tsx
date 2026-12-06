@@ -249,7 +249,7 @@ export const NotificationsBell: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="p-1.5 text-[#475569] hover:text-[#0652CC] hover:bg-[#F1F5F9] rounded-md transition-colors relative cursor-pointer"
+        className="p-1.5 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors relative cursor-pointer"
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -259,7 +259,7 @@ export const NotificationsBell: React.FC = () => {
         {unreadCount > 0 && (
           <span
             data-testid="notification-unread-badge"
-            className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#0652CC] text-white text-[9px] leading-4 font-bold text-center ring-2 ring-white"
+            className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#244A70] text-white text-[9px] leading-4 font-bold text-center ring-2 ring-white"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>

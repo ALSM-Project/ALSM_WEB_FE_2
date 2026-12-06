@@ -225,7 +225,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
     });
     if (set.size === 0) {
       set.add('React 19 + Tailwind CSS');
-      set.add('Spring Boot 3.3 / Java 17');
+      set.add('Spring Boot 3.3 / Java');
     }
     return Array.from(set);
   }, [myAssignedProjects]);
