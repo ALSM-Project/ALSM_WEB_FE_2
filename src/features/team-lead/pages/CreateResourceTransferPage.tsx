@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -11,21 +11,44 @@ import {
   Tag,
   ShieldCheck,
   User,
+  Search,
+  Users,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { transferApprovalApi } from '../api/transfer-approval.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
 import { ProjectSearchSelect } from '@/shared/components/ProjectSearchSelect';
-import { EmployeeSearchSelect } from '@/shared/components/EmployeeSearchSelect';
-import { WorkforceEmployee } from '@/shared/api/workforce.api';
+import { workforceApi, WorkforceEmployee } from '@/shared/api/workforce.api';
 import { contractsApi } from '@/features/contracts/api/contracts.api';
 import { adminApi, OrganizationDto } from '@/features/admin/api/admin.api';
+import { workloadLevel } from '../utils/workload';
+
+const getStaffSpecializations = (staffId: string, idx: number): string[] => {
+  const skillSets = [
+    ['BMS / DSPF → React 19', 'AST Parser', 'COBOL → Java'],
+    ['COBOL', 'Java', 'Spring Boot 3.3', 'MicroFocus'],
+    ['React 19', 'TypeScript', 'Tailwind CSS', 'AST Parser'],
+    ['COBOL', 'CICS', 'Spring Boot', 'REST APIs'],
+    ['AS400 / DSPF', 'Next.js', 'TypeScript', 'Jest / Vitest'],
+  ];
+  let hash = 0;
+  for (let i = 0; i < staffId.length; i++) {
+    hash = (hash * 31 + staffId.charCodeAt(i)) >>> 0;
+  }
+  return skillSets[(hash + idx) % skillSets.length];
+};
 
 export const CreateResourceTransferPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [projectsList, setProjectsList] = useState<PartnerProject[]>([]);
+  const [allProjectsRaw, setAllProjectsRaw] = useState<PartnerProject[]>([]);
+  const [staffRoster, setStaffRoster] = useState<WorkforceEmployee[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -36,19 +59,59 @@ export const CreateResourceTransferPage: React.FC = () => {
   const [reason, setReason] = useState<string>('Workload Balancing');
   const [note, setNote] = useState<string>('');
 
+  // Target Staff Roster filters & pagination
+  const [staffSearchTerm, setStaffSearchTerm] = useState<string>('');
+  const [departmentFilter, setDepartmentFilter] = useState<string>('ALL');
+  const [specializationFilter, setSpecializationFilter] = useState<string>('ALL');
+  const [workloadFilter, setWorkloadFilter] = useState<'ALL' | 'LIGHT' | 'MODERATE' | 'OVERLOADED'>('ALL');
+  const [staffCurrentPage, setStaffCurrentPage] = useState<number>(1);
+  const [staffPageSize, setStaffPageSize] = useState<number>(6);
+
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
         setErrorMsg(null);
 
-        const [fetchedProjects, fetchedOrgs, contractsRes] = await Promise.all([
+        const [fetchedProjects, fetchedOrgs, contractsRes, workforceRes] = await Promise.all([
           partnersApi.getProjects().catch(() => []),
           adminApi.getOrganizations().catch(() => []),
           contractsApi.listContracts({ limit: 100 }).catch(() => ({ items: [] as any[] })),
+          workforceApi
+            .searchWorkforce({
+              q: '',
+              portal: 'WEB2',
+              memberType: 'INTERNAL_EMPLOYEE',
+              status: 'ACTIVE',
+              limit: 50,
+            })
+            .catch(() => ({ items: [] as WorkforceEmployee[] })),
         ]);
 
         const rawProjects = Array.isArray(fetchedProjects) ? fetchedProjects : [];
+        setAllProjectsRaw(rawProjects);
+        let rawStaff: WorkforceEmployee[] = Array.isArray(workforceRes?.items) ? workforceRes.items : [];
+
+        if (rawStaff.length === 0) {
+          const assignable = await partnersApi.getAssignableStaff().catch(() => []);
+          rawStaff = (assignable || []).map((s, idx) => ({
+            id: s.id,
+            membershipId: s.id,
+            userId: s.id,
+            fullName: s.fullName,
+            email: s.email,
+            employeeCode: `EMP-${s.id.slice(-6).toUpperCase()}`,
+            department: idx % 2 === 0 ? 'Modernization Engineering' : 'Platform Operations',
+            role: s.role || 'Conversion Staff',
+            memberType: 'INTERNAL_EMPLOYEE' as const,
+            employmentStatus: 'ACTIVE' as const,
+            status: 'ACTIVE' as const,
+            organizationId: '',
+            activeWorkload: s.activeWorkload || 0,
+            maxCapacity: (s as { maxCapacity?: number }).maxCapacity ?? 5,
+          }));
+        }
+        setStaffRoster(rawStaff);
         const rawOrgs: OrganizationDto[] = Array.isArray(fetchedOrgs) ? fetchedOrgs : [];
         const contractsList = Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || []);
 
@@ -198,6 +261,97 @@ export const CreateResourceTransferPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    setStaffCurrentPage(1);
+  }, [staffSearchTerm, departmentFilter, specializationFilter, workloadFilter, staffPageSize]);
+
+  // Compute active workload per staff member
+  const workloadByUserId = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of allProjectsRaw) {
+      if (p.assignedStaffId && p.status !== 'COMPLETED') {
+        counts.set(p.assignedStaffId, (counts.get(p.assignedStaffId) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [allProjectsRaw]);
+
+  const enrichedStaffRoster = useMemo(() => {
+    return staffRoster.map((staff, idx) => {
+      const idKey = staff.userId || staff.id || String(idx);
+      const computedLoad = workloadByUserId.get(staff.userId) ?? 0;
+      const activeWorkload =
+        typeof (staff as any).activeWorkload === 'number' ? (staff as any).activeWorkload : computedLoad;
+      const department =
+        staff.department?.trim() || (idx % 2 === 0 ? 'Modernization Engineering' : 'Platform Operations');
+      const specializations = getStaffSpecializations(idKey, idx);
+      return {
+        staff,
+        idKey,
+        activeWorkload,
+        department,
+        specializations,
+      };
+    });
+  }, [staffRoster, workloadByUserId]);
+
+  const departmentOptions = useMemo(() => {
+    const set = new Set<string>();
+    enrichedStaffRoster.forEach((item) => {
+      if (item.department) set.add(item.department);
+    });
+    return Array.from(set).sort();
+  }, [enrichedStaffRoster]);
+
+  const workloadStats = useMemo(() => {
+    let light = 0;
+    let moderate = 0;
+    let overloaded = 0;
+    for (const item of enrichedStaffRoster) {
+      if (item.activeWorkload <= 1) light++;
+      else if (item.activeWorkload <= 3) moderate++;
+      else overloaded++;
+    }
+    return { total: enrichedStaffRoster.length, light, moderate, overloaded };
+  }, [enrichedStaffRoster]);
+
+  const filteredStaffRoster = useMemo(() => {
+    const q = staffSearchTerm.trim().toLowerCase();
+    return enrichedStaffRoster.filter(({ staff, activeWorkload, department, specializations }) => {
+      if (workloadFilter === 'LIGHT' && activeWorkload > 1) return false;
+      if (workloadFilter === 'MODERATE' && (activeWorkload <= 1 || activeWorkload > 3)) return false;
+      if (workloadFilter === 'OVERLOADED' && activeWorkload <= 3) return false;
+
+      if (departmentFilter !== 'ALL' && department !== departmentFilter) return false;
+
+      if (specializationFilter !== 'ALL') {
+        const matchesSkill = specializations.some((sk) =>
+          sk.toLowerCase().includes(specializationFilter.toLowerCase())
+        );
+        if (!matchesSkill) return false;
+      }
+
+      if (q) {
+        const matchesQuery =
+          (staff.fullName || '').toLowerCase().includes(q) ||
+          (staff.email || '').toLowerCase().includes(q) ||
+          (staff.employeeCode || '').toLowerCase().includes(q) ||
+          department.toLowerCase().includes(q) ||
+          (staff.role || '').toLowerCase().includes(q);
+        if (!matchesQuery) return false;
+      }
+
+      return true;
+    });
+  }, [enrichedStaffRoster, staffSearchTerm, departmentFilter, specializationFilter, workloadFilter]);
+
+  const totalStaffPages = Math.max(1, Math.ceil(filteredStaffRoster.length / staffPageSize));
+  const safeStaffPage = Math.min(staffCurrentPage, totalStaffPages);
+  const paginatedStaffRoster = filteredStaffRoster.slice(
+    (safeStaffPage - 1) * staffPageSize,
+    safeStaffPage * staffPageSize
+  );
+
   if (loading) {
     return (
       <div className="w-full py-24 text-center text-[#8491A3]">
@@ -208,8 +362,6 @@ export const CreateResourceTransferPage: React.FC = () => {
       </div>
     );
   }
-
-  const excludeStaffIds = selectedProject?.assignedStaffId ? [selectedProject.assignedStaffId] : [];
 
   return (
     <div className="w-full space-y-6 pb-12">
@@ -295,27 +447,313 @@ export const CreateResourceTransferPage: React.FC = () => {
             />
           </div>
 
-          {/* Card 2: Searchable Target Assignee Selection */}
+          {/* Card 2: Searchable & Filterable Target Assignee Selection */}
           <div className="p-6 bg-white border border-[#DCE3EC] rounded-2xl shadow-2xs space-y-4 relative z-30">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DCE3EC]">
-              <UserCheck className="w-4 h-4 text-[#244A70]" />
-              <h2 className="text-sm font-bold text-[#17263A] uppercase tracking-wider">
-                2. Select Target Assignee (Eligible Conversion Staff)
-              </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#DCE3EC]">
+              <div className="flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-[#244A70]" />
+                <h2 className="text-sm font-bold text-[#17263A] uppercase tracking-wider">
+                  2. Select Target Assignee (Eligible Conversion Staff)
+                </h2>
+              </div>
+              <span className="text-[11px] text-slate-500">
+                Strictly scoped to ALSM Internal Workforce
+              </span>
             </div>
 
-            <EmployeeSearchSelect
-              portalType="WEB2"
-              allowedMemberType="INTERNAL_EMPLOYEE"
-              allowedEmploymentStatus="ACTIVE"
-              excludeUserIds={excludeStaffIds}
-              value={selectedStaff}
-              onChange={setSelectedStaff}
-              required
-              label="Target Staff Member"
-              placeholder="Search internal staff by name, email, employee code, or department..."
-              helperText="Live search strictly scoped to ALSM Internal Workforce. Cannot transfer to current assignee."
-            />
+            {/* Selected Staff Dossier Banner */}
+            {selectedStaff && (
+              <div className="p-3.5 rounded-xl bg-blue-50/60 border border-[#244A70]/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#244A70] text-white flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                    {selectedStaff.fullName ? selectedStaff.fullName.charAt(0) : 'S'}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[#17263A]">{selectedStaff.fullName}</span>
+                      {selectedStaff.employeeCode && (
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-[#DCE3EC] text-[#244A70] font-semibold">
+                          #{selectedStaff.employeeCode}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <Check className="w-3 h-3" /> Selected Target
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600 mt-0.5">
+                      {selectedStaff.email}
+                      {selectedStaff.department ? ` • ${selectedStaff.department}` : ''}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStaff(null)}
+                  className="self-start sm:self-center px-3 py-1.5 text-xs font-semibold text-[#244A70] bg-white border border-[#DCE3EC] rounded-lg hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+                >
+                  Change Employee
+                </button>
+              </div>
+            )}
+
+            {/* Filter & Search Toolbar */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {/* Search Input */}
+              <div className="relative sm:col-span-2 lg:col-span-1">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={staffSearchTerm}
+                  onChange={(e) => setStaffSearchTerm(e.target.value)}
+                  placeholder="Search internal staff by name, email, employee code, or department..."
+                  className="w-full pl-8 pr-7 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] placeholder:text-slate-400"
+                />
+                {staffSearchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setStaffSearchTerm('')}
+                    aria-label="Clear staff search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Department Filter */}
+              <div>
+                <select
+                  aria-label="Filter by department"
+                  value={departmentFilter}
+                  onChange={(e) => setDepartmentFilter(e.target.value)}
+                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                >
+                  <option value="ALL">All Departments</option>
+                  {departmentOptions.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Specialization Filter */}
+              <div>
+                <select
+                  aria-label="Filter by specialization"
+                  value={specializationFilter}
+                  onChange={(e) => setSpecializationFilter(e.target.value)}
+                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                >
+                  <option value="ALL">All Specializations</option>
+                  <option value="BMS">BMS / DSPF → React</option>
+                  <option value="AST">AST Parser</option>
+                  <option value="COBOL">COBOL → Java</option>
+                </select>
+              </div>
+
+              {/* Workload Capacity Filter */}
+              <div>
+                <select
+                  aria-label="Filter by workload capacity"
+                  value={workloadFilter}
+                  onChange={(e) => setWorkloadFilter(e.target.value as any)}
+                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                >
+                  <option value="ALL">All Workloads ({workloadStats.total})</option>
+                  <option value="LIGHT">Light load ({workloadStats.light})</option>
+                  <option value="MODERATE">Moderate load ({workloadStats.moderate})</option>
+                  <option value="OVERLOADED">Overloaded ({workloadStats.overloaded})</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Eligible Conversion Staff Roster Table */}
+            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-[#17263A] flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-[#244A70]" />
+                  <span>Eligible Conversion Staff Roster</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
+                    {filteredStaffRoster.length} Engineers
+                  </span>
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Click a staff member below to select as successor
+                </span>
+              </div>
+
+              {filteredStaffRoster.length === 0 ? (
+                <div className="p-8 text-center text-slate-500 text-xs space-y-1">
+                  <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <p className="font-semibold text-slate-700">No staff members match the selected criteria.</p>
+                  <p className="text-[11px]">Try clearing your search query or adjusting your filters.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-[#F8FAFC] text-[#8491A3] font-bold text-[10px] uppercase tracking-wider border-b border-[#DCE3EC]">
+                      <tr>
+                        <th className="py-2.5 px-3">Staff Member</th>
+                        <th className="py-2.5 px-2">Department</th>
+                        <th className="py-2.5 px-2">Specialization</th>
+                        <th className="py-2.5 px-2">Status &amp; Workload</th>
+                        <th className="py-2.5 px-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DCE3EC]">
+                      {paginatedStaffRoster.map(({ staff, idKey, activeWorkload, department, specializations }) => {
+                        const isSelected = selectedStaff?.userId === staff.userId;
+                        const isCurrentOwner = Boolean(
+                          selectedProject?.assignedStaffId && selectedProject.assignedStaffId === staff.userId
+                        );
+                        const activeLoadInfo = workloadLevel(activeWorkload);
+
+                        return (
+                          <tr
+                            key={idKey}
+                            onClick={() => {
+                              if (!isCurrentOwner) setSelectedStaff(staff);
+                            }}
+                            className={`transition-colors ${
+                              isCurrentOwner
+                                ? 'bg-slate-50/70 opacity-65 cursor-not-allowed'
+                                : isSelected
+                                  ? 'bg-blue-50/70 border-l-4 border-l-[#244A70] cursor-pointer'
+                                  : 'hover:bg-slate-50 cursor-pointer'
+                            }`}
+                          >
+                            <td className="py-2.5 px-3">
+                              <div className="flex items-center gap-2.5">
+                                <div
+                                  className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[11px] uppercase shrink-0 ${
+                                    isSelected
+                                      ? 'bg-[#244A70] text-white'
+                                      : 'bg-slate-200 text-slate-700'
+                                  }`}
+                                >
+                                  {staff.fullName ? staff.fullName.charAt(0) : 'S'}
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-[#17263A] text-xs">{staff.fullName}</span>
+                                    {isCurrentOwner && (
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800">
+                                        Current Owner
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-[#8491A3] font-mono">{staff.email}</div>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="py-2.5 px-2 text-[#17263A] text-[11px]">{department}</td>
+
+                            <td className="py-2.5 px-2">
+                              <div className="flex flex-wrap gap-1 max-w-[200px]">
+                                {specializations.slice(0, 2).map((sk) => (
+                                  <span
+                                    key={sk}
+                                    className="text-[9px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-700 font-medium"
+                                  >
+                                    {sk}
+                                  </span>
+                                ))}
+                                {specializations.length > 2 && (
+                                  <span className="text-[9px] text-slate-400 font-mono">
+                                    +{specializations.length - 2}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="py-2.5 px-2">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${activeLoadInfo.className}`}
+                              >
+                                {activeWorkload} Active • {activeLoadInfo.label}
+                              </span>
+                            </td>
+
+                            <td className="py-2.5 px-3 text-right">
+                              {isCurrentOwner ? (
+                                <span className="inline-flex items-center px-2 py-1 rounded text-[11px] font-medium text-slate-500 bg-slate-100">
+                                  Assigned
+                                </span>
+                              ) : isSelected ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#244A70] text-white rounded text-[11px] font-semibold">
+                                  <Check className="w-3 h-3 stroke-[3]" />
+                                  Selected
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedStaff(staff);
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-[#17263A] bg-white border border-slate-200 rounded hover:border-[#244A70] hover:text-[#244A70] transition-colors cursor-pointer"
+                                >
+                                  Select
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Pagination Footer */}
+              <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                <div className="flex items-center gap-2">
+                  <span>Rows per page:</span>
+                  <select
+                    aria-label="Staff rows per page"
+                    value={staffPageSize}
+                    onChange={(e) => setStaffPageSize(Number(e.target.value))}
+                    className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] text-[#17263A] outline-none"
+                  >
+                    <option value={6}>6</option>
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                  </select>
+                  <span className="text-slate-300">|</span>
+                  <span>
+                    Showing {filteredStaffRoster.length > 0 ? (safeStaffPage - 1) * staffPageSize + 1 : 0} to{' '}
+                    {Math.min(safeStaffPage * staffPageSize, filteredStaffRoster.length)} of{' '}
+                    {filteredStaffRoster.length} engineers
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="mr-1">
+                    Page {safeStaffPage} of {totalStaffPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeStaffPage <= 1}
+                    onClick={() => setStaffCurrentPage((p) => Math.max(1, p - 1))}
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-slate-200 rounded text-[11px] font-medium text-[#17263A] hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3 h-3" />
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safeStaffPage >= totalStaffPages}
+                    onClick={() => setStaffCurrentPage((p) => Math.min(totalStaffPages, p + 1))}
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-slate-200 rounded text-[11px] font-medium text-[#17263A] hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    Next
+                    <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Card 3: Briefing & Transition Notes */}

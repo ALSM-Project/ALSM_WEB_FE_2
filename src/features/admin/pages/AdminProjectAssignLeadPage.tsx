@@ -48,12 +48,12 @@ const DEPARTMENTS = [
 const getLeadSpecializations = (leadId: string, idx: number, leadCandidate?: TeamLeadCandidate): string[] => {
   const specMap: Record<string, string[]> = {
     'lead-01': ['React 19', 'Tailwind CSS', 'Architecture Design'],
-    'lead-02': ['IBM COBOL', 'Spring Boot 3.3', 'Java 17'],
+    'lead-02': ['IBM COBOL', 'Spring Boot 3.3', 'Java'],
     'lead-03': ['Distributed Systems', 'Microservices', 'Spring Cloud'],
     'lead-04': ['AS400 / DSPF', 'AST Parser', 'Next.js'],
     'lead-05': ['AST Parser', 'BMS Screens', 'React 19'],
     'lead-06': ['BMS / DSPF', 'React 19', 'AST Parser'],
-    'lead-07': ['COBOL', 'CICS', 'Java 17'],
+    'lead-07': ['COBOL', 'CICS', 'Java'],
     'lead-08': ['React 19', 'TypeScript', 'Node.js'],
     'lead-09': ['React 19', 'TypeScript', 'Tailwind CSS'],
     'lead-10': ['Cloud Architecture', 'AWS / GCP', 'Microservices'],
@@ -76,7 +76,7 @@ const getLeadSpecializations = (leadId: string, idx: number, leadCandidate?: Tea
     return ['Core Banking Modernization', 'COBOL', 'Spring Boot 3.3'];
   }
 
-  return idx % 2 === 0 ? ['React 19', 'Tailwind CSS'] : ['Spring Boot 3.3', 'Java 17'];
+  return idx % 2 === 0 ? ['React 19', 'Tailwind CSS'] : ['Spring Boot 3.3', 'Java'];
 };
 
 const getWorkloadStatus = (activeWorkload: number) => {
@@ -518,7 +518,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
             </div>
           </div>
           <span className="bg-blue-50 text-[#244A70] border border-blue-200 text-xs px-2.5 py-0.5 rounded-full font-bold">
-            {project?.conversionType === 'COBOL_TO_JAVA' ? 'IBM COBOL → Java 17' : 'BMS/DSPF → React 19'}
+            {project?.conversionType === 'COBOL_TO_JAVA' ? 'IBM COBOL → Java' : 'BMS/DSPF → React 19'}
           </span>
         </div>
 
@@ -546,7 +546,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
             <div className="flex items-center space-x-1.5 font-semibold text-slate-800">
               <Code2 className="w-3.5 h-3.5 text-emerald-600" />
               <span className="truncate">
-                {project?.targetFramework || (project?.conversionType === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java 17' : 'React 19 + Tailwind CSS')}
+                {project?.targetFramework || (project?.conversionType === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java' : 'React 19 + Tailwind CSS')}
               </span>
             </div>
           </div>

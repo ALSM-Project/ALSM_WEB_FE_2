@@ -156,7 +156,7 @@ export const ProjectSearchSelect: React.FC<ProjectSearchSelectProps> = ({
                                 isBms ? 'text-blue-700' : 'text-purple-700'
                               }`}
                             >
-                              {isBms ? 'BMS/DSPF → React 19' : 'COBOL → Java 17'}
+                              {isBms ? 'BMS/DSPF → React 19' : 'COBOL → Java'}
                             </span>
                           </div>
                         </div>

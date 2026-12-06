@@ -27,6 +27,7 @@ import {
 } from '../api/conversations.api';
 import { ConvertConversationToLeadModal } from '../components/ConvertConversationToLeadModal';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { tokenStore } from '@/services/api/tokenStore';
 
 export const ConversationsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -171,6 +172,7 @@ export const ConversationsPage: React.FC = () => {
           ws?.send(
             JSON.stringify({
               type: 'JOIN',
+              token: tokenStore.getAccessToken(),
               role: 'SALES_REP',
               userId: user?.id,
               userEmail: user?.email,

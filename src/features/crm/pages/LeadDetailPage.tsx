@@ -344,12 +344,6 @@ export const LeadDetailPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-[#091E42] tracking-tight">{leadDisplayName}</h1>
-              {lead.score !== undefined && (
-                <span className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#E8F1FF] text-[#0652CC] border border-[#0652CC]/20">
-                  Score: {lead.score}
-                </span>
-              )}
-    
               {isWon && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
                   <Award className="w-3.5 h-3.5 text-emerald-700" />

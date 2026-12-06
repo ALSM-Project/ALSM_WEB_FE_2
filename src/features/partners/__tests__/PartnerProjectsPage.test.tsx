@@ -140,8 +140,8 @@ describe('PartnerProjectsPage - Partner Modernization Projects', () => {
       expect(screen.getByText('Core Banking BMS to React Migration')).toBeInTheDocument();
     });
 
-    // Click COBOL to Java 17 filter button
-    const cobolFilterBtn = screen.getByRole('button', { name: /COBOL to Java 17/i });
+    // Click COBOL to Java filter button
+    const cobolFilterBtn = screen.getByRole('button', { name: /COBOL to Java/i });
     fireEvent.click(cobolFilterBtn);
 
     expect(screen.getByText('General Ledger COBOL to Java Batch')).toBeInTheDocument();

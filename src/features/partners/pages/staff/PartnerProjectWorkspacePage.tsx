@@ -542,7 +542,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
           { label: 'Target Framework', value: project.targetFramework },
           {
             label: 'Technology Stack',
-            value: isCobol ? 'Java 17 • Spring Boot 3' : 'React 19 • TypeScript • Tailwind CSS',
+            value: isCobol ? 'Java • Spring Boot 3' : 'React 19 • TypeScript • Tailwind CSS',
           },
           {
             label: 'Release Status',

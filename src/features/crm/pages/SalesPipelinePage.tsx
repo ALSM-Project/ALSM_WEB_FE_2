@@ -254,9 +254,6 @@ const PipelineLeadCard = ({ lead, onOpen }: { lead: SalesPipelineLeadDto; onOpen
   >
     <div className="flex items-start justify-between gap-2">
       <span className="line-clamp-2 font-bold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors">{lead.company}</span>
-      <span className="shrink-0 rounded-lg bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#244A70] border border-blue-200/60" aria-label={`Score ${lead.score ?? 'not set'}`}>
-        {lead.score ?? '—'}
-      </span>
     </div>
     <div className="mt-1.5 block line-clamp-1 text-xs text-slate-600 font-medium">{lead.contactName}</div>
     <div className="mt-2.5 block border-t border-[#DCE3EC] pt-2 text-xs font-bold text-slate-900">

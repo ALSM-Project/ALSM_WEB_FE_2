@@ -104,7 +104,7 @@ export const AppLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(!mobileNavOpen)}
-                className="lg:hidden p-1.5 -ml-1 text-[#475569] hover:text-[#0652CC] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer shrink-0"
+                className="lg:hidden p-1.5 -ml-1 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer shrink-0"
                 aria-label="Open Navigation Menu"
                 aria-expanded={mobileNavOpen}
               >
@@ -128,7 +128,7 @@ export const AppLayout: React.FC = () => {
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Search projects, screens, users..."
-                className="w-full pl-8 pr-12 py-1 text-xs bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] focus:border-[#0652CC] rounded-md text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all shadow-xs focus:ring-1 focus:ring-[#0652CC] h-8"
+                className="w-full pl-8 pr-12 py-1 text-xs bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] focus:border-[#244A70] rounded-md text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all shadow-xs focus:ring-1 focus:ring-[#244A70] h-8"
               />
               {searchValue ? (
                 <button
@@ -152,7 +152,7 @@ export const AppLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowMobileSearch(!showMobileSearch)}
-                className="sm:hidden p-1.5 text-[#475569] hover:text-[#0652CC] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer"
+                className="sm:hidden p-1.5 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer"
                 aria-label="Toggle Global Search"
                 title="Search"
               >
@@ -170,7 +170,7 @@ export const AppLayout: React.FC = () => {
                   aria-label="User account menu"
                   className="flex items-center space-x-2 p-1 rounded-md hover:bg-[#F1F5F9] transition-colors cursor-pointer border border-transparent hover:border-[#E2E8F0]"
                 >
-                  <div className="w-7 h-7 rounded-md bg-[#0652CC] text-white font-bold flex items-center justify-center text-xs shadow-xs shrink-0">
+                  <div className="w-7 h-7 rounded-md bg-[#244A70] text-white font-bold flex items-center justify-center text-xs shadow-xs shrink-0">
                     {getInitials(user?.fullName)}
                   </div>
                   <div className="hidden sm:flex flex-col text-left leading-tight">
@@ -190,7 +190,7 @@ export const AppLayout: React.FC = () => {
                       <div className="px-3.5 py-2.5 border-b border-[#F1F5F9]">
                         <p className="font-semibold text-[#0F172A]">{displayName}</p>
                         <p className="text-[11px] text-[#64748B] truncate mt-0.5">{user?.email || 'admin@alsm.io'}</p>
-                        <span className="inline-block mt-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#EFF6FF] text-[#0652CC] border border-[#BFDBFE]">
+                        <span className="inline-block mt-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#EEF1F6] text-[#244A70] border border-[#DCE3EC]">
                           {userRole}
                         </span>
                       </div>
@@ -224,7 +224,7 @@ export const AppLayout: React.FC = () => {
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder="Search projects, screens, users..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] focus:border-[#0652CC] rounded-md text-[#0F172A] placeholder-[#94A3B8] outline-none"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] focus:border-[#244A70] rounded-md text-[#0F172A] placeholder-[#94A3B8] outline-none"
                   autoFocus
                 />
               </div>

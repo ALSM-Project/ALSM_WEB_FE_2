@@ -138,7 +138,7 @@ export const AdminProjectsPage: React.FC = () => {
     name: '',
     organizationId: '',
     conversionType: 'COBOL_TO_JAVA' as 'BMS_DSPF_TO_FRONTEND' | 'COBOL_TO_JAVA',
-    targetFramework: 'Spring Boot 3.3 / Java 17',
+    targetFramework: 'Spring Boot 3.3 / Java',
     description: '',
     initialLeadId: '',
   });
@@ -423,7 +423,7 @@ export const AdminProjectsPage: React.FC = () => {
         name: '',
         organizationId: organizations.find((o) => isManagedModernizationOrg(o))?.id || '',
         conversionType: 'COBOL_TO_JAVA',
-        targetFramework: 'Spring Boot 3.3 / Java 17',
+        targetFramework: 'Spring Boot 3.3 / Java',
         description: '',
         initialLeadId: '',
       });
@@ -861,7 +861,7 @@ export const AdminProjectsPage: React.FC = () => {
               {[
                 { key: 'ALL', label: 'All Pipelines' },
                 { key: 'BMS_DSPF_TO_FRONTEND', label: 'BMS/DSPF to React' },
-                { key: 'COBOL_TO_JAVA', label: 'COBOL to Java 17' },
+                { key: 'COBOL_TO_JAVA', label: 'COBOL to Java' },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -1116,7 +1116,7 @@ export const AdminProjectsPage: React.FC = () => {
                       {/* Column 3: Target Architecture */}
                       <td className="py-3 px-4 text-[#17263A]">
                         <span className="inline-block px-2.5 py-1 rounded bg-[#F8FAFC] border border-[#DCE3EC] text-xs font-mono font-medium whitespace-nowrap text-slate-700">
-                          {p.targetFramework || (p.conversionType === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java 17' : 'React 19 + Tailwind CSS')}
+                          {p.targetFramework || (p.conversionType === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java' : 'React 19 + Tailwind CSS')}
                         </span>
                       </td>
 
@@ -1395,12 +1395,12 @@ export const AdminProjectsPage: React.FC = () => {
                   setCreateForm({
                     ...createForm,
                     conversionType: type,
-                    targetFramework: type === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java 17' : 'React 19 + Tailwind CSS',
+                    targetFramework: type === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java' : 'React 19 + Tailwind CSS',
                   });
                 }}
                 className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
               >
-                <option value="COBOL_TO_JAVA">COBOL → Java 17</option>
+                <option value="COBOL_TO_JAVA">COBOL → Java</option>
                 <option value="BMS_DSPF_TO_FRONTEND">BMS/DSPF → React 19</option>
               </select>
             </div>
@@ -1591,7 +1591,7 @@ export const AdminProjectsPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="text-[#8491A3]">Category & Pipeline:</span>
               <span className="font-semibold text-slate-800">
-                {assignTargetProject?.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java 17' : 'BMS/DSPF → React 19'}
+                {assignTargetProject?.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React 19'}
               </span>
             </div>
 
@@ -1730,7 +1730,7 @@ export const AdminProjectsPage: React.FC = () => {
               <div className="py-1 space-y-1">
                 <span className="text-xs uppercase font-bold text-slate-600">Conversion Pipeline</span>
                 <p className="font-semibold text-slate-800">
-                  {detailsTargetProject.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java 17' : 'BMS/DSPF → React 19'}
+                  {detailsTargetProject.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React 19'}
                 </p>
                 <p className="text-xs font-mono text-slate-600">{detailsTargetProject.targetFramework || 'Default Framework'}</p>
               </div>
@@ -1838,7 +1838,7 @@ export const AdminProjectsPage: React.FC = () => {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-[#8491A3]">Modernization Pipeline:</span>
-                <span className="font-semibold">{intakeTargetProject.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java 17' : 'BMS/DSPF → React 19'}</span>
+                <span className="font-semibold">{intakeTargetProject.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React 19'}</span>
               </div>
               {intakeTargetProject.businessRequirements && (
                 <div className="pt-2 border-t border-[#DCE3EC]">
