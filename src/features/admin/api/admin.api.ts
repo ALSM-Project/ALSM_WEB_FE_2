@@ -317,11 +317,12 @@ export function isManagedModernizationOrg(org?: OrganizationDto | null): boolean
   const name = org.name || '';
   if (name === 'Personal Workspace' || name.toLowerCase().includes('personal')) return false;
   if (org.type === 'SELF_SERVICE') return false;
+  if (org.type === 'PARTNER') return true;
   if (org.serviceMode === 'CUSTOMER_SELF_SERVICE') return false;
   if (org.serviceMode === 'WE_CONVERT_FOR_YOU' || org.serviceMode === 'ALSM_MANAGED') return true;
   if (org.engagementType && (org.engagementType.toLowerCase().includes('modernization') || org.engagementType.toLowerCase().includes('managed'))) return true;
   if (org.tier === 'ENTERPRISE') return true;
-  if ((org.type === 'ENTERPRISE' || org.type === 'PARTNER') && org.engagementType !== 'Trial') return true;
+  if (org.type === 'ENTERPRISE' && org.engagementType !== 'Trial') return true;
   return false;
 }
 
@@ -333,6 +334,13 @@ export function isManagedModernizationProject(
   org?: OrganizationDto | null,
   hasLoadedOrgs = true,
 ): boolean {
+  // Strictly exclude SELF_SERVICE projects (Contract 1)
+  if (project.serviceType === 'SELF_SERVICE') return false;
+  if (project.serviceMode === 'CUSTOMER_SELF_SERVICE' || project.serviceMode === 'SELF_SERVICE_CONVERSION') return false;
+
+  // Explicitly submitted MANAGED projects (Contract 2) are always shown
+  if (project.serviceType === 'MANAGED') return true;
+
   if (hasLoadedOrgs) {
     if (!org) return false;
     if (!isManagedModernizationOrg(org)) return false;
@@ -340,7 +348,5 @@ export function isManagedModernizationProject(
     if (project.partnerName === 'Personal Workspace' || project.partnerName?.toLowerCase().includes('personal')) return false;
     if (project.partnerName === 'Not linked to a partner') return false;
   }
-  if (project.serviceType === 'SELF_SERVICE') return false;
-  if (project.serviceMode === 'CUSTOMER_SELF_SERVICE' || project.serviceMode === 'SELF_SERVICE_CONVERSION') return false;
   return true;
 }
