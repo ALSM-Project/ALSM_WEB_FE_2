@@ -48,6 +48,51 @@ export function isDisplayableCodeFile(relativePath: string): boolean {
   return true;
 }
 
+function normalizedScreenStem(screenName: string): string {
+  const fileName = screenName.split(/[\\/]/).pop() ?? screenName;
+  return fileName.replace(/\.(bms|dspf|cob|cbl|cpy|dds|tsx|ts|jsx|js|java|model\.json|metadata\.json|json)$/i, '').toLowerCase();
+}
+
+export function findMatchingCodeFile<T extends { relativePath: string }>(
+  files: T[],
+  screenName: string,
+): T | undefined {
+  if (!files.length) return undefined;
+  const stem = normalizedScreenStem(screenName);
+  if (stem) {
+    const exact = files.find(
+      (f) => isDisplayableCodeFile(f.relativePath) && normalizedScreenStem(f.relativePath) === stem,
+    );
+    if (exact) return exact;
+    const prefix = files.find(
+      (f) => isDisplayableCodeFile(f.relativePath) && normalizedScreenStem(f.relativePath).startsWith(stem),
+    );
+    if (prefix) return prefix;
+  }
+  return files.find((f) => isDisplayableCodeFile(f.relativePath)) ?? files[0];
+}
+
+export function findMatchingMetadataFile<T extends { relativePath: string }>(
+  files: T[],
+  screenName: string,
+): T | undefined {
+  const jsonFiles = files.filter(
+    (f) =>
+      f.relativePath.endsWith('.model.json') ||
+      f.relativePath.endsWith('.metadata.json') ||
+      f.relativePath.endsWith('.json'),
+  );
+  if (!jsonFiles.length) return undefined;
+  const stem = normalizedScreenStem(screenName);
+  if (stem) {
+    const exact = jsonFiles.find((f) => normalizedScreenStem(f.relativePath) === stem);
+    if (exact) return exact;
+    const prefix = jsonFiles.find((f) => normalizedScreenStem(f.relativePath).startsWith(stem));
+    if (prefix) return prefix;
+  }
+  return jsonFiles[0];
+}
+
 /**
  * Parses converted React TSX source code strictly to extract
  * form fields, inputs, labels, and selects directly from the generated React component.

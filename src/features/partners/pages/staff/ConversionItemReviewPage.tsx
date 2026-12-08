@@ -128,6 +128,7 @@ export const ConversionItemReviewPage: React.FC = () => {
       } catch {
         // screen record might not be separate
       }
+      const sourceName = itm?.sourceFile || itm?.name || scr?.name || itemId;
 
       // Fetch latest conversion job for this screen
       let job: ConversionJobDto | null = null;
@@ -150,7 +151,7 @@ export const ConversionItemReviewPage: React.FC = () => {
             `/projects/${projectId}/conversions`
           );
           if (Array.isArray(projJobs) && projJobs.length > 0) {
-            const targetName = cleanName;
+            const targetName = sourceName.replace(/\.(bms|dspf|cob|cbl|dds)$/i, '').toUpperCase();
             const matching = projJobs.filter((j) => {
               const maybeScreenName = (j as { screenName?: string }).screenName;
               return (
@@ -186,7 +187,7 @@ export const ConversionItemReviewPage: React.FC = () => {
         // mappings fallback
       }
 
-      const isProg = itm?.type === 'PROGRAM' || scr?.sourceType === 'COBOL' || screenName.toLowerCase().endsWith('.cbl');
+      const isProg = itm?.type === 'PROGRAM' || scr?.sourceType === 'COBOL' || /\.(cbl|cob)$/i.test(sourceName);
       if (isProg) {
         try {
           const mv = await partnersApi.getMethodMapping(projectId, itemId);
@@ -244,16 +245,10 @@ export const ConversionItemReviewPage: React.FC = () => {
         }
       }
 
-      // Set initial active tab
-      if (isProg) {
-        setActiveTab('code');
-      } else {
-        setActiveTab('preview');
-      }
     } finally {
       setLoading(false);
     }
-  }, [projectId, itemId, screenName]);
+  }, [projectId, itemId]);
 
   useEffect(() => {
     loadData();
