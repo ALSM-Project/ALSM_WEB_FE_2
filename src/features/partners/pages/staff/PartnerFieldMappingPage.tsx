@@ -18,7 +18,7 @@ type ResultFileEntry = { relativePath: string; content: string };
 type ResultBundleSummary = { files: ResultFileEntry[] };
 import { LiveTsxRenderer } from '../../components/LiveTsxRenderer';
 import { CodeEditor } from '../../components/CodeEditor';
-import { isDisplayableCodeFile } from '../../utils/screenGenerator';
+import { isDisplayableCodeFile, findMatchingCodeFile, findMatchingMetadataFile } from '../../utils/screenGenerator';
 
 export const PartnerFieldMappingPage: React.FC = () => {
   const { projectId = '', itemId = '' } = useParams<{ projectId: string; itemId: string }>();
@@ -60,16 +60,22 @@ export const PartnerFieldMappingPage: React.FC = () => {
         setMappingsLoading(false);
       });
 
-    apiClient
-      .get<ConversionJobSummary[]>(`/projects/${projectId}/screens/${itemId}/conversions`)
-      .then((jobs) => {
+    Promise.all([
+      apiClient.get<ConversionJobSummary[]>(`/projects/${projectId}/screens/${itemId}/conversions`),
+      apiClient.get<{ name?: string }>(`/screens/${itemId}`).catch(() => null),
+    ])
+      .then(([jobs, screenData]) => {
         if (cancelled || !Array.isArray(jobs) || jobs.length === 0) return;
         const job = jobs.find((j) => j.status === 'COMPLETED') || jobs[0];
         if (!job?.id) return;
+        const targetScreenName = screenData?.name || itemId;
         return apiClient.get<ResultBundleSummary>(`/conversions/${job.id}/result`).then((result) => {
           if (cancelled || !result?.files) return;
-          const tsxFile = result.files.find(
-            (f: ResultFileEntry) => f.relativePath.endsWith('.tsx') && isDisplayableCodeFile(f.relativePath),
+          const tsxFile = findMatchingCodeFile(
+            result.files.filter(
+              (f: ResultFileEntry) => f.relativePath.endsWith('.tsx') && isDisplayableCodeFile(f.relativePath),
+            ),
+            targetScreenName,
           );
           if (tsxFile) {
             setCodeFilename(tsxFile.relativePath);
@@ -77,12 +83,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
             const cachedCode = localStorage.getItem(`alsm_custom_code_${projectId}_${itemId}_${tsxFile.relativePath}`);
             setTsxCode(cachedCode || tsxFile.content);
           }
-          const jsonFile = result.files.find(
-            (f: ResultFileEntry) =>
-              f.relativePath.endsWith('.model.json') ||
-              f.relativePath.endsWith('.metadata.json') ||
-              f.relativePath.endsWith('.json'),
-          );
+          const jsonFile = findMatchingMetadataFile(result.files, targetScreenName);
           if (jsonFile?.content) {
             try {
               const raw = JSON.parse(jsonFile.content);

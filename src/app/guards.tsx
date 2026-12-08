@@ -37,14 +37,18 @@ export const AuthCallbackPage = () => {
 };
 
 export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, error } = useAuth();
   const { pathname, search, hash } = useLocation();
+  const status = (error as { response?: { status?: number }; status?: number } | null)?.response?.status
+    ?? (error as { status?: number } | null)?.status;
+  const hasToken = Boolean(tokenStore.getRefreshToken() || tokenStore.getAccessToken());
+  const shouldRedirectToLogin = !hasToken || status === 401;
 
   useEffect(() => {
-    if (!isLoading && !user && !tokenStore.isLogoutPending?.()) {
+    if (!isLoading && !user && !tokenStore.isLogoutPending?.() && shouldRedirectToLogin) {
       window.location.replace(staffLoginUrl(userPortalOrigin(), window.location.origin, pathname + search + hash));
     }
-  }, [user, isLoading, pathname, search, hash]);
+  }, [user, isLoading, shouldRedirectToLogin, pathname, search, hash]);
 
   if (isLoading) {
     return (
@@ -53,7 +57,23 @@ export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => 
       </div>
     );
   }
-  if (!user) return null;
+  if (!user) {
+    if (!shouldRedirectToLogin && error) {
+      return (
+        <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#F6F8FB] p-6 text-center">
+          <p className="text-sm font-medium text-slate-700">Unable to verify your session right now. Please try again.</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-lg bg-[#244A70] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1c3a58]"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+    return null;
+  }
   return children ? <>{children}</> : <Outlet />;
 };
 
