@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
 import { AppProviders } from './providers';
@@ -10,7 +10,15 @@ export const App: React.FC = () => {
   return (
     <ErrorBoundary fullPage>
       <AppProviders>
-        <RouterProvider router={router} />
+        <Suspense
+          fallback={
+            <div className="flex h-screen w-screen items-center justify-center bg-[#F6F8FB]">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#244A70] border-t-transparent" role="status" aria-label="Loading" />
+            </div>
+          }
+        >
+          <RouterProvider router={router} />
+        </Suspense>
         <GlobalToaster />
         <GlobalConfirmHost />
       </AppProviders>
