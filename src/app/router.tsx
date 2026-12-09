@@ -1,21 +1,6 @@
+import React, { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from '@/shared/layouts/AppLayout';
-import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
-import StaffDashboardPage from '@/features/dashboard/pages/StaffDashboardPage';
-import { MenuBuilderPage } from '@/features/menus';
-import RolesPage from '@/features/rbac/pages/RolesPage';
-import UserRolesPage from '@/features/rbac/pages/UserRolesPage';
-import UserDetailPage from '@/features/users/pages/UserDetailPage';
-import { OnboardUserPage } from '@/features/users/pages/OnboardUserPage';
-import { UserOffboardPage } from '@/features/users/pages/UserOffboardPage';
-import { TemporaryRolesPage } from '@/features/rbac';
-import { AdminQualityReviewPage } from '@/features/conversions/pages/AdminQualityReviewPage';
-import ConversionQueuePage from '@/features/conversions/pages/ConversionQueuePage';
-import { PullRequestStatusPage } from '@/features/ci-status/pages/PullRequestStatusPage';
-import TeamPerformancePage from '@/features/team-performance/pages/TeamPerformancePage';
-import { InvoicesPage, OrganizationUsagePage, OrganizationUsageDetailPage, AmendQuotaPage } from '@/features/billing';
-import { Web3AdminPage } from '@/features/web3';
-import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import {
   NotFoundPage,
   ForbiddenPage,
@@ -24,55 +9,80 @@ import {
   SessionExpiredPage,
 } from '@/shared/pages';
 import { ErrorBoundaryFallback } from '@/shared/ui/error';
-import { CreateMeetingRoomPage, CreateMeetingRequestPage, MeetingsListPage, MeetingRequestsPage } from '@/features/meetings';
-import { LeadsListPage } from '@/features/leads';
-import {
-  LeadListPage,
-  LeadDetailPage,
-  SalesPipelinePage,
-  SalesReportsPage,
-  DiscountApprovalPage,
-  ConversationsPage,
-  EnterpriseQuotesPage,
-  ServiceUsagePage,
-} from '@/features/crm';
-import { CreateContractWizardPage, ContractDetailPage } from '@/features/contracts';
-import { ContractTemplateAdminPage } from '@/features/crm/pages/ContractTemplateAdminPage';
-import { ContractLaunchPage } from '@/features/crm/pages/ContractLaunchPage';
-import {
-  OrganizationsPage,
-  OrganizationDetailPage,
-  AuditLogsPage,
-  RevenueDashboardPage,
-  AdminProjectsPage,
-  AdminProjectAssignLeadPage,
-  EngagementTypesPage,
-} from '@/features/admin';
-import { TeamLeadProjectsPage } from '@/features/team-lead/pages/TeamLeadProjectsPage';
-import { ProjectStaffAllocationPage } from '@/features/team-lead/pages/ProjectStaffAllocationPage';
-import { TransferProjectOwnershipPage } from '@/features/team-lead/pages/TransferProjectOwnershipPage';
-import { ResourceTransferApprovalPage } from '@/features/team-lead/pages/ResourceTransferApprovalPage';
-import { ResourceTransferDetailPage } from '@/features/team-lead/pages/ResourceTransferDetailPage';
-import { CreateResourceTransferPage } from '@/features/team-lead/pages/CreateResourceTransferPage';
-import { UserOffboardingApprovalPage } from '@/features/team-lead/pages/UserOffboardingApprovalPage';
-import { CreateOffboardingRequestPage } from '@/features/team-lead/pages/CreateOffboardingRequestPage';
-import { OffboardingRequestDetailPage } from '@/features/team-lead/pages/OffboardingRequestDetailPage';
-import {
-  PartnerListPage,
-  PartnerDetailsPage,
-  PartnerProjectsPage,
-  CreatePartnerProjectPage,
-  PartnerProjectOverviewPage,
-  UploadSourceFilesPage,
-  PartnerProjectWorkspacePage,
-  ConversionItemReviewPage,
-  PartnerFieldMappingPage,
-  PartnerMethodMappingPage,
-} from '@/features/partners';
 import { AuthCallbackPage, ProtectedRoute, PermissionGuard } from './guards';
-import { SupportPortalPage } from '@/features/support/pages/SupportPortalPage';
-import { SupportFeedbackPage } from '@/features/support/pages/SupportFeedbackPage';
-import { BankAccountsPage } from '@/features/bank-accounts';
+
+function lazyNamed<K extends string, T extends Record<K, React.ComponentType<any>>>(
+  loader: () => Promise<T>,
+  exportName: K,
+) {
+  return lazy(() => loader().then((mod) => ({ default: mod[exportName] })));
+}
+
+const NotificationsPage = lazyNamed(() => import('@/features/notifications/pages/NotificationsPage'), 'NotificationsPage');
+const StaffDashboardPage = lazy(() => import('@/features/dashboard/pages/StaffDashboardPage'));
+const MenuBuilderPage = lazyNamed(() => import('@/features/menus'), 'MenuBuilderPage');
+const RolesPage = lazy(() => import('@/features/rbac/pages/RolesPage'));
+const UserRolesPage = lazy(() => import('@/features/rbac/pages/UserRolesPage'));
+const UserDetailPage = lazy(() => import('@/features/users/pages/UserDetailPage'));
+const OnboardUserPage = lazyNamed(() => import('@/features/users/pages/OnboardUserPage'), 'OnboardUserPage');
+const UserOffboardPage = lazyNamed(() => import('@/features/users/pages/UserOffboardPage'), 'UserOffboardPage');
+const TemporaryRolesPage = lazyNamed(() => import('@/features/rbac'), 'TemporaryRolesPage');
+const AdminQualityReviewPage = lazyNamed(() => import('@/features/conversions/pages/AdminQualityReviewPage'), 'AdminQualityReviewPage');
+const ConversionQueuePage = lazy(() => import('@/features/conversions/pages/ConversionQueuePage'));
+const PullRequestStatusPage = lazyNamed(() => import('@/features/ci-status/pages/PullRequestStatusPage'), 'PullRequestStatusPage');
+const TeamPerformancePage = lazy(() => import('@/features/team-performance/pages/TeamPerformancePage'));
+const InvoicesPage = lazyNamed(() => import('@/features/billing'), 'InvoicesPage');
+const OrganizationUsagePage = lazyNamed(() => import('@/features/billing'), 'OrganizationUsagePage');
+const OrganizationUsageDetailPage = lazyNamed(() => import('@/features/billing'), 'OrganizationUsageDetailPage');
+const AmendQuotaPage = lazyNamed(() => import('@/features/billing'), 'AmendQuotaPage');
+const Web3AdminPage = lazyNamed(() => import('@/features/web3'), 'Web3AdminPage');
+const SettingsPage = lazyNamed(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage');
+const CreateMeetingRoomPage = lazyNamed(() => import('@/features/meetings'), 'CreateMeetingRoomPage');
+const CreateMeetingRequestPage = lazyNamed(() => import('@/features/meetings'), 'CreateMeetingRequestPage');
+const MeetingsListPage = lazyNamed(() => import('@/features/meetings'), 'MeetingsListPage');
+const MeetingRequestsPage = lazyNamed(() => import('@/features/meetings'), 'MeetingRequestsPage');
+const LeadsListPage = lazyNamed(() => import('@/features/leads'), 'LeadsListPage');
+const LeadListPage = lazyNamed(() => import('@/features/crm'), 'LeadListPage');
+const LeadDetailPage = lazyNamed(() => import('@/features/crm'), 'LeadDetailPage');
+const SalesPipelinePage = lazyNamed(() => import('@/features/crm'), 'SalesPipelinePage');
+const SalesReportsPage = lazyNamed(() => import('@/features/crm'), 'SalesReportsPage');
+const DiscountApprovalPage = lazyNamed(() => import('@/features/crm'), 'DiscountApprovalPage');
+const ConversationsPage = lazyNamed(() => import('@/features/crm'), 'ConversationsPage');
+const EnterpriseQuotesPage = lazyNamed(() => import('@/features/crm'), 'EnterpriseQuotesPage');
+const ServiceUsagePage = lazyNamed(() => import('@/features/crm'), 'ServiceUsagePage');
+const CreateContractWizardPage = lazyNamed(() => import('@/features/contracts'), 'CreateContractWizardPage');
+const ContractDetailPage = lazyNamed(() => import('@/features/contracts'), 'ContractDetailPage');
+const ContractTemplateAdminPage = lazyNamed(() => import('@/features/crm/pages/ContractTemplateAdminPage'), 'ContractTemplateAdminPage');
+const ContractLaunchPage = lazyNamed(() => import('@/features/crm/pages/ContractLaunchPage'), 'ContractLaunchPage');
+const OrganizationsPage = lazyNamed(() => import('@/features/admin'), 'OrganizationsPage');
+const OrganizationDetailPage = lazyNamed(() => import('@/features/admin'), 'OrganizationDetailPage');
+const AuditLogsPage = lazyNamed(() => import('@/features/admin'), 'AuditLogsPage');
+const RevenueDashboardPage = lazyNamed(() => import('@/features/admin'), 'RevenueDashboardPage');
+const AdminProjectsPage = lazyNamed(() => import('@/features/admin'), 'AdminProjectsPage');
+const AdminProjectAssignLeadPage = lazyNamed(() => import('@/features/admin'), 'AdminProjectAssignLeadPage');
+const EngagementTypesPage = lazyNamed(() => import('@/features/admin'), 'EngagementTypesPage');
+const TeamLeadProjectsPage = lazyNamed(() => import('@/features/team-lead/pages/TeamLeadProjectsPage'), 'TeamLeadProjectsPage');
+const ProjectStaffAllocationPage = lazyNamed(() => import('@/features/team-lead/pages/ProjectStaffAllocationPage'), 'ProjectStaffAllocationPage');
+const TransferProjectOwnershipPage = lazyNamed(() => import('@/features/team-lead/pages/TransferProjectOwnershipPage'), 'TransferProjectOwnershipPage');
+const ResourceTransferApprovalPage = lazyNamed(() => import('@/features/team-lead/pages/ResourceTransferApprovalPage'), 'ResourceTransferApprovalPage');
+const ResourceTransferDetailPage = lazyNamed(() => import('@/features/team-lead/pages/ResourceTransferDetailPage'), 'ResourceTransferDetailPage');
+const CreateResourceTransferPage = lazyNamed(() => import('@/features/team-lead/pages/CreateResourceTransferPage'), 'CreateResourceTransferPage');
+const UserOffboardingApprovalPage = lazyNamed(() => import('@/features/team-lead/pages/UserOffboardingApprovalPage'), 'UserOffboardingApprovalPage');
+const CreateOffboardingRequestPage = lazyNamed(() => import('@/features/team-lead/pages/CreateOffboardingRequestPage'), 'CreateOffboardingRequestPage');
+const OffboardingRequestDetailPage = lazyNamed(() => import('@/features/team-lead/pages/OffboardingRequestDetailPage'), 'OffboardingRequestDetailPage');
+const PartnerListPage = lazyNamed(() => import('@/features/partners'), 'PartnerListPage');
+const PartnerDetailsPage = lazyNamed(() => import('@/features/partners'), 'PartnerDetailsPage');
+const PartnerProjectsPage = lazyNamed(() => import('@/features/partners'), 'PartnerProjectsPage');
+const CreatePartnerProjectPage = lazyNamed(() => import('@/features/partners'), 'CreatePartnerProjectPage');
+const PartnerProjectOverviewPage = lazyNamed(() => import('@/features/partners'), 'PartnerProjectOverviewPage');
+const UploadSourceFilesPage = lazyNamed(() => import('@/features/partners'), 'UploadSourceFilesPage');
+const PartnerProjectWorkspacePage = lazyNamed(() => import('@/features/partners'), 'PartnerProjectWorkspacePage');
+const ConversionItemReviewPage = lazyNamed(() => import('@/features/partners'), 'ConversionItemReviewPage');
+const PartnerFieldMappingPage = lazyNamed(() => import('@/features/partners'), 'PartnerFieldMappingPage');
+const PartnerMethodMappingPage = lazyNamed(() => import('@/features/partners'), 'PartnerMethodMappingPage');
+const SupportPortalPage = lazyNamed(() => import('@/features/support/pages/SupportPortalPage'), 'SupportPortalPage');
+const SupportFeedbackPage = lazyNamed(() => import('@/features/support/pages/SupportFeedbackPage'), 'SupportFeedbackPage');
+const BankAccountsPage = lazyNamed(() => import('@/features/bank-accounts'), 'BankAccountsPage');
 
 
 export const router = createBrowserRouter([

@@ -275,7 +275,10 @@ export const PartnerProjectsPage: React.FC = () => {
           </Link>
 
           <button
-            onClick={loadData}
+            onClick={() => {
+              partnersApi.invalidateCache?.();
+              void loadData();
+            }}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin text-[#244A70]' : ''}`} />

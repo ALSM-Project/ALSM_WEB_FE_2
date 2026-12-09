@@ -243,7 +243,19 @@ export const AppLayout: React.FC = () => {
           {/* Content Area - Full Available Workspace Width */}
           <main className="flex-grow px-4 sm:px-6 lg:px-8 py-5 w-full min-w-0">
             <ErrorBoundary>
-              <Outlet />
+              <React.Suspense
+                fallback={
+                  <div className="flex items-center justify-center py-20">
+                    <div
+                      className="h-7 w-7 animate-spin rounded-full border-4 border-[#244A70] border-t-transparent"
+                      role="status"
+                      aria-label="Loading page"
+                    />
+                  </div>
+                }
+              >
+                <Outlet />
+              </React.Suspense>
             </ErrorBoundary>
           </main>
         </div>

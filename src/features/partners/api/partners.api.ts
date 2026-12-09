@@ -25,6 +25,39 @@ const STORAGE_LINKS_KEY = 'alsm_partner_project_links_v1';
 const STORAGE_FINDINGS_KEY = 'alsm_partner_findings_v1';
 const STORAGE_MAPPINGS_KEY = 'alsm_field_mappings';
 
+const CACHE_TTL_MS = import.meta.env.MODE === 'test' ? 0 : 30_000;
+const inflightRequests = new Map<string, Promise<unknown>>();
+const responseCache = new Map<string, { expiresAt: number; data: unknown }>();
+
+function cachedRequest<T>(key: string, fetcher: () => Promise<T>, ttlMs = CACHE_TTL_MS): Promise<T> {
+  if (ttlMs > 0) {
+    const cached = responseCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return Promise.resolve(cached.data as T);
+    }
+  }
+  const existing = inflightRequests.get(key);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+  const promise = fetcher()
+    .then((data) => {
+      if (ttlMs > 0) {
+        responseCache.set(key, { expiresAt: Date.now() + ttlMs, data });
+      }
+      return data;
+    })
+    .finally(() => {
+      inflightRequests.delete(key);
+    });
+  inflightRequests.set(key, promise);
+  return promise;
+}
+
+function invalidatePartnersCache(): void {
+  responseCache.clear();
+}
+
 export { PartnerApiError, PartnerUploadError, PartnerConversionError, PartnerExportError };
 
 
@@ -442,12 +475,16 @@ export function withItemCounts(project: PartnerProject, items: PartnerConversion
 }
 
 export const partnersApi = {
+  invalidateCache(): void {
+    invalidatePartnersCache();
+  },
+
   // 1. Get Partners List - Partner organizations with Contract Type 2: MANAGED MODERNIZATION SERVICES
   async getPartners(): Promise<Partner[]> {
     let records: PartnerRecordDto[] = [];
     let partnersError: unknown = null;
     try {
-      records = await apiClient.get<PartnerRecordDto[]>('/partners');
+      records = await cachedRequest('partners:list', () => apiClient.get<PartnerRecordDto[]>('/partners'));
     } catch (err) {
       partnersError = err;
       records = [];
@@ -471,8 +508,8 @@ export const partnersApi = {
       updatedAt?: string;
     }> = [];
     try {
-      orgs = await apiClient
-        .get<
+      orgs = await cachedRequest('admin:organizations', () =>
+        apiClient.get<
           Array<{
             id: string;
             name: string;
@@ -488,7 +525,8 @@ export const partnersApi = {
             createdAt?: string;
             updatedAt?: string;
           }>
-        >('/admin/organizations');
+        >('/admin/organizations'),
+      );
     } catch {
       orgs = [];
     }
@@ -500,14 +538,18 @@ export const partnersApi = {
 
     let contractsList: any[] = [];
     try {
-      let page = 1;
-      let totalPages = 1;
-      do {
-        const contractsRes = await apiClient.get<any>(`/enterprise-contracts?limit=100&page=${page}`);
-        contractsList.push(...(Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || [])));
-        totalPages = contractsRes?.pagination?.totalPages ?? 1;
-        page += 1;
-      } while (page <= totalPages);
+      contractsList = await cachedRequest('contracts:all', async () => {
+        const items: any[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const contractsRes = await apiClient.get<any>(`/enterprise-contracts?limit=100&page=${page}`);
+          items.push(...(Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || [])));
+          totalPages = contractsRes?.pagination?.totalPages ?? 1;
+          page += 1;
+        } while (page <= totalPages);
+        return items;
+      });
     } catch (error) {
       throw toPartnerApiError(error, 'load');
     }
@@ -726,31 +768,34 @@ export const partnersApi = {
     } catch (err) {
       throw toPartnerApiError(err);
     }
+    invalidatePartnersCache();
     return toPartner(record, { projectCount: 0, activeConversionCount: 0 });
   },
 
   // 4. Get Partner Projects - every project stored on the server, with real item counts.
   async getProjects(partnerId?: string): Promise<PartnerProject[]> {
-    const projects = await this.listProjectsWithoutCounts();
-    const scoped = partnerId
-      ? projects.filter((p) => p.partnerId === partnerId || p.organizationId === partnerId)
-      : projects;
-    if (!partnerId && scoped.length > 10) return scoped;
-    return Promise.all(
-      scoped.map(async (p) => {
-        try {
-          return withItemCounts(p, await this.getServerProjectItems(p.id));
-        } catch {
-          return p;
-        }
-      }),
-    );
+    return cachedRequest(`projects:withCounts:${partnerId || 'all'}`, async () => {
+      const projects = await this.listProjectsWithoutCounts();
+      const scoped = partnerId
+        ? projects.filter((p) => p.partnerId === partnerId || p.organizationId === partnerId)
+        : projects;
+      if (!partnerId && scoped.length > 10) return scoped;
+      return Promise.all(
+        scoped.map(async (p) => {
+          try {
+            return withItemCounts(p, await this.getServerProjectItems(p.id, p.conversionType));
+          } catch {
+            return p;
+          }
+        }),
+      );
+    });
   },
 
   async listProjectsWithoutCounts(): Promise<PartnerProject[]> {
     let dtos: ProjectDto[];
     try {
-      dtos = await apiClient.get<ProjectDto[]>('/projects');
+      dtos = await cachedRequest('projects:list', () => apiClient.get<ProjectDto[]>('/projects'));
     } catch (err) {
       throw toPartnerProjectError(err, 'load');
     }
@@ -758,7 +803,9 @@ export const partnersApi = {
 
     // Enrich projects with real organization names if partnerName is unlinked
     try {
-      const orgs = await apiClient.get<Array<{ id: string; name: string }>>('/admin/organizations').catch(() => []);
+      const orgs = await cachedRequest('admin:organizations', () =>
+        apiClient.get<Array<{ id: string; name: string }>>('/admin/organizations'),
+      ).catch(() => []);
       if (Array.isArray(orgs) && orgs.length > 0) {
         const orgMap = new Map(orgs.map((o) => [o.id, o.name]));
         projects.forEach((p) => {
@@ -830,6 +877,7 @@ export const partnersApi = {
       throw toPartnerProjectError(err, 'create');
     }
     saveLink(created.id, { partnerId: data.partnerId, partnerName: data.partnerName });
+    invalidatePartnersCache();
     return toProject(created);
   },
 
@@ -893,21 +941,13 @@ export const partnersApi = {
 
   /** Workspace items of a server project: one per uploaded screen/program, with the status
    * and attempts of its most recent conversion job. */
-  async getServerProjectItems(projectId: string): Promise<PartnerConversionItem[]> {
-    let screens: ScreenDto[] = [];
-    let jobs: ConversionJobDto[] = [];
-    try {
-      screens = await apiClient.get<ScreenDto[]>(`/projects/${projectId}/screens`);
-    } catch (err) {
-      screens = [];
-    }
-    try {
-      jobs = await apiClient.get<ConversionJobDto[]>(`/projects/${projectId}/conversions`);
-    } catch {
-      jobs = [];
-    }
-    const project = await this.fetchProject(projectId);
-    const conversionType = project?.conversionType ?? 'BMS_DSPF_TO_FRONTEND';
+  async getServerProjectItems(projectId: string, conversionTypeHint?: ConversionType): Promise<PartnerConversionItem[]> {
+    const [screens, jobs, project] = await Promise.all([
+      apiClient.get<ScreenDto[]>(`/projects/${projectId}/screens`).catch(() => [] as ScreenDto[]),
+      apiClient.get<ConversionJobDto[]>(`/projects/${projectId}/conversions`).catch(() => [] as ConversionJobDto[]),
+      conversionTypeHint ? Promise.resolve(null) : this.fetchProject(projectId),
+    ]);
+    const conversionType = conversionTypeHint ?? project?.conversionType ?? 'BMS_DSPF_TO_FRONTEND';
     const latestByScreen = new Map<string, ConversionJobDto>();
     for (const job of [...jobs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
       if (job.screenId && !latestByScreen.has(job.screenId)) latestByScreen.set(job.screenId, job);
