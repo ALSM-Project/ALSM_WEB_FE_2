@@ -25,6 +25,7 @@ import {
 } from '../services/conversion-queue.service';
 import { tokenStore } from '@/services/api/tokenStore';
 import { ConversionTroubleshootingWorkspace } from '../components/ConversionTroubleshootingWorkspace';
+import { LiveQueueOrderPanel } from '../components/LiveQueueOrderPanel';
 
 const STATUS_OPTIONS: JobStatus[] = [
   'QUEUED',
@@ -569,6 +570,8 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
               </div>
             </dl>
           </section>
+
+          {activePageTab === 'queue' && <LiveQueueOrderPanel identity={identity} />}
 
           {/* Filter Toolbar */}
           <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs space-y-3">

@@ -28,6 +28,7 @@ import { crmApi } from '@/features/crm/api/crm.api';
 import { companyProfileApi } from '@/features/admin/api/companyProfile.api';
 import { formatVnd } from '@/shared/utils/currency';
 import { useNavigation } from '@/context/NavigationContext';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 
 const contractTypes = {
   SELF_SERVICE_CONVERSION: { type: 'SELF_SERVICE_SUBSCRIPTION', label: 'Platform-Based Modernization Agreement' },
@@ -49,6 +50,8 @@ const STEPS = [
 
 export const CreateContractWizardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
   const { setCustomBreadcrumbs } = useNavigation();
   const [searchParams] = useSearchParams();
   const paramOrgId = searchParams.get('orgId') || '';
@@ -1502,7 +1505,11 @@ export const CreateContractWizardPage: React.FC = () => {
                 className="text-xs px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center gap-2 shadow-xs"
               >
                 <Send className="w-3.5 h-3.5" />
-                {submitting ? 'Submitting...' : 'Submit for Commercial Approval'}
+                {submitting
+                  ? 'Submitting...'
+                  : isPlatformAdmin
+                    ? 'Create & Send to Customer'
+                    : 'Submit for Commercial Approval'}
               </Button>
             </>
           )}

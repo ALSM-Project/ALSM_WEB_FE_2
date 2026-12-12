@@ -15,11 +15,13 @@ import {
   ExternalLink,
   Building2,
   Clock,
+  Send,
 } from 'lucide-react';
 import { Button, Modal, toast } from '@/shared/ui';
 import { contractsApi } from '../api/contracts.api';
 import type { EnterpriseContract } from '../api/contracts.api';
 import { useNavigation } from '@/context/NavigationContext';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 
 const TABS = [
   { id: 'OVERVIEW', label: 'Overview & Parties' },
@@ -36,6 +38,9 @@ export const ContractDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { setCustomBreadcrumbs } = useNavigation();
+  const { user } = useAuth();
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
+  const [isDispatching, setIsDispatching] = useState(false);
 
   const [contract, setContract] = useState<EnterpriseContract | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -120,6 +125,26 @@ export const ContractDetailPage: React.FC = () => {
       toast.error(`Error signing: ${err?.message || 'Failed'}`, { title: 'Signing Error' });
     } finally {
       setIsSignSubmitting(false);
+    }
+  };
+
+  /** Platform Admin approves (if still in review) and dispatches the contract to the customer. */
+  const handleApproveAndSend = async () => {
+    if (!contract) return;
+    try {
+      setIsDispatching(true);
+      if (contract.lifecycleStatus === 'INTERNAL_REVIEW') {
+        await contractsApi.reviewContract(contract.id, 'APPROVE', 'Approved by Platform Administrator.');
+      }
+      await contractsApi.sendToCustomer(contract.id);
+      const fresh = await contractsApi.getContractById(contract.id);
+      if (fresh) setContract(fresh);
+      setActionSuccess('Contract sent to the customer. They can now view and sign it.');
+      toast.success('The customer can now view and sign this contract.', { title: 'Contract sent' });
+    } catch (err: any) {
+      toast.error(`Could not send contract: ${err?.message || 'Failed'}`, { title: 'Send failed' });
+    } finally {
+      setIsDispatching(false);
     }
   };
 
@@ -219,6 +244,33 @@ export const ContractDetailPage: React.FC = () => {
               ? 'FULLY SIGNED (Ready to Activate)'
               : contract.lifecycleStatus || contract.status}
           </span>
+
+          {contract.lifecycleStatus === 'INTERNAL_REVIEW' && !isPlatformAdmin && (
+            <button
+              type="button"
+              onClick={() => setIsReviewModalOpen(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Review contract
+            </button>
+          )}
+          {((contract.lifecycleStatus === 'INTERNAL_REVIEW' && isPlatformAdmin) ||
+            contract.lifecycleStatus === 'READY_FOR_SIGNATURE') && (
+            <button
+              type="button"
+              disabled={isDispatching}
+              onClick={() => void handleApproveAndSend()}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {isDispatching
+                ? 'Sending...'
+                : contract.lifecycleStatus === 'INTERNAL_REVIEW'
+                  ? 'Approve & Send to Customer'
+                  : 'Send to Customer'}
+            </button>
+          )}
 
           {/* Download PDF */}
           <button type="button"

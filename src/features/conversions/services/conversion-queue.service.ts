@@ -92,6 +92,32 @@ export interface OperationalWorkerHealth {
   lastCompletedAt: string | null;
 }
 
+export interface LiveQueueOrderItem {
+  position: number | null;
+  state: 'RUNNING' | 'WAITING';
+  deliveryId: string;
+  visible: boolean;
+  organizationId: string | null;
+  organizationName: string;
+  projectName: string | null;
+  programCount: number;
+  programs: string[];
+  tier: string;
+  fairnessRank: number;
+  queuePriority: number;
+  enqueuedAt: string | null;
+  startedAt: string | null;
+}
+
+export interface LiveQueueOrder {
+  fairQueueing: boolean;
+  running: number;
+  waiting: number;
+  organizationsWaiting: number;
+  items: LiveQueueOrderItem[];
+  checkedAt: string;
+}
+
 export interface OperationalDataMigrationJob {
   id: string;
   projectId: string;
@@ -176,6 +202,8 @@ export const conversionQueueService = {
   },
   getOperationalJobDetail: (jobId: string, signal?: AbortSignal) =>
     apiClient.get<OperationalJobDetail>(`/conversion-queue/jobs/${encodeURIComponent(jobId)}`, { signal }),
+  getLiveQueueOrder: (signal?: AbortSignal) =>
+    apiClient.get<LiveQueueOrder>('/conversion-queue/live-order', { signal }),
   getWorkerHealth: (signal?: AbortSignal) =>
     apiClient.get<OperationalWorkerHealth>('/conversion-queue/worker-health', { signal }),
   listOperationalDataMigrationJobs: (signal?: AbortSignal) =>
