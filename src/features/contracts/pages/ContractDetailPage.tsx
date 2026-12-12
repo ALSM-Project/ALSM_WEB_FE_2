@@ -1,3 +1,5 @@
+import { ContractBillingPanel } from '../components/ContractBillingPanel';
+import { BillingAmendmentEditor } from '../components/BillingAmendmentEditor';
 import { documentError, saveDocument, useDocumentPreview } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -504,51 +506,11 @@ export const ContractDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Payment Schedule Table */}
-            <div className="border-t border-[#DCE3EC] pt-4 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Payment Tranches & Milestones</h4>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-[#DCE3EC] bg-slate-50 text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
-                      <th className="py-3 px-4 text-left whitespace-nowrap">Tranche</th>
-                      <th className="py-3 px-4 text-left whitespace-nowrap">Milestone Description</th>
-                      <th className="py-3 px-4 text-right whitespace-nowrap">Share (%)</th>
-                      <th className="py-3 px-4 text-right whitespace-nowrap">Amount</th>
-                      <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE3EC]">
-                    {(contract.paymentSchedule && contract.paymentSchedule.length > 0
-                      ? contract.paymentSchedule
-                      : [
-                          { installment: 'Advance', title: 'Contract Execution Deposit', percentage: 30, amount: (contract.totalValue || 750000000) * 0.3, status: 'PAID' },
-                          { installment: 'Tranche 2', title: 'Core Screen Synthesis & AST Validation', percentage: 40, amount: (contract.totalValue || 750000000) * 0.4, status: 'PENDING' },
-                          { installment: 'Final', title: 'Final Handover & Acceptance Sign-off', percentage: 30, amount: (contract.totalValue || 750000000) * 0.3, status: 'PENDING' },
-                        ]
-                    ).map((p, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4 align-middle font-bold text-[#17263A] whitespace-nowrap">{p.installment}</td>
-                        <td className="py-3 px-4 align-middle text-slate-700">{p.title}</td>
-                        <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap font-semibold">{p.percentage}%</td>
-                        <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap font-mono font-bold text-[#244A70]">{p.amount.toLocaleString()} VND</td>
-                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap ${
-                              p.status === 'PAID'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {p.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            {contract.billingTerms ? <ContractBillingPanel contractId={contract.id}
+              after={(overview, refresh) => <BillingAmendmentEditor overview={overview} contractId={contract.id} refresh={refresh}
+                term={{ effectiveDate: contract.effectiveDate, endDate: contract.endDate }} />} /> :
+              <p className="text-sm text-slate-600">One-time payment. Refer to the issued invoice for payment status.</p>}
+
           </div>
         )}
 

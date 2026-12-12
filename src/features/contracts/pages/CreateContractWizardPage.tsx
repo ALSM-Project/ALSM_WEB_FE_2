@@ -17,9 +17,8 @@ import {
 } from 'lucide-react';
 import { Button, Card, Badge } from '@/shared/ui';
 import { contractsApi } from '../api/contracts.api';
+import { PaymentScheduleBuilder, commercialTotal, initialSchedule, schedulePayload } from '../components/PaymentScheduleBuilder';
 import type {
-  ServiceMode,
-  ContractType,
   CustomerDetails,
   ServiceScope,
   ContractClause,
@@ -29,6 +28,14 @@ import { crmApi } from '@/features/crm/api/crm.api';
 import { companyProfileApi } from '@/features/admin/api/companyProfile.api';
 import { formatVnd } from '@/shared/utils/currency';
 import { useNavigation } from '@/context/NavigationContext';
+
+const contractTypes = {
+  SELF_SERVICE_CONVERSION: { type: 'SELF_SERVICE_SUBSCRIPTION', label: 'Platform-Based Modernization Agreement' },
+  WE_CONVERT_FOR_YOU: { type: 'MANAGED_CONVERSION_SOW', label: 'Managed Conversion SOW' },
+} as const;
+type WizardServiceMode = keyof typeof contractTypes;
+type RequiredCustomerField = 'companyName' | 'taxId' | 'representativeName' | 'representativeTitle' | 'contactEmail' | 'businessAddress';
+const customerInputClass = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70] aria-[invalid=true]:border-rose-500';
 
 const STEPS = [
   { id: 1, title: 'Select Customer', subtitle: 'Customer & Organization' },
@@ -68,17 +75,10 @@ export const CreateContractWizardPage: React.FC = () => {
     return /^[a-z0-9_.-]{3,25}$/i.test(trimmed) && (/\d{2,}/.test(trimmed) || trimmed.length <= 12);
   };
 
-  // Helper to generate a valid MongoDB ObjectId for prospective new organizations
-  const [newOrgTenantId] = useState<string>(() => {
-    const timestamp = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0');
-    const random = Array.from(crypto.getRandomValues(new Uint8Array(8)))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-    return (timestamp + random).toLowerCase();
-  });
-
   // Step 1: Customer Form
-  const [selectedOrgId, setSelectedOrgId] = useState<string>('__NEW_ORGANIZATION__');
+  const [selectedOrgId, setSelectedOrgId] = useState('');
+  const [showCustomerErrors, setShowCustomerErrors] = useState(false);
+  const [resolvingOrganization, setResolvingOrganization] = useState(true);
   const [selectedLeadId, setSelectedLeadId] = useState<string>(paramLeadId);
   const [customer, setCustomer] = useState<CustomerDetails>({
     companyName: paramCompany || '',
@@ -94,8 +94,8 @@ export const CreateContractWizardPage: React.FC = () => {
 
   // Step 2: Contract Type & Service Model
   const [title, setTitle] = useState<string>('Enterprise Modernization Master Services Agreement');
-  const [serviceMode, setServiceMode] = useState<ServiceMode>('WE_CONVERT_FOR_YOU');
-  const [contractType, setContractType] = useState<ContractType>('MANAGED_CONVERSION_SOW');
+  const [serviceMode, setServiceMode] = useState<WizardServiceMode>('WE_CONVERT_FOR_YOU');
+  const contractType = contractTypes[serviceMode];
   const [planTier, setPlanTier] = useState<string>('Enterprise Core Modernization');
   const [effectiveDate, setEffectiveDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [endDate, setEndDate] = useState<string>(
@@ -125,8 +125,9 @@ export const CreateContractWizardPage: React.FC = () => {
   const [discountPercent, setDiscountPercent] = useState<number>(0);
   const [vatRate, setVatRate] = useState<number>(10);
   const [paymentMethod, setPaymentMethod] = useState<string>('Bank Wire Transfer');
-  const [paymentTermsDays, setPaymentTermsDays] = useState<string>('Net 30');
-  const [paymentStructure, setPaymentStructure] = useState<'ONE_TIME' | 'MILESTONE_BASED' | 'MONTHLY_SUBSCRIPTION'>('MILESTONE_BASED');
+  const paymentTermsDays = 'Per the agreed payment schedule';
+  const [schedule, setSchedule] = useState(initialSchedule);
+  const [showScheduleErrors, setShowScheduleErrors] = useState(false);
   const [bankAccountInfo] = useState<string>('');
 
   // Computed Commercials
@@ -173,10 +174,11 @@ export const CreateContractWizardPage: React.FC = () => {
 
   // Initialize data and handle prefilling
   useEffect(() => {
+    setResolvingOrganization(true);
     (async () => {
       try {
         const [custRes, tmplRes] = await Promise.all([
-          contractsApi.getSelectableCustomers(),
+          contractsApi.getSelectableCustomers({ leadId: paramLeadId, organizationId: paramOrgId }),
           contractsApi.getTemplatesAndClauses(),
         ]);
         setOrgList(custRes.organizations || []);
@@ -226,33 +228,17 @@ export const CreateContractWizardPage: React.FC = () => {
 
             setCustomer({
               companyName: comp,
-              taxId: targetLead.taxId || '0108849201',
-              businessAddress: targetLead.address || 'Hanoi, Vietnam',
+              taxId: targetLead.taxId || '',
+              businessAddress: targetLead.businessAddress || targetLead.address || '',
               representativeName: resolvedRepName,
-              representativeTitle: targetLead.representativeTitle || targetLead.contactTitle || 'Director',
-              contactEmail: targetLead.signatoryEmail || targetLead.email || targetLead.contactEmail || paramEmail || 'contact@client.com',
+              representativeTitle: targetLead.representativeTitle || targetLead.contactTitle || '',
+              contactEmail: targetLead.signatoryEmail || targetLead.email || targetLead.contactEmail || paramEmail,
               contactPhone: targetLead.phone || '',
               contactPerson: rawContact,
               powerOfAttorneyRef: 'POA-2026-ALSM-01',
             });
 
-            // Auto-resolve Organization ID for lead
-            const leadOrgId =
-              targetLead.organizationId ||
-              targetLead.convertedOrganizationId ||
-              targetLead.provisioning?.organizationId;
-            const matchedOrg = custRes.organizations?.find(
-              (o: any) =>
-                (leadOrgId && (o.id === leadOrgId || o._id === leadOrgId)) ||
-                (targetLead.taxId && o.taxId && o.taxId === targetLead.taxId) ||
-                (o.name && comp && o.name.toLowerCase() === comp.toLowerCase())
-            );
-            if (matchedOrg) {
-              setSelectedOrgId(matchedOrg.id || matchedOrg._id);
-            } else {
-              // Brand new organization for this lead
-              setSelectedOrgId('__NEW_ORGANIZATION__');
-            }
+            setSelectedOrgId(custRes.recommendedOrganizationId ?? '');
 
             if (targetLead.estimatedScreens || targetLead.estimatedPrograms) {
               setScope((prev) => ({
@@ -275,16 +261,16 @@ export const CreateContractWizardPage: React.FC = () => {
           }
         } else if (paramOrgId) {
           const matchedOrg = custRes.organizations?.find((o: any) => o.id === paramOrgId || o._id === paramOrgId);
-          setSelectedOrgId(paramOrgId);
+          setSelectedOrgId(matchedOrg?.id ?? '');
           const comp = matchedOrg?.name || matchedOrg?.companyName || paramCompany || 'Enterprise Organization';
           setTitle(`Enterprise Modernization Agreement - ${comp}`);
           setCustomer({
             companyName: comp,
-            taxId: matchedOrg?.taxId || '0108849201',
-            businessAddress: matchedOrg?.businessAddress || 'Hanoi, Vietnam',
-            representativeName: matchedOrg?.representativeName || 'Representative',
-            representativeTitle: matchedOrg?.representativeTitle || 'Managing Director',
-            contactEmail: matchedOrg?.contactEmail || paramEmail || 'admin@customer.com',
+            taxId: matchedOrg?.taxId || '',
+            businessAddress: matchedOrg?.businessAddress || '',
+            representativeName: matchedOrg?.representativeName || '',
+            representativeTitle: matchedOrg?.representativeTitle || '',
+            contactEmail: matchedOrg?.contactEmail || paramEmail,
             contactPhone: matchedOrg?.contactPhone || '',
             powerOfAttorneyRef: 'POA-2026-ALSM-01',
           });
@@ -293,11 +279,11 @@ export const CreateContractWizardPage: React.FC = () => {
           setSelectedOrgId(first.id);
           setCustomer({
             companyName: first.name,
-            taxId: first.taxId || '0108849201',
-            businessAddress: first.businessAddress || 'Hanoi, Vietnam',
-            representativeName: first.representativeName || 'Representative',
-            representativeTitle: first.representativeTitle || 'Managing Director',
-            contactEmail: first.contactEmail || 'admin@customer.com',
+            taxId: first.taxId || '',
+            businessAddress: first.businessAddress || '',
+            representativeName: first.representativeName || '',
+            representativeTitle: first.representativeTitle || '',
+            contactEmail: first.contactEmail || '',
             contactPhone: first.contactPhone || '',
             powerOfAttorneyRef: 'POA-2026-ALSM-01',
           });
@@ -332,15 +318,16 @@ export const CreateContractWizardPage: React.FC = () => {
         ]);
       } catch (err) {
         console.error('Failed to load initial wizard data:', err);
+      } finally {
+        setResolvingOrganization(false);
       }
     })();
-  }, [paramLeadId, paramQuoteId, paramCompany, paramEmail]);
+  }, [paramLeadId, paramOrgId, paramQuoteId, paramCompany, paramEmail]);
 
   // Adjust deliverables dynamically when Service Mode changes
-  const handleServiceModeChange = (mode: ServiceMode) => {
+  const handleServiceModeChange = (mode: WizardServiceMode) => {
     setServiceMode(mode);
-    if (mode === 'SELF_SERVICE_CONVERSION' || mode === 'SELF_SERVICE') {
-      setContractType('SELF_SERVICE_SUBSCRIPTION');
+    if (mode === 'SELF_SERVICE_CONVERSION') {
       setScope((prev) => ({
         ...prev,
         supportTier: 'Standard Developer SLA (8x5 response)',
@@ -353,7 +340,6 @@ export const CreateContractWizardPage: React.FC = () => {
         ],
       }));
     } else {
-      setContractType('MANAGED_CONVERSION_SOW');
       setScope((prev) => ({
         ...prev,
         supportTier: 'Dedicated Enterprise SLA (2h response)',
@@ -371,7 +357,7 @@ export const CreateContractWizardPage: React.FC = () => {
 
   const handleSelectExistingOrg = (orgId: string) => {
     setSelectedOrgId(orgId);
-    if (orgId === '__NEW_ORGANIZATION__') {
+    if (!orgId) {
       return;
     }
     const found = orgList.find((o) => o.id === orgId);
@@ -388,8 +374,9 @@ export const CreateContractWizardPage: React.FC = () => {
     }
   };
 
-  const handleSelectLead = (leadId: string) => {
+  const handleSelectLead = async (leadId: string) => {
     setSelectedLeadId(leadId);
+    setSelectedOrgId('');
     const found = leadList.find((l) => l.id === leadId || l._id === leadId);
     if (found) {
       const comp = found.company || found.companyName || 'Enterprise Customer';
@@ -407,7 +394,7 @@ export const CreateContractWizardPage: React.FC = () => {
         taxId: found.taxId || prev.taxId,
         businessAddress: found.address || prev.businessAddress,
         representativeName: resolvedRepName || prev.representativeName,
-        representativeTitle: found.representativeTitle || found.contactTitle || prev.representativeTitle || 'Director',
+        representativeTitle: found.representativeTitle || found.contactTitle || prev.representativeTitle,
         contactEmail: found.signatoryEmail || found.email || found.contactEmail || prev.contactEmail,
         contactPhone: found.phone || prev.contactPhone,
         contactPerson: rawContact || prev.contactPerson,
@@ -416,85 +403,101 @@ export const CreateContractWizardPage: React.FC = () => {
         setSubtotal(found.estimatedValue);
       }
 
-      // Auto-resolve Organization for selected lead
-      const leadOrgId =
-        found.organizationId ||
-        (found as any).convertedOrganizationId ||
-        (found as any).provisioning?.organizationId;
-      const matchedOrg = orgList.find(
-        (o: any) =>
-          (leadOrgId && (o.id === leadOrgId || o._id === leadOrgId)) ||
-          (found.taxId && o.taxId && o.taxId === found.taxId) ||
-          (o.name && comp && o.name.toLowerCase() === comp.toLowerCase())
-      );
-      if (matchedOrg) {
-        setSelectedOrgId(matchedOrg.id || matchedOrg._id);
-      } else if (leadOrgId) {
-        setSelectedOrgId(String(leadOrgId));
-      } else if (!selectedOrgId && orgList.length > 0) {
-        setSelectedOrgId(orgList[0].id || orgList[0]._id);
+      setResolvingOrganization(true);
+      try {
+        const result = await contractsApi.getSelectableCustomers({ leadId });
+        setOrgList(result.organizations);
+        setSelectedOrgId(result.recommendedOrganizationId ?? '');
+      } catch {
+        setErrorMsg('Could not load the linked organization. Select an existing organization.');
+      } finally {
+        setResolvingOrganization(false);
       }
     }
   };
 
+  const customerErrors = {
+    companyName: customer.companyName.trim() ? undefined : 'Enter the customer legal name.',
+    taxId: /^[0-9A-Z-]{8,20}$/i.test(customer.taxId.trim()) ? undefined : 'Enter a valid enterprise tax code.',
+    representativeName: customer.representativeName.trim().length >= 3 && !isUsernameLike(customer.representativeName)
+      ? undefined : 'Enter the full legal representative name.',
+    representativeTitle: customer.representativeTitle.trim() ? undefined : 'Enter the representative position.',
+    contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.contactEmail.trim()) ? undefined : 'Enter a valid signatory email.',
+    businessAddress: customer.businessAddress.trim().length >= 5 ? undefined : 'Enter the registered business address.',
+    organizationId: orgList.some(org => org.id === selectedOrgId) ? undefined : 'Select an existing organization.',
+  };
+
+  const customerFieldError = (field: RequiredCustomerField | 'organizationId') => showCustomerErrors && customerErrors[field]
+    ? <p id={`customer-${field}-error`} className="mt-1 text-xs text-rose-700">{customerErrors[field]}</p>
+    : null;
+
+  const customerValidationProps = (field: RequiredCustomerField | 'organizationId') => ({
+    id: `customer-${field}`,
+    required: true,
+    'aria-invalid': Boolean(showCustomerErrors && customerErrors[field]),
+    'aria-describedby': showCustomerErrors && customerErrors[field] ? `customer-${field}-error` : undefined,
+  });
+
+  const customerInput = (field: RequiredCustomerField) => ({
+    ...customerValidationProps(field),
+    value: customer[field],
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      const value = event.currentTarget.value;
+      setCustomer(previous => ({ ...previous, [field]: value }));
+    },
+  });
+
+  const validateCustomer = () => {
+    if (Object.values(customerErrors).some(Boolean)) {
+      setShowCustomerErrors(true);
+      setCurrentStep(1);
+      setErrorMsg('Complete the required customer information.');
+      return false;
+    }
+    setShowCustomerErrors(false);
+    setErrorMsg(null);
+    return true;
+  };
+
+  const validateBillingTerms = () => {
+    try {
+      if (currency !== 'VND') throw new Error('Payment schedules use VND.');
+      const terms = schedulePayload(schedule, commercialTotal(subtotal, discountPercent, vatRate), { effectiveDate, endDate });
+      setShowScheduleErrors(false);
+      setErrorMsg(null);
+      return terms;
+    } catch (error) {
+      setShowScheduleErrors(true);
+      setCurrentStep(4);
+      setErrorMsg(error instanceof Error ? error.message : 'Check the payment schedule.');
+      return null;
+    }
+  };
+
   const handleCreateDraft = async (submitForReviewDirectly: boolean = false) => {
+    if (!validateCustomer()) return;
+    const billingTerms = validateBillingTerms();
+    if (!billingTerms) return;
     try {
       setSubmitting(true);
       setErrorMsg(null);
 
-      // Validation
-      const effectiveOrgId =
-        selectedOrgId && selectedOrgId !== '__NEW_ORGANIZATION__'
-          ? selectedOrgId
-          : newOrgTenantId;
-
-      if (!customer.companyName.trim()) {
-        setErrorMsg('Please enter the customers full legal entity name.');
-        setSubmitting(false);
-        return;
-      }
-      if (!customer.representativeName.trim()) {
-        setErrorMsg('Please enter the customer authorized legal representative name (as per Business Registration).');
-        setSubmitting(false);
-        return;
-      }
-      if (
-        isUsernameLike(customer.representativeName.trim()) &&
-        !customer.representativeName.trim().includes(' ')
-      ) {
-        setErrorMsg(`Representative name ("${customer.representativeName}") resembles a system username. Please enter the full legal name (e.g. Nguyen Van Hoang).`);
-        setSubmitting(false);
-        return;
-      }
-      if (!customer.representativeTitle.trim()) {
-        setErrorMsg('Please enter representative title (e.g. General Director, Managing Director).');
-        setSubmitting(false);
-        return;
-      }
-      if (!customer.taxId.trim()) {
-        setErrorMsg('Please enter a valid Enterprise Tax ID / TIN.');
-        setSubmitting(false);
-        return;
-      }
-
       const sanitizedCustomer: CustomerDetails = {
-        companyName: customer.companyName.trim() || 'Client Workspace',
-        taxId: customer.taxId.trim() || '0108849201',
-        businessAddress: customer.businessAddress.trim() || 'Keangnam Landmark 72, Pham Hung, Nam Tu Liem, Hanoi, Vietnam',
-        representativeName: customer.representativeName.trim() || 'Enterprise Representative',
-        representativeTitle: customer.representativeTitle.trim() || 'Managing Director',
-        contactEmail: customer.contactEmail.trim() || 'contracts@client.com',
+        companyName: customer.companyName.trim(),
+        taxId: customer.taxId.trim(),
+        businessAddress: customer.businessAddress.trim(),
+        representativeName: customer.representativeName.trim(),
+        representativeTitle: customer.representativeTitle.trim(),
+        contactEmail: customer.contactEmail.trim(),
         contactPhone: customer.contactPhone?.trim() || '+84 24 3982 7710',
         powerOfAttorneyRef: customer.powerOfAttorneyRef?.trim() || 'POA-2026-ALSM-01',
       };
 
-      const contractValue = isNaN(finalTotal) || finalTotal <= 0 ? 11000 : finalTotal;
-
       const created = await contractsApi.createContract({
         title,
         serviceMode,
-        contractType,
-        organizationId: effectiveOrgId,
+        contractType: contractType.type,
+        organizationId: selectedOrgId,
         leadId: selectedLeadId || undefined,
         planTier,
         effectiveDate,
@@ -502,16 +505,17 @@ export const CreateContractWizardPage: React.FC = () => {
         customer: sanitizedCustomer,
         scope,
         commercialTerms: {
-          totalValue: contractValue,
+          totalValue: subtotal,
           currency,
           discountPercent,
           vatRate,
-          paymentStructure,
+          paymentStructure: schedule.mode === 'MILESTONE' ? 'MILESTONE_BASED' : schedule.mode,
           bankAccountInfo,
           paymentTermsDays,
         },
         clauses: selectedClauses,
         milestones,
+        billingTerms,
         requestId: crypto.randomUUID(),
       } as any);
 
@@ -523,6 +527,15 @@ export const CreateContractWizardPage: React.FC = () => {
     } catch (err: any) {
       console.error('Failed to create contract draft:', err);
       const resData = err?.response?.data;
+      if (resData?.code === 'CONTRACT_ORGANIZATION_NOT_FOUND' ||
+          resData?.message === 'A scheduled contract requires an existing organization.') {
+        setOrgList(previous => previous.filter(org => org.id !== selectedOrgId));
+        setSelectedOrgId('');
+        setShowCustomerErrors(true);
+        setCurrentStep(1);
+        setErrorMsg('The selected organization is unavailable. Select an existing organization.');
+        return;
+      }
       let serverMsg = '';
       if (Array.isArray(resData?.details) && resData.details.length > 0) {
         serverMsg = resData.details.join('; ');
@@ -614,7 +627,7 @@ export const CreateContractWizardPage: React.FC = () => {
 
       {/* Error alert banner */}
       {errorMsg && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center justify-between shadow-2xs">
+        <div role="alert" className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center justify-between shadow-2xs">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span className="font-semibold">{errorMsg}</span>
@@ -658,19 +671,19 @@ export const CreateContractWizardPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="customer-organizationId" className="block text-xs font-semibold text-slate-700">
                     Organization Tenant *
                   </label>
                   <span className="text-xs text-[#244A70] font-medium">Required Link</span>
                 </div>
                 <select
-                  value={selectedOrgId || '__NEW_ORGANIZATION__'}
+                  {...customerValidationProps('organizationId')}
+                  value={selectedOrgId}
+                  disabled={resolvingOrganization}
                   onChange={(e) => handleSelectExistingOrg(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className={`${customerInputClass} text-xs`}
                 >
-                  <option value="__NEW_ORGANIZATION__">
-                    + New Customer Organization (Enter new organization name below)
-                  </option>
+                  <option value="">Select an organization</option>
                   {orgList.length > 0 && (
                     <optgroup label="Existing Organizations on ALSM (Renewal / Extension)">
                       {orgList.map((org) => (
@@ -681,9 +694,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     </optgroup>
                   )}
                 </select>
-                <span className="text-xs text-slate-600 block mt-1 max-w-prose">
-                  Select only if this enterprise already has an existing Organization on ALSM.
-                </span>
+                {customerFieldError('organizationId')}
               </div>
 
               <div>
@@ -695,7 +706,8 @@ export const CreateContractWizardPage: React.FC = () => {
                 </div>
                 <select
                   value={selectedLeadId}
-                  onChange={(e) => handleSelectLead(e.target.value)}
+                  disabled={resolvingOrganization}
+                  onChange={(e) => { void handleSelectLead(e.target.value); }}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
                 >
                   <option value="">-- Choose CRM Lead --</option>
@@ -717,67 +729,58 @@ export const CreateContractWizardPage: React.FC = () => {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-companyName" className="block font-semibold text-slate-700 mb-1">
                     Customer Legal Name *
                   </label>
                   <input
                     type="text"
-                    value={customer.companyName}
-                    onChange={(e) => setCustomer({ ...customer, companyName: e.target.value })}
+                    {...customerInput('companyName')}
                     placeholder="e.g. Fintech Nexus Ltd."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={customerInputClass}
                   />
+                  {customerFieldError('companyName')}
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-taxId" className="block font-semibold text-slate-700 mb-1">
                     Enterprise Tax Code *
                   </label>
                   <input
                     type="text"
-                    value={customer.taxId}
-                    onChange={(e) => setCustomer({ ...customer, taxId: e.target.value })}
+                    {...customerInput('taxId')}
                     placeholder="e.g. 0108849201"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={customerInputClass}
                   />
+                  {customerFieldError('taxId')}
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block font-semibold text-slate-700">
+                    <label htmlFor="customer-representativeName" className="block font-semibold text-slate-700">
                       Legal Representative *
                     </label>
                     <span className="text-xs text-slate-600">Statutory Signatory</span>
                   </div>
                   <input
                     type="text"
-                    value={customer.representativeName}
-                    onChange={(e) => setCustomer({ ...customer, representativeName: e.target.value })}
+                    {...customerInput('representativeName')}
                     placeholder="e.g. Nguyen Van Hoang (Full legal name)"
-                    className={`w-full px-3 py-2 bg-slate-50 border rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70] ${
-                      isUsernameLike(customer.representativeName)
-                        ? 'border-amber-400 bg-amber-50/40'
-                        : 'border-slate-200'
-                    }`}
+                    className={customerInputClass}
                   />
-                  {isUsernameLike(customer.representativeName) && (
-                    <span className="text-xs text-amber-700 block mt-1">
-                      Note: Please enter the official full legal name, not a system username.
-                    </span>
-                  )}
+                  {customerFieldError('representativeName')}
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-representativeTitle" className="block font-semibold text-slate-700 mb-1">
                     Representative Position *
                   </label>
                   <input
                     type="text"
-                    value={customer.representativeTitle}
-                    onChange={(e) => setCustomer({ ...customer, representativeTitle: e.target.value })}
+                    {...customerInput('representativeTitle')}
                     placeholder="e.g. Managing Director / CEO"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={customerInputClass}
                   />
+                  {customerFieldError('representativeTitle')}
                 </div>
 
                 <div>
@@ -797,16 +800,16 @@ export const CreateContractWizardPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-contactEmail" className="block font-semibold text-slate-700 mb-1">
                     Signatory Email *
                   </label>
                   <input
                     type="email"
-                    value={customer.contactEmail}
-                    onChange={(e) => setCustomer({ ...customer, contactEmail: e.target.value })}
+                    {...customerInput('contactEmail')}
                     placeholder="e.g. signatory@company.com"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={customerInputClass}
                   />
+                  {customerFieldError('contactEmail')}
                 </div>
 
                 <div>
@@ -823,16 +826,16 @@ export const CreateContractWizardPage: React.FC = () => {
                 </div>
 
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-businessAddress" className="block font-semibold text-slate-700 mb-1">
                     Registered Business Address *
                   </label>
                   <input
                     type="text"
-                    value={customer.businessAddress}
-                    onChange={(e) => setCustomer({ ...customer, businessAddress: e.target.value })}
+                    {...customerInput('businessAddress')}
                     placeholder="e.g. Keangnam Landmark 72, Pham Hung, Nam Tu Liem, Hanoi, Vietnam"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={customerInputClass}
                   />
+                  {customerFieldError('businessAddress')}
                 </div>
               </div>
             </div>
@@ -880,7 +883,7 @@ export const CreateContractWizardPage: React.FC = () => {
               <div
                 onClick={() => handleServiceModeChange('SELF_SERVICE_CONVERSION')}
                 className={`p-4 rounded-lg border-l-4 cursor-pointer transition-all ${
-                  serviceMode === 'SELF_SERVICE_CONVERSION' || serviceMode === 'SELF_SERVICE'
+                  serviceMode === 'SELF_SERVICE_CONVERSION'
                     ? 'border-l-[#244A70] bg-blue-50/50'
                     : 'border-l-slate-300 bg-[#F8FAFC] hover:bg-slate-100/70'
                 }`}
@@ -890,7 +893,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     <Zap className="w-4 h-4 text-[#244A70]" />
                     Platform-Based Modernization
                   </span>
-                  {(serviceMode === 'SELF_SERVICE_CONVERSION' || serviceMode === 'SELF_SERVICE') && (
+                  {serviceMode === 'SELF_SERVICE_CONVERSION' && (
                     <Badge variant="primary">Selected</Badge>
                   )}
                 </div>
@@ -905,7 +908,7 @@ export const CreateContractWizardPage: React.FC = () => {
               <div
                 onClick={() => handleServiceModeChange('WE_CONVERT_FOR_YOU')}
                 className={`p-4 rounded-lg border-l-4 cursor-pointer transition-all ${
-                  serviceMode === 'WE_CONVERT_FOR_YOU' || serviceMode === 'HYBRID'
+                  serviceMode === 'WE_CONVERT_FOR_YOU'
                     ? 'border-l-[#244A70] bg-blue-50/50'
                     : 'border-l-slate-300 bg-[#F8FAFC] hover:bg-slate-100/70'
                 }`}
@@ -915,7 +918,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     <Sparkles className="w-4 h-4 text-emerald-700" />
                     Managed Modernization Services
                   </span>
-                  {(serviceMode === 'WE_CONVERT_FOR_YOU' || serviceMode === 'HYBRID') && (
+                  {serviceMode === 'WE_CONVERT_FOR_YOU' && (
                     <Badge variant="success">Selected</Badge>
                   )}
                 </div>
@@ -942,27 +945,25 @@ export const CreateContractWizardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="wizard-contract-type" className="block font-semibold text-slate-700 mb-1">
                   Contract Type
                 </label>
                 <select
-                  value={contractType}
-                  onChange={(e) => setContractType(e.target.value as any)}
+                  id="wizard-contract-type"
+                  value={serviceMode}
+                  onChange={(event) => handleServiceModeChange(event.currentTarget.value as WizardServiceMode)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
                 >
-                  <option value="MANAGED_CONVERSION_SOW">Managed Conversion SOW</option>
-                  <option value="SELF_SERVICE_SUBSCRIPTION">Platform-Based Modernization Agreement</option>
-                  <option value="ENTERPRISE_HYBRID_MSA">Enterprise Hybrid MSA</option>
-                  <option value="ORDER_FORM">Standard Order Form</option>
-                  <option value="CONTRACT_AMENDMENT">Contract Amendment</option>
+                  {Object.entries(contractTypes).map(([mode, option]) => <option key={mode} value={mode}>{option.label}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="contract-effective-date" className="block font-semibold text-slate-700 mb-1">
                   Effective Start Date *
                 </label>
                 <input
+                  id="contract-effective-date"
                   type="date"
                   value={effectiveDate}
                   onChange={(e) => setEffectiveDate(e.target.value)}
@@ -971,10 +972,11 @@ export const CreateContractWizardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="contract-end-date" className="block font-semibold text-slate-700 mb-1">
                   Expiration / Delivery End Date *
                 </label>
                 <input
+                  id="contract-end-date"
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
@@ -1227,36 +1229,11 @@ export const CreateContractWizardPage: React.FC = () => {
                 </select>
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Payment Terms
-                </label>
-                <select
-                  value={paymentTermsDays}
-                  onChange={(e) => setPaymentTermsDays(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-                >
-                  <option value="Net 15">Net 15 Days</option>
-                  <option value="Net 30">Net 30 Days</option>
-                  <option value="Net 45">Net 45 Days</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Payment Structure
-                </label>
-                <select
-                  value={paymentStructure}
-                  onChange={(e) => setPaymentStructure(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-                >
-                  <option value="MILESTONE_BASED">Milestone-based (30/40/30)</option>
-                  <option value="ONE_TIME">100% Upfront Deposit</option>
-                  <option value="MONTHLY_SUBSCRIPTION">Monthly Subscription</option>
-                </select>
-              </div>
             </div>
+
+            <PaymentScheduleBuilder draft={schedule} onChange={next => { setSchedule(next); setErrorMsg(null); }}
+              totalVnd={commercialTotal(subtotal, discountPercent, vatRate)} milestones={milestones} showErrors={showScheduleErrors}
+              term={{ effectiveDate, endDate }} />
 
             {/* Live Calculation Panel */}
             <div className="pt-4 border-t border-slate-200 space-y-2">
@@ -1455,7 +1432,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   <div><span className="text-slate-600">Customer Legal Name:</span> <span className="font-bold">{customer.companyName}</span></div>
                   <div><span className="text-slate-600">Tax ID:</span> <span className="font-mono">{customer.taxId}</span></div>
                   <div><span className="text-slate-600">Contract Agreement:</span> <span className="font-bold">{title}</span></div>
-                  <div><span className="text-slate-600">Service Mode:</span> <span className="font-semibold text-blue-700">{serviceMode.replace(/_/g, ' ')}</span></div>
+                  <div><span className="text-slate-600">Contract Type:</span> <span className="font-semibold text-blue-700">{contractType.label}</span></div>
                 </div>
               </div>
 
@@ -1465,7 +1442,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 </span>
                 <div className="space-y-1">
                   <div><span className="text-slate-600">Final Contract Value:</span> <span className="font-bold text-emerald-700 text-sm">{formatVnd(finalTotal)}</span></div>
-                  <div><span className="text-slate-600">Payment Terms:</span> <span>{paymentTermsDays} • {paymentStructure}</span></div>
+                  <div><span className="text-slate-600">Payment Terms:</span> <span>{schedule.mode.replace(/_/g, ' ')}</span></div>
                   <div><span className="text-slate-600">Effective Dates:</span> <span>{effectiveDate} to {endDate}</span></div>
                   <div><span className="text-slate-600">Selected Clauses:</span> <span>{selectedClauses.length} clauses attached</span></div>
                 </div>
@@ -1497,7 +1474,12 @@ export const CreateContractWizardPage: React.FC = () => {
           {currentStep < 7 ? (
             <Button
               variant="primary"
-              onClick={() => setCurrentStep((s) => Math.min(7, s + 1))}
+              disabled={currentStep === 1 && resolvingOrganization}
+              onClick={() => {
+                if (currentStep === 1 && !validateCustomer()) return;
+                if (currentStep === 4 && !validateBillingTerms()) return;
+                setCurrentStep((s) => Math.min(7, s + 1));
+              }}
               className="text-xs bg-[#244A70] hover:bg-[#244A70] text-white inline-flex items-center gap-1.5"
             >
               Continue

@@ -335,15 +335,20 @@ export const ConversionItemReviewPage: React.FC = () => {
         `alsm_custom_code_${projectId}_${itemId}_${selectedFile.relativePath}`,
         activeCode
       );
+      let backendSaved = true;
       try {
         await apiClient.put(`/projects/${projectId}/screens/${itemId}/code`, {
           code: activeCode,
           filename: selectedFile.relativePath,
         });
       } catch {
-        // Backend optional code endpoint
+        backendSaved = false;
       }
-      setSaveSuccessMsg('Code changes saved successfully.');
+      setSaveSuccessMsg(
+        backendSaved
+          ? 'Code changes saved successfully.'
+          : 'Saved locally only (backend save failed); AI validation may still inspect previous server code.',
+      );
       setTimeout(() => setSaveSuccessMsg(null), 4000);
 
       if (shouldValidate) {
@@ -423,10 +428,36 @@ export const ConversionItemReviewPage: React.FC = () => {
     try {
       if (latestJob?.id) {
         try {
-          const triggered = await aiSuggestedFixApi.triggerValidationRun(projectId, latestJob.id);
-          if (triggered?.id) {
-            setLatestValidationRunId(triggered.id);
-            const refreshedBackend = await aiSuggestedFixApi.listFindings(projectId, triggered.id);
+          const rel = selectedFile?.relativePath;
+          const lowerRel = rel?.toLowerCase() ?? '';
+          const targetFilePath =
+            rel && !lowerRel.endsWith('routes.tsx') && !lowerRel.endsWith('router.tsx') && !lowerRel.endsWith('.json')
+              ? rel
+              : undefined;
+
+          let run = await aiSuggestedFixApi.triggerValidationRun(
+            projectId,
+            latestJob.id,
+            targetFilePath,
+          );
+          if (run?.id) {
+            setLatestValidationRunId(run.id);
+            const maxPolls = 45;
+            for (
+              let attempt = 0;
+              attempt < maxPolls && (run.status === 'QUEUED' || run.status === 'PROCESSING');
+              attempt++
+            ) {
+              await new Promise((resolve) => setTimeout(resolve, 2000));
+              const latest = await aiSuggestedFixApi.getValidationRun(projectId, run.id);
+              if (latest) run = latest;
+            }
+            if (run.status === 'FAILED') {
+              setValidationErrorMsg(run.failureMessage || 'AI semantic validation failed.');
+              setIsValidationCompleted(true);
+              return;
+            }
+            const refreshedBackend = await aiSuggestedFixApi.listFindings(projectId, run.id);
             if (Array.isArray(refreshedBackend)) {
               setFindings(refreshedBackend);
               setIsValidationCompleted(true);

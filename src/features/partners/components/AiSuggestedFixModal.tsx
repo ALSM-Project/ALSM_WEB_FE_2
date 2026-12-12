@@ -217,7 +217,7 @@ export const AiSuggestedFixModal: React.FC<AiSuggestedFixModalProps> = ({
           <div className="flex items-center gap-2 text-slate-700">
             <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
             <span>
-              Managed conversion proposals pass through the backend AI Security Gateway and must pass isolated validation &amp; build verification before human approval.
+              Managed conversion proposals pass through the backend AI Security Gateway and must pass isolated validation and syntax checks before human approval.
             </span>
           </div>
           {activeSuggestion && (
@@ -404,10 +404,11 @@ export const AiSuggestedFixModal: React.FC<AiSuggestedFixModalProps> = ({
                         <XCircle className="h-4 w-4" />
                       )}
                       <span>
-                        Build / Syntax Gate ({activeSuggestion.buildReport.compiler}):{' '}
+                        Patch Syntax Check ({activeSuggestion.buildReport.compiler}):{' '}
                         {activeSuggestion.buildReport.passed ? 'PASSED' : 'FAILED'}
                       </span>
                     </div>
+                    <p className="mt-1 text-xs">Build Not Executed</p>
                     {activeSuggestion.buildReport.diagnostics.length > 0 && (
                       <ul className="mt-1 list-disc pl-4 space-y-0.5">
                         {activeSuggestion.buildReport.diagnostics.map((d, idx) => (
@@ -430,7 +431,7 @@ export const AiSuggestedFixModal: React.FC<AiSuggestedFixModalProps> = ({
                   className="mt-0.5 rounded text-emerald-700"
                 />
                 <span>
-                  I have reviewed the side-by-side diff, deterministic validation, and build/syntax results and explicitly approve applying this patch as a new versioned deliverable.
+                  I have reviewed the side-by-side diff, deterministic validation, and syntax check results and explicitly approve applying this patch as a new versioned deliverable.
                 </span>
               </label>
             )}
@@ -448,7 +449,7 @@ export const AiSuggestedFixModal: React.FC<AiSuggestedFixModalProps> = ({
                       disabled={busy || activeSuggestion.status === 'STALE'}
                       onClick={handleValidate}
                     >
-                      {busyAction === 'validate' ? 'Validating & Building…' : 'Validate & Build'}
+                      {busyAction === 'validate' ? 'Checking Patch…' : 'Validate Patch'}
                     </Button>
                     <Button
                       type="button"

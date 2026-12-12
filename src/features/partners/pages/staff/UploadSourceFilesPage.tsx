@@ -23,6 +23,11 @@ import {
   formatFileSize,
   validateIncomingFile,
 } from '../../utils/uploadValidation';
+import {
+  newClientId,
+  runResilientBatchUpload,
+  type ResilientFileStatus,
+} from '../../utils/resilientUpload';
 
 interface WebkitFileSystemEntry {
   isFile: boolean;
@@ -83,10 +88,22 @@ async function extractFilesFromDataTransfer(dataTransfer: DataTransfer): Promise
 /** How long the success message stays visible before moving to the workspace. */
 export const UPLOAD_REDIRECT_DELAY_MS = 1200;
 
-type QueuedFileStatus = 'READY' | 'UPLOADING' | 'DONE' | 'ERROR';
+type QueuedFileStatus =
+  | 'READY'
+  | 'QUEUED'
+  | 'UPLOADING'
+  | 'UPLOADED'
+  | 'RETRYING'
+  | 'PROCESSING'
+  | 'DONE'
+  | 'ERROR'
+  | 'UPLOAD_FAILED'
+  | 'PARSE_FAILED'
+  | 'CANCELLED';
 
 interface QueuedFile {
   id: string;
+  clientFileId: string;
   file: File;
   name: string;
   size: number;
@@ -104,9 +121,16 @@ const CONVERSION_TYPE_LABEL: Record<PartnerProject['conversionType'], string> = 
 
 const STATUS_LABEL: Record<QueuedFileStatus, string> = {
   READY: 'Ready',
+  QUEUED: 'Queued',
   UPLOADING: 'Uploading',
+  UPLOADED: 'Uploaded',
+  RETRYING: 'Retrying',
+  PROCESSING: 'Processing',
   DONE: 'Done',
   ERROR: 'Error',
+  UPLOAD_FAILED: 'Upload failed',
+  PARSE_FAILED: 'Parse failed',
+  CANCELLED: 'Cancelled',
 };
 
 /** A server rejection that names a file ("File "X.bms" is empty...") marks only that file. */
@@ -133,6 +157,7 @@ export const UploadSourceFilesPage: React.FC = () => {
   const idCounter = useRef(0);
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!projectId) return;
@@ -195,6 +220,7 @@ export const UploadSourceFilesPage: React.FC = () => {
       idCounter.current += 1;
       accepted.push({
         id: `file-${idCounter.current}`,
+        clientFileId: newClientId(),
         file,
         name: file.name,
         size: file.size,
@@ -250,11 +276,27 @@ export const UploadSourceFilesPage: React.FC = () => {
     setSubmitError(null);
   };
 
+  const handleCancelRemainingUploads = () => {
+    uploadAbortRef.current?.abort();
+  };
+
   const handleUploadAndProceed = async () => {
     // Guard against a second click/Enter while a request is already in flight.
     if (!projectId || locked) return;
-    const pending = files.filter((f) => f.status === 'READY' || f.status === 'ERROR');
+    const pending = files.filter(
+      (f) =>
+        f.status === 'READY' ||
+        f.status === 'QUEUED' ||
+        f.status === 'ERROR' ||
+        f.status === 'UPLOAD_FAILED' ||
+        f.status === 'PARSE_FAILED' ||
+        f.status === 'CANCELLED',
+    );
     if (pending.length === 0) return;
+
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+    const clientToFileId = new Map(pending.map((f) => [f.clientFileId, f.id]));
     const pendingIds = new Set(pending.map((f) => f.id));
 
     setUploading(true);
@@ -266,31 +308,115 @@ export const UploadSourceFilesPage: React.FC = () => {
       ),
     );
 
+    const registeredAll = new Set<string>();
+    const ignoredAll = new Set<string>();
+
     try {
-      const outcome = await partnersApi.uploadSourceFiles(
-        projectId,
-        pending.map((f) => f.file),
-        (percent) => {
-          setOverallProgress(percent);
+      const outcome = await runResilientBatchUpload({
+        items: pending.map((f) => ({ clientFileId: f.clientFileId, file: f.file })),
+        signal: controller.signal,
+        createSession:
+          typeof partnersApi.createUploadSession === 'function'
+            ? (items) =>
+                partnersApi.createUploadSession(
+                  projectId,
+                  items.map((i) => ({
+                    clientFileId: i.clientFileId,
+                    fileName: i.file.name,
+                    relativePath: (i.file as any).webkitRelativePath || i.file.name,
+                    sizeBytes: i.file.size,
+                  })),
+                )
+            : undefined,
+        getSession:
+          typeof partnersApi.getUploadSession === 'function'
+            ? (sid) => partnersApi.getUploadSession(projectId, sid)
+            : undefined,
+        finalizeSession:
+          typeof partnersApi.finalizeUploadSession === 'function'
+            ? (sid) => partnersApi.finalizeUploadSession(projectId, sid)
+            : undefined,
+        cancelSession:
+          typeof partnersApi.cancelUploadSession === 'function'
+            ? (sid) => partnersApi.cancelUploadSession(projectId, sid)
+            : undefined,
+        uploadBatch: ({ batch, sessionId, deferDependencyAnalysis, signal, onBatchProgress }) =>
+          partnersApi.uploadSourceFiles(
+            projectId,
+            batch.items.map((i) => i.file),
+            onBatchProgress,
+            {
+              sessionId,
+              batchId: batch.batchId,
+              idempotencyKey: batch.idempotencyKey,
+              deferDependencyAnalysis,
+              signal,
+            },
+          ),
+        onFileStateChange: (clientIds, status: ResilientFileStatus, progress, errorMessage) => {
+          const mappedIds = new Set(
+            clientIds.map((cid) => clientToFileId.get(cid)).filter(Boolean) as string[],
+          );
+          const uiStatus: QueuedFileStatus = status === 'COMPLETED' ? 'DONE' : status;
           setFiles((prev) =>
-            prev.map((f) => (pendingIds.has(f.id) ? { ...f, progress: percent } : f)),
+            prev.map((f) =>
+              mappedIds.has(f.id)
+                ? {
+                    ...f,
+                    status: uiStatus,
+                    progress: progress ?? f.progress,
+                    error: errorMessage,
+                  }
+                : f,
+            ),
           );
         },
-      );
-      setFiles((prev) =>
-        prev.map((f) => (pendingIds.has(f.id) ? { ...f, status: 'DONE', progress: 100 } : f)),
-      );
-      setOverallProgress(100);
-      setResult(outcome);
-      redirectTimer.current = setTimeout(
-        () => navigate(`/partners/projects/${projectId}/workspace`),
-        UPLOAD_REDIRECT_DELAY_MS,
-      );
+        onOverallProgress: setOverallProgress,
+        onBatchSucceeded: (batchRes) => {
+          batchRes.registered?.forEach((r) => registeredAll.add(r));
+          batchRes.ignoredEntries?.forEach((i) => ignoredAll.add(i));
+        },
+      });
+
+      if (outcome.failedIds.length > 0 && outcome.firstError) {
+        const message =
+          outcome.firstError instanceof Error
+            ? outcome.firstError.message
+            : 'The upload failed. Please try again.';
+        const failedPending = pending.filter((p) => outcome.failedIds.includes(p.clientFileId));
+        const blamed = blamedFileIds(message, failedPending);
+        setFiles((prev) =>
+          prev.map((f) => {
+            if (!failedPending.some((p) => p.id === f.id)) return f;
+            return blamed.has(f.id)
+              ? {
+                  ...f,
+                  status: f.status === 'PARSE_FAILED' ? 'ERROR' : f.status,
+                  progress: 0,
+                  error: message,
+                }
+              : { ...f, status: 'READY', progress: 0, error: undefined };
+          }),
+        );
+        setSubmitError(message);
+      } else if (outcome.cancelledIds.length > 0) {
+        setSubmitError(
+          `Upload cancelled (${outcome.succeededIds.length} uploaded, ${outcome.cancelledIds.length} cancelled).`,
+        );
+      } else {
+        setOverallProgress(100);
+        setResult({
+          registered: Array.from(registeredAll),
+          ignoredEntries: Array.from(ignoredAll),
+        });
+        redirectTimer.current = setTimeout(
+          () => navigate(`/partners/projects/${projectId}/workspace`),
+          UPLOAD_REDIRECT_DELAY_MS,
+        );
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'The upload failed. Please try again.';
       const blamed = blamedFileIds(message, pending);
-      // Only the offending file(s) show as failed; the valid ones go back to READY so a
-      // retry (after removing the bad file) does not require selecting them again.
       setFiles((prev) =>
         prev.map((f) => {
           if (!pendingIds.has(f.id)) return f;
@@ -301,6 +427,7 @@ export const UploadSourceFilesPage: React.FC = () => {
       );
       setSubmitError(message);
     } finally {
+      uploadAbortRef.current = null;
       setUploading(false);
     }
   };
@@ -325,8 +452,16 @@ export const UploadSourceFilesPage: React.FC = () => {
     );
   }
 
-  const queuedCount = files.filter((f) => f.status !== 'DONE').length;
-  const hasUploadable = files.some((f) => f.status === 'READY' || f.status === 'ERROR');
+  const queuedCount = files.filter((f) => f.status !== 'DONE' && f.status !== 'UPLOADED').length;
+  const hasUploadable = files.some(
+    (f) =>
+      f.status === 'READY' ||
+      f.status === 'QUEUED' ||
+      f.status === 'ERROR' ||
+      f.status === 'UPLOAD_FAILED' ||
+      f.status === 'PARSE_FAILED' ||
+      f.status === 'CANCELLED',
+  );
 
   return (
     <div className="w-full space-y-6">
@@ -560,11 +695,14 @@ export const UploadSourceFilesPage: React.FC = () => {
                         />
                       </div>
                     )}
-                    {item.status === 'ERROR' && item.error && (
-                      <p role="alert" className="mt-1 text-[11px] text-rose-600">
-                        {item.error}
-                      </p>
-                    )}
+                    {(item.status === 'ERROR' ||
+                      item.status === 'UPLOAD_FAILED' ||
+                      item.status === 'PARSE_FAILED') &&
+                      item.error && (
+                        <p role="alert" className="mt-1 text-[11px] text-rose-600">
+                          {item.error}
+                        </p>
+                      )}
                   </td>
                   <td className="px-2 py-2.5 text-[#8491A3] whitespace-nowrap">{formatFileSize(item.size)}</td>
                   <td className="px-2 py-2.5">
@@ -573,23 +711,29 @@ export const UploadSourceFilesPage: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-2 py-2.5">
-                    {item.status === 'DONE' && (
+                    {(item.status === 'DONE' || item.status === 'UPLOADED') && (
                       <span className="flex items-center gap-1 text-emerald-600 font-medium">
-                        <CheckCircle2 className="w-4 h-4" /> {STATUS_LABEL.DONE}
+                        <CheckCircle2 className="w-4 h-4" /> {STATUS_LABEL[item.status]}
                       </span>
                     )}
-                    {item.status === 'UPLOADING' && (
+                    {(item.status === 'UPLOADING' ||
+                      item.status === 'RETRYING' ||
+                      item.status === 'PROCESSING') && (
                       <span className="flex items-center gap-1 text-[#244A70] font-medium">
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" /> {STATUS_LABEL.UPLOADING}
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" /> {STATUS_LABEL[item.status]}
                       </span>
                     )}
-                    {item.status === 'ERROR' && (
+                    {(item.status === 'ERROR' ||
+                      item.status === 'UPLOAD_FAILED' ||
+                      item.status === 'PARSE_FAILED') && (
                       <span className="flex items-center gap-1 text-rose-600 font-medium">
-                        <AlertCircle className="w-4 h-4" /> {STATUS_LABEL.ERROR}
+                        <AlertCircle className="w-4 h-4" /> {STATUS_LABEL[item.status]}
                       </span>
                     )}
-                    {item.status === 'READY' && (
-                      <span className="text-[#8491A3] font-medium">{STATUS_LABEL.READY}</span>
+                    {(item.status === 'READY' ||
+                      item.status === 'QUEUED' ||
+                      item.status === 'CANCELLED') && (
+                      <span className="text-[#8491A3] font-medium">{STATUS_LABEL[item.status]}</span>
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-right">
@@ -640,6 +784,16 @@ export const UploadSourceFilesPage: React.FC = () => {
               {queuedCount} file{queuedCount === 1 ? '' : 's'} ready to parse into the project workspace
             </span>
             <div className="flex gap-2">
+              {uploading && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCancelRemainingUploads}
+                  className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                >
+                  Cancel Remaining Uploads
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -656,7 +810,7 @@ export const UploadSourceFilesPage: React.FC = () => {
                 disabled={locked || !hasUploadable}
                 className="flex items-center gap-1.5 bg-[#244A70] hover:bg-[#244A70]"
               >
-                <span>{submitError ? 'Retry Upload' : 'Upload & Open Workspace'}</span>
+                <span>{submitError ? 'Retry Failed Files' : 'Upload & Open Workspace'}</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </div>
