@@ -396,7 +396,17 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        // Contracts & E-Sign: the list of existing contracts (review, send, open).
         path: '/sales/contracts',
+        element: (
+          <PermissionGuard anyPermissions={['sales.leads.view', 'billing.quotes.manage']}>
+            <EnterpriseQuotesPage initialTab="CONTRACTS" />
+          </PermissionGuard>
+        ),
+      },
+      {
+        // Pick the Lead a new contract is created for.
+        path: '/sales/contracts/launch',
         element: (
           <PermissionGuard permission="sales.leads.view">
             <ContractLaunchPage />
@@ -845,14 +855,6 @@ export const router = createBrowserRouter([
       },
       {
         path: '/sales/quotes',
-        element: (
-          <PermissionGuard permission="billing.quotes.manage">
-            <EnterpriseQuotesPage />
-          </PermissionGuard>
-        ),
-      },
-      {
-        path: '/sales/contracts',
         element: (
           <PermissionGuard permission="billing.quotes.manage">
             <EnterpriseQuotesPage />

@@ -162,14 +162,14 @@ async function downloadContractPdf(contract: EnterpriseContract) {
   }
 }
 
-export const EnterpriseQuotesPage: React.FC = () => {
+export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initialTab = 'OVERVIEW' }) => {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const canManageQuotes = hasPermission('billing.quotes.manage') || hasPermission('sales.leads.manage');
   const canManageContracts = hasPermission('sales.leads.manage') || hasPermission('sales.contracts.review') || true;
 
   // 7 Tabs
-  const [activeTab, setActiveTab] = useState<MainTab>('OVERVIEW');
+  const [activeTab, setActiveTab] = useState<MainTab>(initialTab);
   const [isCompactTabs, setIsCompactTabs] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
@@ -509,7 +509,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => navigate('/sales/contracts/new')}
+              onClick={() => navigate('/sales/contracts/launch')}
               className="inline-flex items-center gap-1.5 text-xs bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs"
             >
               <FileCheck className="w-3.5 h-3.5" />
@@ -1400,7 +1400,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => navigate('/sales/contracts/new')}
+                onClick={() => navigate('/sales/contracts/launch')}
                 className="h-8 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-3 inline-flex items-center gap-1.5 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />

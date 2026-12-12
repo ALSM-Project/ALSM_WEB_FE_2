@@ -21,6 +21,11 @@ vi.mock('../api/contracts.api', () => ({
   },
 }));
 
+const auth = vi.hoisted(() => ({ isPlatformAdmin: false }));
+vi.mock('@/features/auth/hooks/useAuth', () => ({
+  useAuth: () => ({ user: { id: 'staff-1', isPlatformAdmin: auth.isPlatformAdmin }, isLoading: false }),
+}));
+
 describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -29,6 +34,7 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    auth.isPlatformAdmin = false;
     vi.mocked(contractsApi.getSelectableCustomers).mockImplementation(async ({ leadId } = {}) => ({
       recommendedOrganizationId: leadId === 'lead-fpt-01' ? 'org-fpt-01' : undefined,
       organizations: [
@@ -364,5 +370,47 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
     expect(contractsApi.getPdf).toHaveBeenCalledWith('ctr-123', true);
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:fixture-contract'), { timeout: 2500 });
+  });
+
+  it('lets a Platform Admin approve and send a contract still in review', async () => {
+    auth.isPlatformAdmin = true;
+    const inReview = {
+      id: 'ctr-9',
+      contractNumber: 'ALSM-CTR-2026-0009',
+      title: 'Agreement',
+      status: 'DRAFT',
+      lifecycleStatus: 'INTERNAL_REVIEW',
+      totalValue: 110000,
+      currency: 'VND',
+      customer: { companyName: 'Hoang Workspace', contactEmail: 'buyer@customer.vn' },
+      signingProcess: { providerSigningStatus: 'SIGNED', customerSigningStatus: 'PENDING' },
+      clauses: [],
+      milestones: [],
+      paymentSchedule: [],
+      amendments: [],
+      auditTrail: [],
+      createdAt: '2026-12-12T00:00:00Z',
+    };
+    (contractsApi.getContractById as any)
+      .mockResolvedValueOnce(inReview)
+      .mockResolvedValue({ ...inReview, lifecycleStatus: 'SENT_TO_CUSTOMER' });
+    (contractsApi.reviewContract as any).mockResolvedValue({ ...inReview, lifecycleStatus: 'READY_FOR_SIGNATURE' });
+    (contractsApi.sendToCustomer as any).mockResolvedValue({ success: true, signingLink: '/contracts/ctr-9' });
+
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/ctr-9']}>
+        <Routes>
+          <Route path="/sales/contracts/:id" element={<ContractDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /approve & send to customer/i }));
+
+    await waitFor(() => expect(contractsApi.sendToCustomer).toHaveBeenCalledWith('ctr-9'));
+    expect(contractsApi.reviewContract).toHaveBeenCalledWith('ctr-9', 'APPROVE', expect.any(String));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /approve & send to customer/i })).not.toBeInTheDocument(),
+    );
   });
 });
