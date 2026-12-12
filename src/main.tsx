@@ -5,12 +5,14 @@ import './index.css';
 import { apiClient } from './services/api/apiClient';
 import { tokenStore } from './services/api/tokenStore';
 import { env } from './shared/constants/env';
+import { staffLoginUrl } from './app/handoffUrl';
 
 apiClient.setAuthFailureHandler(() => {
   tokenStore.clear();
   const loginUrl = env.userPortalUrl;
   if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/auth')) {
-    window.location.href = `${loginUrl}/login`;
+    const destination = window.location.pathname + window.location.search + window.location.hash;
+    window.location.href = staffLoginUrl(loginUrl, window.location.origin, destination) || `${loginUrl}/login`;
   }
 });
 

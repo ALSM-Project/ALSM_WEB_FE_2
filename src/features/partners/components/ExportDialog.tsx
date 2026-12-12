@@ -8,7 +8,7 @@ import {
   PartnerExportOptions,
   PartnerExportPreview,
 } from '../types/partner.types';
-import { Mail, CheckCircle2, AlertTriangle, Download, Send, Loader2, RotateCcw, Info } from 'lucide-react';
+import { Mail, CheckCircle2, AlertTriangle, Download, Send, Loader2, RotateCcw, Info, Hammer } from 'lucide-react';
 import { isServerProject, partnersApi } from '../api/partners.api';
 
 interface ExportDialogProps {
@@ -58,6 +58,9 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
   const [retrying, setRetrying] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [generatedBundle, setGeneratedBundle] = useState<ExportBundleInfo | null>(null);
+  const [rtrStatus, setRtrStatus] = useState<string>('BUILD_NOT_EXECUTED');
+  const [rtrEnabled, setRtrEnabled] = useState(true);
+  const [rtrBuilding, setRtrBuilding] = useState(false);
 
   // Keyed on the ids so a workspace refresh with the same items does not re-run the preview.
   const itemKey = items.map((i) => i.id).join(',');
@@ -179,6 +182,66 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [isOpen, generatedBundle, onClose]);
+
+  const rtrPayload = useMemo(
+    () => ({
+      outputOption: 'scaffold',
+      frameworkTarget: isJava ? 'java-17' : 'react-19',
+      stylingOption: 'tailwind',
+      includeTypeScriptStrict: includeTs,
+      includeUnitTests: includeTests,
+      includeStorybook: false,
+      includeDocumentation: includeDocs,
+      ...(includeMigratedData ? { includeMigratedData: true } : {}),
+      selectedScreenIds,
+      projectName: project.name,
+    }),
+    [isJava, includeTs, includeTests, includeDocs, includeMigratedData, selectedScreenIds, project.name],
+  );
+
+  useEffect(() => {
+    if (!isOpen || !isServer || !canExport || selectedScreenIds.length === 0) return;
+    if (typeof partnersApi.getReadyToRunBuildStatus !== 'function') return;
+    let cancelled = false;
+    partnersApi
+      .getReadyToRunBuildStatus(project.id, rtrPayload)
+      .then((res) => {
+        if (!cancelled) {
+          setRtrEnabled(res.readyToRunEnabled);
+          setRtrStatus(res.uiStatus);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isServer, canExport, project.id, selectedScreenIds, rtrPayload]);
+
+  const handleBuildReadyToRun = async () => {
+    setActionError(null);
+    setRtrBuilding(true);
+    try {
+      const res = await partnersApi.triggerReadyToRunBuild(project.id, rtrPayload);
+      setRtrStatus(res.uiStatus);
+    } catch (err) {
+      setActionError(messageOf(err, 'Ready-to-Run build failed.'));
+    } finally {
+      setRtrBuilding(false);
+    }
+  };
+
+  const handleDownloadReadyToRun = async () => {
+    setActionError(null);
+    setDownloading(true);
+    try {
+      const slug = (project.name || 'modernized').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      await partnersApi.downloadReadyToRunZip(project.id, rtrPayload, `${slug}-ready-to-run.zip`);
+    } catch (err) {
+      setActionError(messageOf(err, 'Ready-to-Run ZIP could not be downloaded.'));
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const handleDownloadDirectly = async () => {
     setActionError(null);
@@ -431,6 +494,31 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
               Cancel
             </Button>
             <div className="flex gap-2">
+              {canExport && isServer && rtrEnabled && (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={handleBuildReadyToRun}
+                    isLoading={rtrBuilding}
+                    disabled={actionsDisabled || rtrBuilding}
+                    className="flex items-center gap-1.5 px-3 py-2"
+                  >
+                    <Hammer className="w-3.5 h-3.5" />
+                    {rtrStatus === 'ARTIFACT_READY' ? 'Artifact Ready' : 'Build Ready-to-Run'}
+                  </Button>
+                  {rtrStatus === 'ARTIFACT_READY' && (
+                    <Button
+                      variant="outline"
+                      onClick={handleDownloadReadyToRun}
+                      isLoading={downloading}
+                      disabled={actionsDisabled}
+                      className="flex items-center gap-1.5 px-3 py-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Ready-to-Run ZIP
+                    </Button>
+                  )}
+                </>
+              )}
               {canExport && (
                 <Button
                   variant="outline"

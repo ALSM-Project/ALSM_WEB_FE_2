@@ -121,6 +121,7 @@ export interface ContractAmendmentItem {
 }
 
 export interface EnterpriseContract {
+  billingTerms?: Record<string, unknown>;
   id: string;
   contractNumber: string;
   title: string;
@@ -365,8 +366,14 @@ export const contractsApi = {
     return apiClient.get<{ templates: any[]; clauses: ContractClause[] }>('/enterprise-contracts/templates');
   },
 
-  getSelectableCustomers: async (): Promise<{ organizations: any[]; leads: any[] }> => {
-    return apiClient.get<{ organizations: any[]; leads: any[] }>('/enterprise-contracts/customers');
+  getSelectableCustomers: (selection: { leadId?: string; organizationId?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (selection.leadId) query.set('leadId', selection.leadId);
+    if (selection.organizationId) query.set('organizationId', selection.organizationId);
+    const search = query.toString();
+    return apiClient.get<{ organizations: any[]; leads: any[]; recommendedOrganizationId?: string }>(
+      `/enterprise-contracts/customers${search ? `?${search}` : ''}`,
+    );
   },
 
   getPdf: (contractId: string, download = false): Promise<Blob> => {

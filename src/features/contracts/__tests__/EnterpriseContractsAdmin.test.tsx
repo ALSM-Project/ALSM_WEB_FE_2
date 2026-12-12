@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CreateContractWizardPage } from '../pages/CreateContractWizardPage';
 import { ContractDetailPage } from '../pages/ContractDetailPage';
@@ -29,7 +29,8 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (contractsApi.getSelectableCustomers as any).mockResolvedValue({
+    vi.mocked(contractsApi.getSelectableCustomers).mockImplementation(async ({ leadId } = {}) => ({
+      recommendedOrganizationId: leadId === 'lead-fpt-01' ? 'org-fpt-01' : undefined,
       organizations: [
         {
           id: 'org-fpt-01',
@@ -45,13 +46,17 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
         {
           id: 'lead-fpt-01',
           company: 'fpt software',
+          organizationId: 'crm-scoped-tenant',
+          taxId: '0101234567',
+          address: 'Duy Tan, Cau Giay, Hanoi',
           contactName: 'Cuong Nguyen',
+          contactTitle: 'Technology Director',
           email: 'cuong@fpt.com',
           phone: '+8498888888',
           estimatedValue: 85000000,
         },
       ],
-    });
+    }));
 
     (contractsApi.getTemplatesAndClauses as any).mockResolvedValue({
       templates: [{ id: 'tmpl-1', name: 'Standard SOW' }],
@@ -65,7 +70,7 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
     });
   });
 
-  it('renders 6-step CreateContractWizardPage and navigates through steps', async () => {
+  it('renders the CreateContractWizardPage and continues after the lead fills the customer fields', async () => {
     render(
       <MemoryRouter initialEntries={['/sales/contracts/new?leadId=lead-fpt-01']}>
         <Routes>
@@ -85,11 +90,188 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
     expect(screen.getByText('Legal Clauses')).toBeInTheDocument();
     expect(screen.getByText('Generate Draft')).toBeInTheDocument();
 
-    // Click Continue to step 2
+    await screen.findByDisplayValue('fpt software');
+    expect(screen.getByRole('combobox', { name: /organization tenant/i })).toHaveValue('org-fpt-01');
+    expect(contractsApi.getSelectableCustomers).toHaveBeenCalledWith(expect.objectContaining({ leadId: 'lead-fpt-01' }));
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     await waitFor(() => {
       expect(screen.getByText(/Step 2: Choose Service Track & Contract Category/i)).toBeInTheDocument();
     });
+  });
+
+  it('returns to Step 1 when the selected organization becomes unavailable during submission', async () => {
+    vi.mocked(contractsApi.createContract).mockRejectedValueOnce({
+      response: { data: { code: 'CONTRACT_ORGANIZATION_NOT_FOUND', message: 'A scheduled contract requires an existing organization.' } },
+    });
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?orgId=org-fpt-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('FPT Software Corp');
+    for (let step = 1; step < 7; step += 1) fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The selected organization is unavailable.');
+    expect(screen.getByRole('combobox', { name: /organization tenant/i })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: /^legal representative/i })).toHaveValue('Nguyen Van A');
+  });
+
+  it('stays on Step 1 until an organization and required legal information are supplied', async () => {
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?orgId=org-fpt-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('FPT Software Corp');
+    const organization = screen.getByRole('combobox', { name: /organization tenant/i });
+    const representative = screen.getByRole('textbox', { name: /^legal representative/i });
+    const email = screen.getByRole('textbox', { name: /signatory email/i });
+    const next = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    fireEvent.change(organization, { target: { value: '' } });
+    next();
+    expect(organization).toHaveAccessibleDescription('Select an existing organization.');
+    fireEvent.change(organization, { target: { value: 'org-fpt-01' } });
+    fireEvent.change(representative, { target: { value: '  ' } });
+    fireEvent.change(email, { target: { value: 'invalid' } });
+    next();
+    expect(screen.getByRole('heading', { name: /Step 1:/i })).toBeInTheDocument();
+    expect(representative).toHaveAccessibleDescription('Enter the full legal representative name.');
+    expect(email).toHaveAccessibleDescription('Enter a valid signatory email.');
+
+    fireEvent.change(representative, { target: { value: 'Nguyen Van A' } });
+    fireEvent.change(email, { target: { value: 'contact@fpt.com' } });
+    next();
+    expect(screen.getByRole('heading', { name: /Step 2:/i })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['SELF_SERVICE_CONVERSION', 'SELF_SERVICE_SUBSCRIPTION', 'Platform-Based Modernization'],
+    ['WE_CONVERT_FOR_YOU', 'MANAGED_CONVERSION_SOW', 'Managed Modernization Services'],
+  ])('keeps both contract selectors in sync and saves the correct type for %s', async (mode, type, trackLabel) => {
+    (contractsApi.createContract as any).mockResolvedValue({ id: 'contract-type-test' });
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?orgId=org-fpt-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+          <Route path="/sales/contracts/:id" element={<p>Draft created</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('FPT Software Corp');
+    const next = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    next();
+
+    const dropdown = screen.getByRole('combobox', { name: 'Contract Type' });
+    expect(within(dropdown).getAllByRole('option').map(option => option.textContent)).toEqual([
+      'Platform-Based Modernization Agreement', 'Managed Conversion SOW',
+    ]);
+    fireEvent.click(screen.getByText('Platform-Based Modernization', { exact: true }));
+    expect(dropdown).toHaveValue('SELF_SERVICE_CONVERSION');
+    fireEvent.click(screen.getByText('Managed Modernization Services', { exact: true }));
+    expect(dropdown).toHaveValue('WE_CONVERT_FOR_YOU');
+    fireEvent.change(dropdown, { target: { value: mode } });
+    expect(within(screen.getByText(trackLabel, { exact: true }).parentElement!).getByText('Selected')).toBeInTheDocument();
+
+    for (let index = 0; index < 5; index += 1) next();
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
+    await screen.findByText('Draft created');
+    expect(contractsApi.createContract).toHaveBeenCalledWith(expect.objectContaining({ serviceMode: mode, contractType: type }));
+  });
+
+  it('limits fixed payment dates to the current contract term and accepts both boundaries', async () => {
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?leadId=lead-fpt-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByText(/Step 1: Select Enterprise Customer & Legal Entity/i);
+    await screen.findByDisplayValue('fpt software');
+    const next = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    next();
+    fireEvent.change(screen.getByLabelText(/effective start date/i), { target: { value: '2026-12-12' } });
+    fireEvent.change(screen.getByLabelText(/expiration.*end date/i), { target: { value: '2027-01-12' } });
+    next();
+    next();
+    fireEvent.change(screen.getByLabelText(/payment mode/i), { target: { value: 'INSTALLMENT' } });
+    fireEvent.click(screen.getByRole('button', { name: /add payment stage/i }));
+    const stageNames = screen.getAllByRole('textbox', { name: 'Stage name' });
+    fireEvent.change(stageNames[1], { target: { value: 'Second payment' } });
+    fireEvent.change(stageNames[2], { target: { value: 'Final payment' } });
+    const percentages = screen.getAllByLabelText(/^percentage \(%\)$/i);
+    ['40', '30', '30'].forEach((value, index) => fireEvent.change(percentages[index], { target: { value } }));
+    const [secondDueDate, finalDueDate] = screen.getAllByLabelText(/^due date$/i);
+    for (const dueDate of [secondDueDate, finalDueDate]) {
+      expect(dueDate).toHaveAttribute('min', '2026-12-12');
+      expect(dueDate).toHaveAttribute('max', '2027-01-12');
+      expect(dueDate).toHaveAccessibleDescription(/Due date range.*12 Dec 2026.*12 Jan 2027/);
+    }
+
+    fireEvent.change(secondDueDate, { target: { value: '2026-12-11' } });
+    fireEvent.change(finalDueDate, { target: { value: '2027-01-13' } });
+    next();
+    expect(screen.getByText(/Stage 2: choose a due date between/i)).toBeInTheDocument();
+    expect(secondDueDate).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(secondDueDate, { target: { value: '2026-12-12' } });
+    next();
+    expect(screen.getByText(/Stage 3: choose a due date between/i)).toBeInTheDocument();
+    fireEvent.change(finalDueDate, { target: { value: '2027-01-12' } });
+    next();
+    expect(screen.getByText(/Step 5: Approved Legal Clauses/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Contract Type', { exact: true }));
+    fireEvent.change(screen.getByLabelText(/expiration.*end date/i), { target: { value: '2027-01-11' } });
+    next();
+    next();
+    expect(screen.getAllByLabelText(/^due date$/i)[1]).toHaveAttribute('max', '2027-01-11');
+    next();
+    expect(screen.getByText(/Stage 3: choose a due date between 2026-12-12 and 2027-01-11/i)).toBeInTheDocument();
+  });
+
+  it('flags blank stage names on Step 4 before continuing', async () => {
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?orgId=org-fpt-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('FPT Software Corp');
+    const next = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    next();
+    next();
+    next();
+    fireEvent.change(screen.getByLabelText(/payment mode/i), { target: { value: 'INSTALLMENT' } });
+    fireEvent.click(screen.getByRole('button', { name: /add payment stage/i }));
+    const percentages = screen.getAllByLabelText(/^percentage \(%\)$/i);
+    ['40', '30', '30'].forEach((value, index) => fireEvent.change(percentages[index], { target: { value } }));
+    for (const date of screen.getAllByLabelText(/^due date$/i)) {
+      fireEvent.change(date, { target: { value: date.getAttribute('max') } });
+    }
+
+    const [initialName, secondName, finalName] = screen.getAllByRole('textbox', { name: 'Stage name' });
+    fireEvent.change(secondName, { target: { value: '   ' } });
+    fireEvent.blur(secondName);
+    expect(secondName).toHaveAccessibleDescription('Enter a stage name.');
+    expect(finalName).toHaveAttribute('aria-invalid', 'false');
+    next();
+    expect(screen.getByText('Stage 2: Enter a stage name.')).toBeInTheDocument();
+    expect(initialName).toHaveAttribute('aria-invalid', 'false');
+    expect(finalName).toHaveAccessibleDescription('Enter a stage name.');
+    expect(contractsApi.createContract).not.toHaveBeenCalled();
+
+    fireEvent.change(secondName, { target: { value: 'Second payment' } });
+    next();
+    expect(screen.getByText('Stage 3: Enter a stage name.')).toBeInTheDocument();
+    fireEvent.change(finalName, { target: { value: 'Final payment' } });
+    next();
+    expect(screen.getByText(/Step 5: Approved Legal Clauses/i)).toBeInTheDocument();
   });
 
   it('renders 14-section ContractDetailPage with tabs and action buttons', async () => {

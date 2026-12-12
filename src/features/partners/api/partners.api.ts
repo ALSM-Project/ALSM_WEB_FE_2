@@ -957,6 +957,31 @@ export const partnersApi = {
     );
   },
 
+  async createUploadSession(
+    projectId: string,
+    files: { clientFileId: string; fileName: string; relativePath?: string; sizeBytes: number }[],
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.post(`/projects/${projectId}/conversion-sources/sessions`, { files });
+  },
+
+  async getUploadSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.get(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}`);
+  },
+
+  async finalizeUploadSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.post(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}/finalize`);
+  },
+
+  async cancelUploadSession(projectId: string, sessionId: string): Promise<void> {
+    await apiClient.post(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}/cancel`);
+  },
+
   // 11b. Upload source files (UC-46). Real backend projects get a multipart POST to
   // /projects/:id/conversion-sources (all files in one request so COBOL copybooks resolve
   // against the whole bundle). Browser-only demo projects are registered locally and the
@@ -965,6 +990,14 @@ export const partnersApi = {
     projectId: string,
     files: File[],
     onProgress?: (percent: number) => void,
+    options?: {
+      sessionId?: string;
+      batchId?: string;
+      idempotencyKey?: string;
+      deferDependencyAnalysis?: boolean;
+      signal?: AbortSignal;
+      timeout?: number;
+    },
   ): Promise<SourceUploadResult> {
     if (!isServerProject(projectId)) {
       throw new PartnerUploadError(
@@ -974,16 +1007,27 @@ export const partnersApi = {
 
     const form = new FormData();
     files.forEach((f) => form.append('files', f, f.name));
+    const url = options?.deferDependencyAnalysis
+      ? `/projects/${projectId}/conversion-sources?deferDependencyAnalysis=true`
+      : `/projects/${projectId}/conversion-sources`;
+    const uploadTimeoutMs = options?.timeout ?? Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS ?? 120000);
     let response: ConversionSourceUploadResponse;
     try {
       response = await apiClient.post<ConversionSourceUploadResponse>(
-        `/projects/${projectId}/conversion-sources`,
+        url,
         form,
         {
           // apiClient defaults to application/json, and axios then serializes a FormData
           // body to JSON - the files vanish and the server sees none. Declaring multipart
           // keeps the body intact; the browser adds the boundary itself.
-          headers: { 'Content-Type': 'multipart/form-data' },
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            ...(options?.sessionId ? { 'x-upload-session-id': options.sessionId } : {}),
+            ...(options?.batchId ? { 'x-upload-batch-id': options.batchId } : {}),
+            ...(options?.idempotencyKey ? { 'x-idempotency-key': options.idempotencyKey } : {}),
+          },
+          timeout: uploadTimeoutMs,
+          ...(options?.signal ? { signal: options.signal } : {}),
           onUploadProgress: (event: AxiosProgressEvent) => {
             if (!onProgress || !event.total) return;
             onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
@@ -1088,6 +1132,48 @@ export const partnersApi = {
       const blob = await apiClient.post<Blob>(`/projects/${projectId}/partner-export/download`, options, {
         responseType: 'blob',
       });
+      saveBlob(blob, filename);
+    } catch (err) {
+      throw await toPartnerExportError(err);
+    }
+  },
+
+  async getReadyToRunBuildStatus(projectId: string, payload: Record<string, unknown>) {
+    requireServerProjectForExport(projectId);
+    return apiClient.post<{
+      readyToRunEnabled: boolean;
+      supported: boolean;
+      unsupportedReason?: string;
+      uiStatus: string;
+      currentFingerprint: string;
+      artifact?: { artifactId: string; sizeBytes?: number; failureReason?: string; buildLogs?: string };
+    }>(`/projects/${projectId}/export/build-status`, payload);
+  },
+
+  async triggerReadyToRunBuild(projectId: string, payload: Record<string, unknown>) {
+    requireServerProjectForExport(projectId);
+    return apiClient.post<{
+      readyToRunEnabled: boolean;
+      supported: boolean;
+      uiStatus: string;
+      currentFingerprint: string;
+      artifact?: { artifactId: string; sizeBytes?: number; failureReason?: string; buildLogs?: string };
+      cacheHit?: boolean;
+    }>(`/projects/${projectId}/export/build`, payload);
+  },
+
+  async downloadReadyToRunZip(
+    projectId: string,
+    payload: Record<string, unknown>,
+    filename: string,
+  ): Promise<void> {
+    requireServerProjectForExport(projectId);
+    try {
+      const blob = await apiClient.post<Blob>(
+        `/projects/${projectId}/export/download`,
+        { ...payload, exportMode: 'ready-to-run' },
+        { responseType: 'blob' },
+      );
       saveBlob(blob, filename);
     } catch (err) {
       throw await toPartnerExportError(err);

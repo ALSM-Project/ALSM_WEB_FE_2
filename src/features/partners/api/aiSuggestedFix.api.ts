@@ -65,10 +65,20 @@ export const aiSuggestedFixApi = {
     );
   },
 
-  triggerValidationRun(projectId: string, conversionJobId: string): Promise<ValidationRunSummary> {
+  triggerValidationRun(
+    projectId: string,
+    conversionJobId: string,
+    targetFilePath?: string,
+  ): Promise<ValidationRunSummary> {
     return apiClient.post<ValidationRunSummary>(
       `/projects/${encodeURIComponent(projectId)}/conversions/${encodeURIComponent(conversionJobId)}/validation-runs`,
-      {},
+      targetFilePath ? { targetFilePath } : {},
+    );
+  },
+
+  getValidationRun(projectId: string, validationRunId: string): Promise<ValidationRunSummary> {
+    return apiClient.get<ValidationRunSummary>(
+      `/projects/${encodeURIComponent(projectId)}/validation-runs/${encodeURIComponent(validationRunId)}`,
     );
   },
 

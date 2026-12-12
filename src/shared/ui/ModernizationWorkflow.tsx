@@ -69,9 +69,9 @@ export const COBOL_WORKFLOW_STEPS: WorkflowStep[] = [
   },
   {
     id: 'validate',
-    label: 'Validate & Build',
-    sublabel: 'Scaffold & Compiler',
-    description: 'Assemble Spring Batch scaffold and verify compilation with Maven build verification.',
+    label: 'Validate Conversion',
+    sublabel: 'AI Validation',
+    description: 'Run AI validation on converted programs and review the findings.',
   },
   {
     id: 'review',

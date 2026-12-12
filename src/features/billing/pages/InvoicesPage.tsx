@@ -13,10 +13,12 @@ import {
 } from 'lucide-react';
 import { Card, Button, Input, Modal } from '@/shared/ui';
 import { invoicesApi } from '../api/invoices.api';
+import { ContractReceivables } from '../components/ContractReceivables';
 import { InvoiceDto, InvoiceStatus } from '../types/invoice';
 
 export const InvoicesPage: React.FC = () => {
   const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
+  const [showReceivables, setShowReceivables] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'ALL'>('ALL');
@@ -120,6 +122,9 @@ export const InvoicesPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowReceivables(value => !value)}>
+            {showReceivables ? 'Hide contract receivables' : 'Contract receivables'}
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -133,6 +138,7 @@ export const InvoicesPage: React.FC = () => {
         </div>
       </div>
 
+      {showReceivables && <ContractReceivables />}
       {/* KPI Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-4 bg-white border border-[#DCE3EC] rounded-xl shadow-xs">
