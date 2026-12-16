@@ -3,7 +3,7 @@ import { formatDate } from '@/shared/utils/date';
 import { NumericInput, type NumericDraft } from '@/shared/ui/NumericInput';
 
 export type Mode = 'ONE_TIME' | 'INSTALLMENT' | 'MILESTONE';
-type Trigger = 'SIGNED' | 'FIXED_DATE' | 'RELATIVE_DATE' | 'MILESTONE_ACCEPTED' | 'FINAL_ACCEPTANCE';
+type Trigger = 'SIGNED' | 'FIXED_DATE';
 export interface StageDraft {
   id: string;
   name: string;
@@ -101,9 +101,20 @@ export function schedulePayload(draft: ScheduleDraft, totalVnd: number, term: Co
       throw new Error(`Stage ${index + 1}: Days from condition must be a whole number >= 0.`);
     }
   }
+  const reminderTokens = draft.reminders
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
+  const reminderDays = reminderTokens.map(Number);
+  if (reminderDays.some(day => !Number.isInteger(day) || day < 0 || day > 365)) {
+    throw new Error('Reminder days before due date must be whole numbers between 0 and 365.');
+  }
+  if (new Set(reminderDays).size !== reminderDays.length) {
+    throw new Error('Reminder days before due date cannot contain duplicates.');
+  }
   return {
     mode: draft.mode, graceDays: draft.graceDays,
-    reminderDays: draft.reminders.trim() ? draft.reminders.split(',').map(item => Number(item.trim())) : [],
+    reminderDays,
     restrictedActions: draft.restrictions,
     activationStages: draft.stages.flatMap((stage, index) => stage.activation ? [index + 1] : []),
     deliveryStages: draft.stages.flatMap((stage, index) => stage.delivery ? [index + 1] : []),
@@ -112,7 +123,6 @@ export function schedulePayload(draft: ScheduleDraft, totalVnd: number, term: Co
       days: stage.trigger === 'FIXED_DATE' ? 0 : (stage.days as number),
       ...(draft.basis === 'PERCENT' ? { basisPoints: shares[index] } : { amountVnd: shares[index] }),
       ...(stage.trigger === 'FIXED_DATE' ? { paymentDate: stage.paymentDate } : {}),
-      ...(stage.trigger.includes('ACCEPTANCE') || stage.trigger === 'MILESTONE_ACCEPTED' ? { milestone: stage.milestone } : {}),
     })),
   };
 }
@@ -122,11 +132,10 @@ const restrictionLabels = {
   PROJECT_CREATE: 'New projects', SOURCE_UPLOAD: 'New source uploads', CONVERSION_START: 'New conversions',
   BUILD_REQUEST: 'New Ready-to-Run builds', DELIVERABLE_RELEASE: 'New deliverable releases',
 };
-const triggerLabels: Record<Trigger,string> = { SIGNED: 'Contract signed', FIXED_DATE: 'Fixed due date',
-  RELATIVE_DATE: 'Days after signing', MILESTONE_ACCEPTED: 'Milestone accepted', FINAL_ACCEPTANCE: 'Final acceptance' };
+const triggerLabels: Record<Trigger, string> = { SIGNED: 'Contract signed', FIXED_DATE: 'Fixed due date' };
 
-export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones, term, showErrors = false }: {
-  draft: ScheduleDraft; onChange: (next: ScheduleDraft) => void; totalVnd: number; milestones: { title: string }[]; term: ContractTerm;
+export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones: _milestones, term, showErrors = false }: {
+  draft: ScheduleDraft; onChange: (next: ScheduleDraft) => void; totalVnd: number; milestones?: { title: string }[]; term: ContractTerm;
   showErrors?: boolean;
 }) {
   const group = useId();
@@ -155,8 +164,7 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones, 
       <label>Payment mode<select className={inputClass} value={draft.mode} onChange={event => {
         const mode = event.target.value as Mode;
         if (mode === 'ONE_TIME') onChange({ ...initialSchedule(), graceDays: draft.graceDays, reminders: draft.reminders, restrictions: draft.restrictions });
-        else if (draft.mode === 'ONE_TIME') onChange({ ...draft, mode, stages: [{ ...draft.stages[0], value: '' },
-          { ...emptyStage(), trigger: mode === 'MILESTONE' ? 'MILESTONE_ACCEPTED' : 'FIXED_DATE' }] });
+        else if (draft.mode === 'ONE_TIME') onChange({ ...draft, mode, stages: [{ ...draft.stages[0], value: '' }, emptyStage()] });
         else onChange({ ...draft, mode });
       }}><option value="ONE_TIME">One-time payment</option><option value="INSTALLMENT">Installment payment</option><option value="MILESTONE">Milestone-based payment</option></select></label>
       <label>Allocation method<select className={inputClass} value={draft.basis} disabled={draft.mode === 'ONE_TIME'} onChange={event => onChange({
@@ -187,7 +195,10 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones, 
         {nameError && <p id={nameErrorId} className="mt-1 text-xs text-rose-700">{nameError}</p>}
       </div>
       <label>{draft.basis === 'PERCENT' ? 'Percentage (%)' : 'Amount (VND)'}<input className={inputClass} inputMode="decimal" disabled={draft.mode === 'ONE_TIME'} value={stage.value} onChange={event => patch(index, { value: event.target.value })} /></label>
-      <label>Payment condition<select className={inputClass} value={stage.trigger} onChange={event => patch(index, { trigger: event.target.value as Trigger })}>
+      <label>Payment condition<select className={inputClass} value={stage.trigger} onChange={event => {
+        const trigger = event.target.value as Trigger;
+        patch(index, { trigger, activation: trigger === 'SIGNED' });
+      }}>
         {Object.entries(triggerLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
       <label>Description<input className={inputClass} value={stage.description} onChange={event => patch(index, { description: event.target.value })} /></label>
@@ -196,9 +207,6 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones, 
         aria-describedby={`${group}-term`} aria-invalid={Boolean(stage.paymentDate && !isInContractTerm(stage.paymentDate, term))}
         onChange={event => patch(index, { paymentDate: event.target.value })} /></label> :
         <NumericInput label="Days from condition" className={inputClass} integer min={0} required validateOnBlur value={stage.days} onValueChange={days => patch(index, { days })} />}
-      {['MILESTONE_ACCEPTED', 'FINAL_ACCEPTANCE'].includes(stage.trigger) && <label>Milestone<select className={inputClass} value={stage.milestone} onChange={event => patch(index, { milestone: Number(event.target.value) })}>
-        {milestones.map((milestone, row) => <option key={row} value={row + 1}>{milestone.title}</option>)}
-      </select></label>}
       <label><input type="checkbox" checked={stage.activation} onChange={event => patch(index, { activation: event.target.checked })} /> Required for activation</label>
       <label><input type="checkbox" checked={stage.delivery} onChange={event => patch(index, { delivery: event.target.checked })} /> Required for delivery</label>
       <p className="text-sm text-slate-600">{shares[index].toLocaleString()} VND {draft.basis === 'AMOUNT' && total > 0n ? `· ${Number(shares[index] * 10000n / total) / 100}%` : ''}</p>

@@ -74,4 +74,56 @@ describe('LeadListPage Pagination Suite', () => {
     expect(screen.queryByText('Contact Person 6')).not.toBeInTheDocument();
     expect(screen.getAllByText('5').length).toBeGreaterThan(0);
   });
+
+  it('sorts leads from oldest to newest by default and toggles sort order', async () => {
+    const datedLeads: LeadDto[] = [
+      {
+        id: 'lead-newest',
+        contactName: 'Newest Contract',
+        company: 'Newest Co',
+        email: 'newest@example.com',
+        score: 90,
+        dealValue: 50000,
+        stage: 'WON',
+        createdAt: '2026-11-20T10:00:00.000Z',
+        source: 'CONTRACT',
+      },
+      {
+        id: 'lead-oldest',
+        contactName: 'Oldest Contract',
+        company: 'Oldest Co',
+        email: 'oldest@example.com',
+        score: 65,
+        dealValue: 10000,
+        stage: 'WON',
+        createdAt: '2026-11-18T10:00:00.000Z',
+        source: 'CONTRACT',
+      },
+    ] as unknown as LeadDto[];
+
+    (crmApi.getLeads as any).mockResolvedValue(datedLeads);
+
+    render(
+      <MemoryRouter>
+        <LeadListPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Oldest Contract')).toBeInTheDocument();
+    });
+
+    const rows = screen.getAllByRole('row');
+    // Row 0 is header; Row 1 should be oldest, Row 2 should be newest
+    expect(rows[1]).toHaveTextContent('Oldest Contract');
+    expect(rows[2]).toHaveTextContent('Newest Contract');
+
+    const sortBtn = screen.getByRole('button', { name: /Oldest to Newest/i });
+    fireEvent.click(sortBtn);
+    expect(screen.getByRole('button', { name: /Newest to Oldest/i })).toBeInTheDocument();
+
+    const rowsDesc = screen.getAllByRole('row');
+    expect(rowsDesc[1]).toHaveTextContent('Newest Contract');
+    expect(rowsDesc[2]).toHaveTextContent('Oldest Contract');
+  });
 });

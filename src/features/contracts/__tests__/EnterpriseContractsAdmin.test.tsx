@@ -98,6 +98,7 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
 
     await screen.findByDisplayValue('fpt software');
     expect(screen.getByRole('combobox', { name: /organization tenant/i })).toHaveValue('org-fpt-01');
+    expect(screen.getByRole('combobox', { name: /prefill from crm sales lead/i })).toHaveValue('lead-fpt-01');
     expect(contractsApi.getSelectableCustomers).toHaveBeenCalledWith(expect.objectContaining({ leadId: 'lead-fpt-01' }));
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     await waitFor(() => {
@@ -412,5 +413,114 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /approve & send to customer/i })).not.toBeInTheDocument(),
     );
+  });
+
+  it('keeps only Contract signed and Fixed due date options and syncs Required for activation', async () => {
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?orgId=org-fpt-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('FPT Software Corp');
+    const next = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    next();
+    next();
+    next();
+    fireEvent.change(screen.getByLabelText(/payment mode/i), { target: { value: 'INSTALLMENT' } });
+
+    const conditions = screen.getAllByLabelText(/payment condition/i);
+    expect(within(conditions[1]).getAllByRole('option').map(o => o.textContent)).toEqual([
+      'Contract signed',
+      'Fixed due date',
+    ]);
+
+    const activationBoxes = screen.getAllByLabelText(/required for activation/i);
+    expect(activationBoxes[0]).toBeChecked();
+    expect(activationBoxes[1]).not.toBeChecked();
+
+    fireEvent.change(conditions[1], { target: { value: 'SIGNED' } });
+    expect(activationBoxes[1]).toBeChecked();
+
+    fireEvent.change(conditions[1], { target: { value: 'FIXED_DATE' } });
+    expect(activationBoxes[1]).not.toBeChecked();
+  });
+
+  it('locks customer legal profile fields as read-only when the organization has a saved legal profile', async () => {
+    vi.mocked(contractsApi.getSelectableCustomers).mockResolvedValueOnce({
+      recommendedOrganizationId: 'org-locked-01',
+      organizations: [
+        {
+          id: 'org-locked-01',
+          name: "Cuong's Workspace",
+          legalCompanyName: 'Cong ty TNHH Mot Thanh Vien',
+          hasSavedLegalProfile: true,
+          taxId: '1234567890',
+          businessAddress: 'Cty TNHH 1TV',
+          representativeName: 'Nguyen Xuan Cuong',
+          representativeTitle: 'Authorized Signatory / Director',
+          contactEmail: 'cuong@fpt.edu.vn',
+          contactPhone: '0336810459',
+        },
+      ],
+      leads: [
+        {
+          id: 'lead-locked-01',
+          company: 'Client Workspace',
+          contactName: 'cuongnxde180042',
+          contactEmail: 'cuong@fpt.edu.vn',
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?leadId=lead-locked-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByDisplayValue('Cong ty TNHH Mot Thanh Vien');
+    expect(screen.getByText('Locked from Customer Legal Profile')).toBeInTheDocument();
+
+    const companyInput = screen.getByRole('textbox', { name: /customer legal name/i });
+    const taxInput = screen.getByRole('textbox', { name: /enterprise tax code/i });
+    const repInput = screen.getByRole('textbox', { name: /^legal representative/i });
+
+    expect(companyInput).toHaveAttribute('readonly');
+    expect(taxInput).toHaveAttribute('readonly');
+    expect(taxInput).toHaveValue('1234567890');
+    expect(repInput).toHaveAttribute('readonly');
+
+    fireEvent.change(companyInput, { target: { value: 'Edited Name' } });
+    fireEvent.change(taxInput, { target: { value: '9999999999' } });
+    expect(companyInput).toHaveValue('Cong ty TNHH Mot Thanh Vien');
+    expect(taxInput).toHaveValue('1234567890');
+  });
+
+  it('validates reminder days before due date on Step 4', async () => {
+    render(
+      <MemoryRouter initialEntries={['/sales/contracts/new?orgId=org-fpt-01']}>
+        <Routes>
+          <Route path="/sales/contracts/new" element={<CreateContractWizardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByDisplayValue('FPT Software Corp');
+    const next = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    next();
+    next();
+    next();
+
+    const reminderInput = screen.getByLabelText(/reminder days before due date/i);
+    fireEvent.change(reminderInput, { target: { value: '7, abc' } });
+    next();
+    expect(screen.getByText(/Reminder days before due date must be whole numbers between 0 and 365\./i)).toBeInTheDocument();
+
+    fireEvent.change(reminderInput, { target: { value: '7, 3, 0' } });
+    next();
+    expect(screen.getByText(/Step 5: Approved Legal Clauses/i)).toBeInTheDocument();
   });
 });

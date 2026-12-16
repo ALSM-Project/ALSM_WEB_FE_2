@@ -235,8 +235,16 @@ export const CreateContractWizardPage: React.FC = () => {
 
           const targetLead = leadDetail || matchedLead;
           if (targetLead) {
-            setSelectedLeadId(targetLead.id || targetLead._id);
-            const comp = targetLead.company || targetLead.companyName || (targetLead.title && !/^[a-f\d]{24}$/i.test(targetLead.title) ? targetLead.title : '') || targetLead.contactName || paramCompany || 'Enterprise Customer';
+            const targetId = targetLead.id || targetLead._id;
+            setSelectedLeadId(targetId);
+            if (!custRes.leads?.some((l) => (l.id || l._id) === targetId)) {
+              setLeadList((prev) => [targetLead, ...prev]);
+            }
+            const recommendedOrg = custRes.organizations?.find(
+              (o: any) => o.id === custRes.recommendedOrganizationId || o._id === custRes.recommendedOrganizationId,
+            );
+            const useOrgLegal = Boolean(recommendedOrg?.hasSavedLegalProfile);
+            const comp = (useOrgLegal && recommendedOrg?.legalCompanyName) || targetLead.company || targetLead.companyName || (targetLead.title && !/^[a-f\d]{24}$/i.test(targetLead.title) ? targetLead.title : '') || targetLead.contactName || recommendedOrg?.legalCompanyName || recommendedOrg?.name || paramCompany || 'Enterprise Customer';
             setTitle(`Enterprise Modernization Agreement - ${comp}`);
 
             const rawContact = (targetLead.contactName || '').trim();
@@ -247,12 +255,12 @@ export const CreateContractWizardPage: React.FC = () => {
 
             setCustomer({
               companyName: comp,
-              taxId: targetLead.taxId || '',
-              businessAddress: targetLead.businessAddress || targetLead.address || '',
-              representativeName: resolvedRepName,
-              representativeTitle: targetLead.representativeTitle || targetLead.contactTitle || '',
-              contactEmail: targetLead.signatoryEmail || targetLead.email || targetLead.contactEmail || paramEmail,
-              contactPhone: targetLead.phone || '',
+              taxId: (useOrgLegal && recommendedOrg?.taxId) || targetLead.taxId || recommendedOrg?.taxId || '',
+              businessAddress: (useOrgLegal && recommendedOrg?.businessAddress) || targetLead.businessAddress || targetLead.address || recommendedOrg?.businessAddress || '',
+              representativeName: (useOrgLegal && recommendedOrg?.representativeName) || resolvedRepName || recommendedOrg?.representativeName || '',
+              representativeTitle: (useOrgLegal && recommendedOrg?.representativeTitle) || targetLead.representativeTitle || targetLead.contactTitle || recommendedOrg?.representativeTitle || '',
+              contactEmail: (useOrgLegal && recommendedOrg?.contactEmail) || targetLead.signatoryEmail || targetLead.email || targetLead.contactEmail || recommendedOrg?.contactEmail || paramEmail,
+              contactPhone: (useOrgLegal && recommendedOrg?.contactPhone) || targetLead.phone || recommendedOrg?.contactPhone || '',
               contactPerson: rawContact,
               powerOfAttorneyRef: 'POA-2026-ALSM-01',
             });
@@ -286,7 +294,7 @@ export const CreateContractWizardPage: React.FC = () => {
         } else if (paramOrgId) {
           const matchedOrg = custRes.organizations?.find((o: any) => o.id === paramOrgId || o._id === paramOrgId);
           setSelectedOrgId(matchedOrg?.id ?? '');
-          const comp = matchedOrg?.name || matchedOrg?.companyName || paramCompany || 'Enterprise Organization';
+          const comp = matchedOrg?.legalCompanyName || matchedOrg?.name || matchedOrg?.companyName || paramCompany || 'Enterprise Organization';
           setTitle(`Enterprise Modernization Agreement - ${comp}`);
           setCustomer({
             companyName: comp,
@@ -302,7 +310,7 @@ export const CreateContractWizardPage: React.FC = () => {
           const first = custRes.organizations[0];
           setSelectedOrgId(first.id);
           setCustomer({
-            companyName: first.name,
+            companyName: first.legalCompanyName || first.name,
             taxId: first.taxId || '',
             businessAddress: first.businessAddress || '',
             representativeName: first.representativeName || '',
@@ -386,15 +394,40 @@ export const CreateContractWizardPage: React.FC = () => {
     }
     const found = orgList.find((o) => o.id === orgId);
     if (found) {
-      setCustomer((prev) => ({
-        ...prev,
-        companyName: found.name,
-        taxId: found.taxId || prev.taxId,
-        businessAddress: found.businessAddress || prev.businessAddress,
-        representativeName: found.representativeName || prev.representativeName,
-        representativeTitle: found.representativeTitle || prev.representativeTitle,
-        contactEmail: found.contactEmail || prev.contactEmail,
-      }));
+      setCustomer((prev) => {
+        if (found.hasSavedLegalProfile) {
+          return {
+            ...prev,
+            companyName: found.legalCompanyName || found.name || prev.companyName,
+            taxId: found.taxId || prev.taxId,
+            businessAddress: found.businessAddress || prev.businessAddress,
+            representativeName: found.representativeName || prev.representativeName,
+            representativeTitle: found.representativeTitle || prev.representativeTitle,
+            contactEmail: found.contactEmail || prev.contactEmail,
+            contactPhone: found.contactPhone || prev.contactPhone,
+          };
+        }
+        if (selectedLeadId) {
+          return {
+            ...prev,
+            companyName: prev.companyName || found.name,
+            taxId: prev.taxId || found.taxId,
+            businessAddress: prev.businessAddress || found.businessAddress,
+            representativeName: prev.representativeName || found.representativeName,
+            representativeTitle: prev.representativeTitle || found.representativeTitle,
+            contactEmail: prev.contactEmail || found.contactEmail,
+          };
+        }
+        return {
+          ...prev,
+          companyName: found.name,
+          taxId: found.taxId || prev.taxId,
+          businessAddress: found.businessAddress || prev.businessAddress,
+          representativeName: found.representativeName || prev.representativeName,
+          representativeTitle: found.representativeTitle || prev.representativeTitle,
+          contactEmail: found.contactEmail || prev.contactEmail,
+        };
+      });
     }
   };
 
@@ -432,6 +465,22 @@ export const CreateContractWizardPage: React.FC = () => {
         const result = await contractsApi.getSelectableCustomers({ leadId });
         setOrgList(result.organizations);
         setSelectedOrgId(result.recommendedOrganizationId ?? '');
+        const recommendedOrg = result.organizations?.find(
+          (o: any) => o.id === result.recommendedOrganizationId || o._id === result.recommendedOrganizationId,
+        );
+        if (recommendedOrg) {
+          const useOrgLegal = Boolean(recommendedOrg.hasSavedLegalProfile);
+          setCustomer((prev) => ({
+            ...prev,
+            companyName: (useOrgLegal && recommendedOrg.legalCompanyName) || prev.companyName,
+            taxId: (useOrgLegal && recommendedOrg.taxId) || prev.taxId || recommendedOrg.taxId || '',
+            businessAddress: (useOrgLegal && recommendedOrg.businessAddress) || prev.businessAddress || recommendedOrg.businessAddress || '',
+            representativeName: (useOrgLegal && recommendedOrg.representativeName) || prev.representativeName || recommendedOrg.representativeName || '',
+            representativeTitle: (useOrgLegal && recommendedOrg.representativeTitle) || prev.representativeTitle || recommendedOrg.representativeTitle || '',
+            contactEmail: (useOrgLegal && recommendedOrg.contactEmail) || prev.contactEmail || recommendedOrg.contactEmail || '',
+            contactPhone: (useOrgLegal && recommendedOrg.contactPhone) || prev.contactPhone || recommendedOrg.contactPhone || '',
+          }));
+        }
       } catch {
         setErrorMsg('Could not load the linked organization. Select an existing organization.');
       } finally {
@@ -462,14 +511,29 @@ export const CreateContractWizardPage: React.FC = () => {
     'aria-describedby': showCustomerErrors && customerErrors[field] ? `customer-${field}-error` : undefined,
   });
 
-  const customerInput = (field: RequiredCustomerField) => ({
-    ...customerValidationProps(field),
-    value: customer[field],
-    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-      const value = event.currentTarget.value;
-      setCustomer(previous => ({ ...previous, [field]: value }));
-    },
-  });
+  const selectedOrg = orgList.find((o) => o.id === selectedOrgId);
+  const hasLockedLegalProfile = Boolean(selectedOrg?.hasSavedLegalProfile);
+  const isCustomerFieldLocked = (field: RequiredCustomerField | 'contactPhone') => {
+    if (!hasLockedLegalProfile) return false;
+    if (field === 'contactPhone') return Boolean(selectedOrg?.contactPhone);
+    return true;
+  };
+  const lockedCustomerInputClass = 'w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 cursor-not-allowed focus:outline-none';
+
+  const customerInput = (field: RequiredCustomerField) => {
+    const locked = isCustomerFieldLocked(field);
+    return {
+      ...customerValidationProps(field),
+      value: customer[field],
+      readOnly: locked,
+      'aria-readonly': locked || undefined,
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (locked) return;
+        const value = event.currentTarget.value;
+        setCustomer(previous => ({ ...previous, [field]: value }));
+      },
+    };
+  };
 
   const validateCustomer = () => {
     if (Object.values(customerErrors).some(Boolean)) {
@@ -794,6 +858,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   <span className="text-xs text-[#244A70] font-bold">New Customer (Recommended)</span>
                 </div>
                 <select
+                  aria-label="Prefill from CRM Sales Lead"
                   value={selectedLeadId}
                   disabled={resolvingOrganization}
                   onChange={(e) => { void handleSelectLead(e.target.value); }}
@@ -813,9 +878,17 @@ export const CreateContractWizardPage: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-slate-100 space-y-4">
-              <h3 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
-                Customer Legal Entity Information
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
+                  Customer Legal Entity Information
+                </h3>
+                {hasLockedLegalProfile && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
+                    <Lock className="w-3 h-3 shrink-0" />
+                    Locked from Customer Legal Profile
+                  </span>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                 <div>
                   <label htmlFor="customer-companyName" className="block font-semibold text-slate-700 mb-1">
@@ -825,7 +898,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     type="text"
                     {...customerInput('companyName')}
                     placeholder="e.g. Fintech Nexus Ltd."
-                    className={customerInputClass}
+                    className={isCustomerFieldLocked('companyName') ? lockedCustomerInputClass : customerInputClass}
                   />
                   {customerFieldError('companyName')}
                 </div>
@@ -838,7 +911,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     type="text"
                     {...customerInput('taxId')}
                     placeholder="e.g. 0108849201"
-                    className={customerInputClass}
+                    className={isCustomerFieldLocked('taxId') ? lockedCustomerInputClass : customerInputClass}
                   />
                   {customerFieldError('taxId')}
                 </div>
@@ -854,7 +927,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     type="text"
                     {...customerInput('representativeName')}
                     placeholder="e.g. Nguyen Van Hoang (Full legal name)"
-                    className={customerInputClass}
+                    className={isCustomerFieldLocked('representativeName') ? lockedCustomerInputClass : customerInputClass}
                   />
                   {customerFieldError('representativeName')}
                 </div>
@@ -867,7 +940,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     type="text"
                     {...customerInput('representativeTitle')}
                     placeholder="e.g. Managing Director / CEO"
-                    className={customerInputClass}
+                    className={isCustomerFieldLocked('representativeTitle') ? lockedCustomerInputClass : customerInputClass}
                   />
                   {customerFieldError('representativeTitle')}
                 </div>
@@ -896,7 +969,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     type="email"
                     {...customerInput('contactEmail')}
                     placeholder="e.g. signatory@company.com"
-                    className={customerInputClass}
+                    className={isCustomerFieldLocked('contactEmail') ? lockedCustomerInputClass : customerInputClass}
                   />
                   {customerFieldError('contactEmail')}
                 </div>
@@ -908,9 +981,14 @@ export const CreateContractWizardPage: React.FC = () => {
                   <input
                     type="text"
                     value={customer.contactPhone || ''}
-                    onChange={(e) => setCustomer({ ...customer, contactPhone: e.target.value })}
+                    readOnly={isCustomerFieldLocked('contactPhone')}
+                    aria-readonly={isCustomerFieldLocked('contactPhone') || undefined}
+                    onChange={(e) => {
+                      if (isCustomerFieldLocked('contactPhone')) return;
+                      setCustomer({ ...customer, contactPhone: e.target.value });
+                    }}
                     placeholder="e.g. +84 24 3982 7710"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                    className={isCustomerFieldLocked('contactPhone') ? lockedCustomerInputClass : 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus'}
                   />
                 </div>
 
@@ -922,7 +1000,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     type="text"
                     {...customerInput('businessAddress')}
                     placeholder="e.g. Keangnam Landmark 72, Pham Hung, Nam Tu Liem, Hanoi, Vietnam"
-                    className={customerInputClass}
+                    className={isCustomerFieldLocked('businessAddress') ? lockedCustomerInputClass : customerInputClass}
                   />
                   {customerFieldError('businessAddress')}
                 </div>

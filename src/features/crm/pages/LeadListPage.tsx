@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Search, Plus, Phone, Mail, Building, 
+import {
+  Search, Plus, Phone, Mail, Building,
   ArrowRight, TrendingUp, Users, ArrowUpDown, UserCheck,
   ChevronLeft, ChevronRight
 } from 'lucide-react';
@@ -17,8 +17,8 @@ export const LeadListPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState('ALL');
-  type LeadSortOption = 'date_desc' | 'date_asc';
-  const [sortOption, setSortOption] = useState<LeadSortOption>('date_desc');
+  type LeadSortMode = 'CREATED_ASC' | 'CREATED_DESC' | 'SCORE_DESC' | 'SCORE_ASC';
+  const [sortMode, setSortMode] = useState<LeadSortMode>('CREATED_ASC');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
@@ -50,30 +50,50 @@ export const LeadListPage: React.FC = () => {
     fetchLeads();
   };
 
-  const sortedLeads = useMemo(() => {
-    const getLeadTimestamp = (lead: LeadDto) => {
-      const raw = lead.lastContactAt || lead.updatedAt || lead.createdAt;
-      if (!raw) return 0;
-      const ms = new Date(raw).getTime();
-      return Number.isNaN(ms) ? 0 : ms;
-    };
+  const getLeadTimestamp = (lead: LeadDto): number => {
+    const raw = lead.createdAt || lead.lastContactAt || lead.updatedAt;
+    if (!raw) return 0;
+    const ts = new Date(raw).getTime();
+    return Number.isFinite(ts) ? ts : 0;
+  };
 
+  const sortedLeads = useMemo(() => {
     return [...leads].sort((a, b) => {
-      switch (sortOption) {
-        case 'date_desc':
-          return getLeadTimestamp(b) - getLeadTimestamp(a);
-        case 'date_asc':
-          return getLeadTimestamp(a) - getLeadTimestamp(b);
-        default:
-          return getLeadTimestamp(b) - getLeadTimestamp(a);
+      if (sortMode === 'CREATED_ASC') {
+        return getLeadTimestamp(a) - getLeadTimestamp(b);
       }
+      if (sortMode === 'CREATED_DESC') {
+        return getLeadTimestamp(b) - getLeadTimestamp(a);
+      }
+      if (sortMode === 'SCORE_DESC') {
+        return (b.score || 0) - (a.score || 0);
+      }
+      return (a.score || 0) - (b.score || 0);
     });
-  }, [leads, sortOption]);
+  }, [leads, sortMode]);
+
+  const cycleSortMode = () => {
+    setSortMode((prev) => {
+      if (prev === 'CREATED_ASC') return 'CREATED_DESC';
+      if (prev === 'CREATED_DESC') return 'SCORE_DESC';
+      if (prev === 'SCORE_DESC') return 'SCORE_ASC';
+      return 'CREATED_ASC';
+    });
+  };
+
+  const sortLabel =
+    sortMode === 'CREATED_ASC'
+      ? 'Oldest to Newest'
+      : sortMode === 'CREATED_DESC'
+        ? 'Newest to Oldest'
+        : sortMode === 'SCORE_DESC'
+          ? 'Score: High-to-Low'
+          : 'Score: Low-to-High';
 
   // Reset to first page when filtering or searching
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, stageFilter, sortOption]);
+  }, [searchTerm, stageFilter, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(sortedLeads.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -133,26 +153,23 @@ export const LeadListPage: React.FC = () => {
       {/* Filter / Search Bar (Container-Aware: Segmented buttons on wide screens, Dropdown on narrow) */}
       <FilterToolbar
         compactBelow={1120}
-        hasActiveFilters={Boolean(searchTerm || stageFilter !== 'ALL' || sortOption !== 'date_desc')}
+        hasActiveFilters={Boolean(searchTerm || stageFilter !== 'ALL' || sortMode !== 'CREATED_ASC')}
         onResetFilters={() => {
           setSearchTerm('');
           setStageFilter('ALL');
-          setSortOption('date_desc');
+          setSortMode('CREATED_ASC');
           setCurrentPage(1);
         }}
         actions={
-          <div className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-[#DCE3EC] bg-white text-slate-700 shadow-2xs shrink-0">
+          <button
+            type="button"
+            onClick={cycleSortMode}
+            className="h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold border border-[#DCE3EC] bg-white text-[#17263A] hover:bg-slate-50 cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
+            title="Change lead sort order"
+          >
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-            <select
-              aria-label="Sort leads"
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value as LeadSortOption)}
-              className="bg-transparent text-xs font-semibold text-[#17263A] focus:outline-none cursor-pointer"
-            >
-              <option value="date_desc">Date: Newest First</option>
-              <option value="date_asc">Date: Oldest First</option>
-            </select>
-          </div>
+            <span>{sortLabel}</span>
+          </button>
         }
       >
         <form noValidate onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[220px]">

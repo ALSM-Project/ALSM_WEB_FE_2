@@ -317,9 +317,20 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
   const acceptedQuotes = quotes.filter((q) => q.status === 'ACCEPTED' || q.status === 'CONVERTED_TO_CONTRACT').length;
   const totalContracts = contracts.length;
 
-  const pendingSignatureList = contracts.filter(isContractPendingCustomerSign);
-  const activeContractsList = contracts.filter(isContractCustomerSigned);
-  const expiredContractsList = contracts.filter((c) => {
+  const sortedContracts = useMemo(() => {
+    return [...contracts].sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : NaN;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : NaN;
+      if (Number.isFinite(ta) && Number.isFinite(tb)) {
+        return ta - tb;
+      }
+      return 0;
+    });
+  }, [contracts]);
+
+  const pendingSignatureList = sortedContracts.filter(isContractPendingCustomerSign);
+  const activeContractsList = sortedContracts.filter(isContractCustomerSigned);
+  const expiredContractsList = sortedContracts.filter((c) => {
     const s = String(c.status || '').toUpperCase();
     const cs = String(c.contractStatus || '').toUpperCase();
     return s === 'EXPIRED' || s === 'TERMINATED' || cs === 'EXPIRED' || cs === 'TERMINATED';
@@ -421,7 +432,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
 
   // Filtered lists for the 7 tabs
   const pendingApprovalQuotes = quotes.filter((q) => q.status === 'PENDING_APPROVAL');
-  const pendingApprovalContracts = contracts.filter((c) => c.lifecycleStatus === 'INTERNAL_REVIEW' || c.status === 'DRAFT');
+  const pendingApprovalContracts = sortedContracts.filter((c) => c.lifecycleStatus === 'INTERNAL_REVIEW' || c.status === 'DRAFT');
 
   // Filtered contracts for the table
   const tableContracts = useMemo(() => {
@@ -430,8 +441,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
     if (activeTab === 'EXPIRED_TERMINATED') return expiredContractsList;
     if (contractSignatureFilter === 'SIGNED') return activeContractsList;
     if (contractSignatureFilter === 'UNSIGNED') return pendingSignatureList;
-    return contracts;
-  }, [activeTab, contractSignatureFilter, pendingSignatureList, activeContractsList, expiredContractsList, contracts]);
+    return sortedContracts;
+  }, [activeTab, contractSignatureFilter, pendingSignatureList, activeContractsList, expiredContractsList, sortedContracts]);
 
   // Paginated slices
   const paginatedPendingSignatures = useMemo(() => {
@@ -561,9 +572,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
         {/* 2. Pending Approval */}
         <div
           onClick={() => setActiveTab('PENDING_APPROVAL')}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${
-            activeTab === 'PENDING_APPROVAL' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${activeTab === 'PENDING_APPROVAL' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider block">
             Pending Approval
@@ -612,9 +622,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
           onClick={() => {
             setActiveTab('PENDING_SIGNATURE');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${
-            activeTab === 'PENDING_SIGNATURE' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${activeTab === 'PENDING_SIGNATURE' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider block">
             Awaiting Signature
@@ -630,9 +639,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
           onClick={() => {
             setActiveTab('ACTIVE_CONTRACTS');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-emerald-500 ${
-            activeTab === 'ACTIVE_CONTRACTS' ? 'border-emerald-500 ring-2 ring-emerald-300/20 bg-emerald-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-emerald-500 ${activeTab === 'ACTIVE_CONTRACTS' ? 'border-emerald-500 ring-2 ring-emerald-300/20 bg-emerald-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-emerald-800 uppercase tracking-wider block">
             Active Contracts
@@ -1581,7 +1589,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
             )}
           </div>
         </div>
-      )}
+        )}
 
       {/* Quote Preview Modal */}
       {previewQuote && (
