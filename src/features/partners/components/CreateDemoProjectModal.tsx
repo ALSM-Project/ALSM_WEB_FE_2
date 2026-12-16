@@ -82,7 +82,7 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [projectName, setProjectName] = useState('Demo Core Banking Showcase');
   const [description, setDescription] = useState('Interactive sandbox project demonstrating BMS 3270 screen and COBOL batch modernization');
-  const [targetFramework, setTargetFramework] = useState('React 19 + Java 17 / Spring Boot');
+  const [targetFramework, setTargetFramework] = useState('React 19 + Java / Spring Boot');
   const [files, setFiles] = useState<SampleFile[]>(DEFAULT_SAMPLE_FILES);
   const [createdProject, setCreatedProject] = useState<PartnerProject | null>(null);
 
@@ -90,7 +90,7 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
     setStep(1);
     setProjectName('Demo Core Banking Showcase');
     setDescription('Interactive sandbox project demonstrating BMS 3270 screen and COBOL batch modernization');
-    setTargetFramework('React 19 + Java 17 / Spring Boot');
+    setTargetFramework('React 19 + Java / Spring Boot');
     setFiles(DEFAULT_SAMPLE_FILES);
     setCreatedProject(null);
   };
@@ -206,7 +206,7 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
                 handleClose();
                 navigate(`/partners/projects/${createdProject.id}/workspace`);
               }}
-              className="bg-[#244A70] text-white hover:bg-[#244A70]"
+              className="bg-primary text-white hover:bg-primary-hover"
             >
               Open Conversion Workspace
               <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
@@ -222,7 +222,7 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
                 type="button"
                 onClick={() => setStep(1)}
                 className={`font-semibold pb-1 flex items-center gap-1.5 ${
-                  step === 1 ? 'text-[#244A70] border-b-2 border-[#244A70]' : 'text-[#8491A3]'
+                  step === 1 ? 'text-link border-b-2 border-[#244A70]' : 'text-[#8491A3]'
                 }`}
               >
                 <span className="w-5 h-5 rounded-full bg-[#DCE3EC] text-[#17263A] text-[11px] flex items-center justify-center font-bold">1</span>
@@ -232,7 +232,7 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
                 type="button"
                 onClick={() => setStep(2)}
                 className={`font-semibold pb-1 flex items-center gap-1.5 ${
-                  step === 2 ? 'text-[#244A70] border-b-2 border-[#244A70]' : 'text-[#8491A3]'
+                  step === 2 ? 'text-link border-b-2 border-[#244A70]' : 'text-[#8491A3]'
                 }`}
               >
                 <span className="w-5 h-5 rounded-full bg-[#DCE3EC] text-[#17263A] text-[11px] flex items-center justify-center font-bold">2</span>
@@ -242,7 +242,7 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
                 type="button"
                 onClick={() => setStep(3)}
                 className={`font-semibold pb-1 flex items-center gap-1.5 ${
-                  step === 3 ? 'text-[#244A70] border-b-2 border-[#244A70]' : 'text-[#8491A3]'
+                  step === 3 ? 'text-link border-b-2 border-[#244A70]' : 'text-[#8491A3]'
                 }`}
               >
                 <span className="w-5 h-5 rounded-full bg-[#DCE3EC] text-[#17263A] text-[11px] flex items-center justify-center font-bold">3</span>
@@ -278,7 +278,7 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                   placeholder="Explain the purpose of this demonstration..."
                 />
               </div>
@@ -290,11 +290,11 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
                 <select
                   value={targetFramework}
                   onChange={(e) => setTargetFramework(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                 >
-                  <option value="React 19 + Java 17 / Spring Boot">Full Stack (React 19 Frontend + Spring Boot 3.3 Backend)</option>
+                  <option value="React 19 + Java / Spring Boot">Full Stack (React 19 Frontend + Spring Boot 3.3 Backend)</option>
                   <option value="React 19 + Tailwind CSS">Frontend Only (BMS/DSPF to Modern React)</option>
-                  <option value="Spring Boot 3.3 + Java 17">Backend Only (COBOL to Java 17 Services)</option>
+                  <option value="Spring Boot 3.3 + Java">Backend Only (COBOL to Java Services)</option>
                 </select>
               </div>
 

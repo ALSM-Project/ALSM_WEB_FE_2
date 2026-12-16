@@ -76,7 +76,7 @@ export const WalletConnectPill: React.FC = () => {
             </div>
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1 text-[11px] text-[#8491A3] hover:text-[#244A70]"
+              className="flex items-center gap-1 text-[11px] text-[#8491A3] hover:text-link-hover"
               title="Copy address"
             >
               {copied ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
@@ -105,7 +105,7 @@ export const WalletConnectPill: React.FC = () => {
                     }}
                     className={`flex items-center justify-between px-2.5 py-1.5 rounded-md text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#EEF1F6] text-[#244A70] font-semibold border border-[#DCE3EC]'
+                        ? 'bg-brand-subtle text-link font-semibold border border-[#DCE3EC]'
                         : 'hover:bg-[#F8FAFC] text-[#17263A]'
                     }`}
                   >
@@ -127,7 +127,7 @@ export const WalletConnectPill: React.FC = () => {
                 setDropdownOpen(false);
                 navigate('/admin/web3');
               }}
-              className="flex items-center gap-1 text-[11px] font-semibold text-[#244A70] hover:underline"
+              className="flex items-center gap-1 text-[11px] font-semibold text-link hover:underline"
             >
               <span>Audit &amp; Simulator</span>
               <ExternalLink className="w-3 h-3" />

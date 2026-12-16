@@ -148,6 +148,14 @@ describe('Sales Reporting & Approval Permissions Catalog Integration', () => {
     expect(screen.getByText('Reject Discount Requests')).toBeInTheDocument();
     expect(screen.getByText('sales.discounts.reject')).toBeInTheDocument();
 
+    expect(screen.getAllByText(mockRoles[0].description)).toHaveLength(1);
+    const details = screen.getByLabelText('About View Sales Reports');
+    expect(details.closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(details);
+    expect(details.closest('details')).toHaveAttribute('open');
+    expect(screen.getByText(mockCatalogPermissions[0].description)).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'View Sales Reports' })).toBeChecked();
+
     // Verify all 5 are selected for Sales Manager
     expect(screen.getByText('5 / 5 SELECTED')).toBeInTheDocument();
   });
@@ -167,17 +175,15 @@ describe('Sales Reporting & Approval Permissions Catalog Integration', () => {
     });
 
     // Toggle off "Reject Discount Requests" checkbox
-    const rejectCheckbox = screen.getByLabelText((_content, element) => {
-      return element?.closest('div')?.textContent?.includes('sales.discounts.reject') ?? false;
-    });
+    const rejectCheckbox = screen.getByRole('checkbox', { name: 'Reject Discount Requests' });
 
     fireEvent.click(rejectCheckbox);
 
-    // Should indicate 4 / 5 selected and show Save Permission Changes button
+    // Should indicate 4 / 5 selected and show the Save changes button
     expect(screen.getByText('4 / 5 SELECTED')).toBeInTheDocument();
     expect(screen.getByText('You have unsaved permission changes for this role.')).toBeInTheDocument();
 
-    const saveButton = screen.getByRole('button', { name: /save permission changes/i });
+    const saveButton = screen.getByRole('button', { name: /save changes/i });
     expect(saveButton).toBeInTheDocument();
     fireEvent.click(saveButton);
 

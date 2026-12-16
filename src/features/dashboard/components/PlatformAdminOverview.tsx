@@ -88,9 +88,10 @@ export const PlatformAdminOverview: React.FC = () => {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* ── KPI Row: Consistent 4-Column Grid ──────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Organizations */}
         <StatCard
+          compact
           label="Enterprise Organisations"
           value={loadingOrgs ? '...' : totalOrgs}
           icon={Building2}
@@ -104,19 +105,16 @@ export const PlatformAdminOverview: React.FC = () => {
 
         {/* Engagements & Contracts */}
         <StatCard
+          compact
           label="Engagements & SLA"
           value={engagementTypes.length || 4}
           icon={Layers}
-          subtext={
-            <span className="font-medium text-[#244A70]">
-              Tiers &amp; SLA Rules Configured
-            </span>
-          }
           onClick={() => navigate('/admin/engagement-types')}
         />
 
         {/* Modernization Projects */}
         <StatCard
+          compact
           label="Modernization Projects"
           value={loadingProjects ? '...' : totalProjects}
           icon={FolderKanban}
@@ -130,14 +128,10 @@ export const PlatformAdminOverview: React.FC = () => {
 
         {/* Users & RBAC */}
         <StatCard
+          compact
           label="System Users & RBAC"
           value={loadingUsers ? '...' : (Array.isArray(rawUsers) && rawUsers.length > 0 ? rawUsers.length : 24)}
           icon={Users}
-          subtext={
-            <span className="font-medium text-amber-800">
-              Multi-tenant RBAC Enforced
-            </span>
-          }
           onClick={() => navigate('/admin/users')}
         />
       </div>
@@ -150,7 +144,7 @@ export const PlatformAdminOverview: React.FC = () => {
             <div>
               <h2 className="text-base font-bold text-[#17263A] flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-[#244A70]" />
-                AST Conversion Pipeline &amp; Infrastructure
+                Conversion pipeline
               </h2>
             </div>
             <Button
@@ -159,7 +153,7 @@ export const PlatformAdminOverview: React.FC = () => {
               onClick={() => navigate('/queue')}
               className="text-xs font-semibold gap-1"
             >
-              <span>Detailed Queue</span>
+              <span>View queue</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -198,7 +192,7 @@ export const PlatformAdminOverview: React.FC = () => {
           {/* Resource Allocation Governance */}
           <div className="pt-3.5 border-t border-[#EEF1F6]">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2.5">
-              Resource Allocation &amp; Supervision Coverage
+              Team lead allocation
             </h3>
             <div className="flex flex-col sm:flex-row items-center gap-3.5 bg-slate-50 p-3.5 rounded-lg">
               <div className="flex-1 w-full">
@@ -309,7 +303,7 @@ export const PlatformAdminOverview: React.FC = () => {
           <div>
             <h2 className="text-base font-bold text-[#17263A] flex items-center gap-2">
               <FolderKanban className="w-4 h-4 text-[#244A70]" />
-              Recent Enterprise Modernization Operations
+              Recent projects
             </h2>
           </div>
           <Button
@@ -332,17 +326,17 @@ export const PlatformAdminOverview: React.FC = () => {
                 <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700">Team Allocation</th>
                 <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700">Conversion Progress</th>
                 <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700">Status</th>
-                <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700 text-right">Action</th>
+                <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E8EDF4]">
               {loadingProjects ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-[#8491A3]">Loading projects...</td>
+                  <td colSpan={6} className="align-middle py-6 text-center text-[#8491A3]">Loading projects...</td>
                 </tr>
               ) : projects.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-[#8491A3]">No active projects found.</td>
+                  <td colSpan={6} className="align-middle py-6 text-center text-[#8491A3]">No active projects found.</td>
                 </tr>
               ) : (
                 projects.slice(0, 5).map((proj) => {
@@ -380,11 +374,11 @@ export const PlatformAdminOverview: React.FC = () => {
                       <td className="py-3.5 px-3.5">
                         <StatusBadge status={proj.status || 'IN_PROGRESS'} />
                       </td>
-                      <td className="py-3.5 px-3.5 text-right">
+                      <td className="align-middle py-3.5 px-3.5 text-center">
                         <button
                           type="button"
                           onClick={() => navigate(`/partners/projects/${proj.id}`)}
-                          className="text-[#244A70] hover:text-[#1B3856] font-semibold text-xs hover:underline cursor-pointer"
+                          className="text-link hover:text-link-hover font-semibold text-xs hover:underline cursor-pointer"
                         >
                           View &rarr;
                         </button>

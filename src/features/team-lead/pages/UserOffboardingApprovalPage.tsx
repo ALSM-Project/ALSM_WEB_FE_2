@@ -17,6 +17,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Button, Modal } from '@/shared/ui';
+import { ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import {
   offboardingApprovalApi,
   OffboardingRequestDto,
@@ -216,7 +217,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
           <button
             type="button"
             onClick={handleNavigateCreate}
-            className="inline-flex items-center justify-center gap-1.5 font-medium rounded-xl transition-colors bg-[#244A70] hover:bg-[#1b3855] text-white text-xs h-9 px-3.5 shadow-2xs cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 font-medium rounded-xl transition-colors bg-primary hover:bg-[#1b3855] text-white text-xs h-9 px-3.5 shadow-2xs cursor-pointer"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>Request Offboarding</span>
@@ -250,7 +251,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-white border border-[#DCE3EC] shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-[#8491A3] uppercase tracking-wider block">
@@ -307,44 +308,20 @@ export const UserOffboardingApprovalPage: React.FC = () => {
 
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 bg-[#F8FAFC] rounded-xl border border-[#DCE3EC] w-fit">
-          {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((status) => {
-            const label =
-              status === 'ALL'
-                ? 'All Requests'
-                : status === 'PENDING'
-                ? 'Pending Review'
-                : status === 'APPROVED'
-                ? 'Approved'
-                : 'Rejected';
-            const count =
-              status === 'ALL'
-                ? totalCount
-                : status === 'PENDING'
-                ? pendingCount
-                : status === 'APPROVED'
-                ? approvedCount
-                : rejectedCount;
-            const isSelected = statusFilter === status;
-            return (
-              <button
-                key={status}
-                onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-white text-[#17263A] shadow-2xs'
-                    : 'text-[#8491A3] hover:text-[#17263A]'
-                }`}
-              >
-                {status === 'PENDING' && <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />}
-                {status === 'APPROVED' && <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />}
-                {status === 'REJECTED' && <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" />}
-                <span>{label}</span>
-                <span className="font-mono text-slate-500">({count})</span>
-              </button>
-            );
-          })}
-        </div>
+        <ResponsiveOptionFilter
+          label="Status"
+          ariaLabel="Offboarding status filter"
+          collapseBelow={820}
+          showIcon={false}
+          value={statusFilter}
+          onChange={(st) => setStatusFilter(st as OffboardingRequestStatus | 'ALL')}
+          options={[
+            { value: 'ALL', label: `All Requests (${totalCount})` },
+            { value: 'PENDING', label: `Pending Review (${pendingCount})` },
+            { value: 'APPROVED', label: `Approved (${approvedCount})` },
+            { value: 'REJECTED', label: `Rejected (${rejectedCount})` },
+          ]}
+        />
 
         <div className="relative w-full sm:w-72">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8491A3] pointer-events-none shrink-0" />
@@ -353,7 +330,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
             placeholder="Search staff, team, requester..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full pl-9 pr-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
       </div>
@@ -387,7 +364,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                   <th className="py-3.5 px-4 sm:px-5">Successor</th>
                   <th className="py-3.5 px-4 sm:px-5">Reason</th>
                   <th className="py-3.5 px-4 sm:px-5">Status</th>
-                  <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+                  <th className="py-3.5 px-4 sm:px-5 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DCE3EC]">
@@ -492,8 +469,8 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                     </td>
 
                     {/* Actions */}
-                    <td className="py-4 px-4 sm:px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-2">
+                    <td className="align-middle py-4 px-4 sm:px-5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-center gap-2">
                         <Button
                           variant="secondary"
                           size="sm"
@@ -544,7 +521,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                   setItemsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="rounded-lg border border-[#DCE3EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none focus:border-[#244A70] cursor-pointer"
+                className="rounded-lg border border-[#DCE3EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none focus:border-focus cursor-pointer"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -622,7 +599,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                 placeholder="Add handover or archival instructions..."
                 value={approvalNote}
                 onChange={(e) => setApprovalNote(e.target.value)}
-                className="w-full text-xs p-2.5 border border-[#DCE3EC] rounded-xl outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 border border-[#DCE3EC] rounded-xl outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 
@@ -632,7 +609,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                   type="checkbox"
                   checked={approvalConfirmed}
                   onChange={(e) => setApprovalConfirmed(e.target.checked)}
-                  className="mt-0.5 rounded border-[#DCE3EC] text-[#244A70] focus:ring-[#244A70]"
+                  className="mt-0.5 rounded border-[#DCE3EC] text-[#244A70] focus:ring-focus"
                 />
                 <span className="text-slate-700 text-xs leading-relaxed">
                   I confirm that I have reviewed the resource impact. This action will immediately terminate active sessions, reassign projects, and deactivate this account.
@@ -652,7 +629,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                 type="button"
                 onClick={handleConfirmApprove}
                 disabled={isApproving || !approvalConfirmed}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#244A70] hover:bg-[#1b3855] disabled:opacity-50 text-white flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-primary hover:bg-[#1b3855] disabled:opacity-50 text-white flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
               >
                 {isApproving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 {isApproving ? 'Executing Offboard...' : 'Approve & Execute Offboarding'}
@@ -670,7 +647,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
         className="max-w-md"
       >
         {rejectTarget && (
-          <form onSubmit={handleConfirmReject} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleConfirmReject} className="space-y-4 text-xs">
             <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3EC]">
               <p className="text-xs text-slate-500">Target Staff Member:</p>
               <p className="font-bold text-[#17263A] text-sm mt-0.5">
@@ -711,7 +688,7 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                 placeholder="Optional internal reviewer note..."
                 value={rejectionNote}
                 onChange={(e) => setRejectionNote(e.target.value)}
-                className="w-full text-xs p-2.5 border border-[#DCE3EC] rounded-xl outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 border border-[#DCE3EC] rounded-xl outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 

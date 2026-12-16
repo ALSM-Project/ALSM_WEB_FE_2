@@ -16,7 +16,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
   const [phone, setPhone] = useState('');
   const [source, setSource] = useState('Website Inbound');
   const [dealValue, setDealValue] = useState(50000000);
-  const [score, setScore] = useState(50);
   const [assignedToName, setAssignedToName] = useState('Sarah Jenkins');
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -56,7 +55,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
         phone: phone.trim() || undefined,
         source,
         dealValue: Number(dealValue) || 50000000,
-        score: Number(score) || 50,
         assignedToName,
         notes: notes.trim() || undefined,
       });
@@ -78,7 +76,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Add New Commercial Sales Lead">
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMsg && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -153,7 +151,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
             <select
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Website Inbound">Website Inbound</option>
               <option value="Customer Conversation">Customer Conversation</option>
@@ -182,23 +180,11 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
           </div>
 
           <div>
-            <label className="block font-semibold text-[#17263A] mb-1">Qualification Score</label>
-            <Input
-              type="number"
-              min="0"
-              max="100"
-              value={score}
-              onChange={(e) => setScore(Number(e.target.value))}
-              className="text-xs"
-            />
-          </div>
-
-          <div>
             <label className="block font-semibold text-[#17263A] mb-1">Assigned Sales Rep</label>
             <select
               value={assignedToName}
               onChange={(e) => setAssignedToName(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Sarah Jenkins">Sarah Jenkins (Enterprise)</option>
               <option value="David Nguyen">David Nguyen (Commercial)</option>
@@ -214,7 +200,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Key modernization drivers, tech stack (COBOL/CICS/DB2), expected timeline..."
-            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -231,7 +217,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
               size="sm"
               type="submit"
               disabled={submitting}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               {submitting ? 'Creating Lead...' : 'Create Lead'}
             </Button>

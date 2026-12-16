@@ -4,12 +4,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   Flag,
   LoaderCircle,
   RefreshCw,
-  ShieldCheck,
   Star,
 } from 'lucide-react';
 import { adminQualityReviewService } from '../services/quality-review.service';
@@ -148,7 +146,7 @@ export const AdminQualityReviewPage: React.FC = () => {
   // ─── Render: Loading ──────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="p-8 max-w-5xl mx-auto flex flex-col items-center justify-center min-h-[400px] space-y-4">
+      <div className="w-full flex flex-col items-center justify-center min-h-[400px] space-y-4">
         <LoaderCircle className="w-8 h-8 text-blue-600 animate-spin" />
         <p className="text-sm font-medium text-slate-600">Loading conversion review details...</p>
       </div>
@@ -159,7 +157,7 @@ export const AdminQualityReviewPage: React.FC = () => {
   if (isError) {
     const message = conversionError(queryError);
     return (
-      <div className="p-8 max-w-5xl mx-auto space-y-4">
+      <div className="w-full space-y-4">
         <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-6 flex items-start space-x-3">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
@@ -183,29 +181,25 @@ export const AdminQualityReviewPage: React.FC = () => {
   const fileSummary = data?.fileSummary;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
         <div>
           <button
             type="button"
-            onClick={() => navigate(`/review?projectId=${encodeURIComponent(projectId)}`)}
+            onClick={() => navigate('/review')}
             className="inline-flex items-center space-x-1 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-2 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to conversions</span>
+            Back to reviews
           </button>
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-slate-900">Quality Review Oversight</h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Enterprise Admin
-            </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Job ID: <span className="font-mono text-slate-700">{conversionJobId}</span> · Project:{' '}
-            <span className="font-mono text-slate-700">{projectId}</span>
-          </p>
+          <details className="mt-2 text-xs text-slate-600">
+            <summary className="cursor-pointer">Reference IDs</summary>
+            <p className="mt-1 break-all">Job ID: <span className="font-mono text-slate-700">{conversionJobId}</span> · Project:{' '}
+            <span className="font-mono text-slate-700">{projectId}</span></p>
+          </details>
         </div>
 
         <button
@@ -320,7 +314,7 @@ export const AdminQualityReviewPage: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <h2 className="text-sm font-bold text-slate-900">Generated conversion files</h2>
         {resultQuery.isPending && <p role="status">Loading generated files...</p>}
-        {resultQuery.isError && <div role="alert"><p>Unable to load generated files: {conversionError(resultQuery.error)}</p><button className="text-blue-700 underline" onClick={() => resultQuery.refetch()}>Retry files</button></div>}
+        {resultQuery.isError && <div role="alert"><p>Unable to load generated files: {conversionError(resultQuery.error)}</p><button className="text-link underline" onClick={() => resultQuery.refetch()}>Retry files</button></div>}
         {resultQuery.data?.files.length === 0 && <p>No generated files were returned for this job.</p>}
         {resultQuery.data?.files.map((file) => <details key={file.relativePath} className="border rounded-lg p-3">
           <summary className="cursor-pointer font-mono text-xs">{file.relativePath}</summary>
@@ -340,9 +334,6 @@ export const AdminQualityReviewPage: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-5">
         <div>
           <h2 className="text-sm font-bold text-slate-900">Admin Status Override</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            As an Enterprise Administrator, you can override or resolve quality review decisions.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -410,7 +401,7 @@ export const AdminQualityReviewPage: React.FC = () => {
                 disabled={submitMutation.isPending}
                 className={`w-9 h-9 rounded-lg border font-bold text-xs transition-colors disabled:opacity-60 ${
                   adminScore === s
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -445,7 +436,7 @@ export const AdminQualityReviewPage: React.FC = () => {
             }}
             disabled={submitMutation.isPending}
             placeholder="Explain why this status was set or overridden..."
-            className="w-full text-xs font-mono p-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-slate-50 disabled:text-slate-400"
+            className="w-full text-xs font-mono p-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-slate-50 disabled:text-slate-400"
           />
         </div>
 
@@ -454,7 +445,7 @@ export const AdminQualityReviewPage: React.FC = () => {
             type="button"
             onClick={handleAdminSubmit}
             disabled={submitMutation.isPending || !data?.review || !resultQuery.isSuccess || resultQuery.data.files.length === 0}
-            className="px-5 py-2.5 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold transition-colors disabled:opacity-60 flex items-center space-x-2"
+            className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors disabled:opacity-60 flex items-center space-x-2"
           >
             {submitMutation.isPending ? (
               <>

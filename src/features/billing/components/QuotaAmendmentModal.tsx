@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, HardDrive, Monitor, ShieldCheck, X } from 'lucide-react';
-import { Button, toast } from '@/shared/ui';
+import { Button, toast, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import type { OrganizationUsageItem, QuotaAmendmentPayload } from '../types/organization-usage';
 
 interface QuotaAmendmentModalProps {
@@ -21,8 +21,8 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
   const [amendmentType, setAmendmentType] = useState<
     'CAPACITY_UPGRADE' | 'ADDITIONAL_SCREENS' | 'STORAGE_EXPANSION' | 'CONTRACT_RENEWAL'
   >('CAPACITY_UPGRADE');
-  const [screenDelta, setScreenDelta] = useState<number>(50);
-  const [storageDelta, setStorageDelta] = useState<number>(0);
+  const [screenDelta, setScreenDelta] = useState<NumericDraft>(50);
+  const [storageDelta, setStorageDelta] = useState<NumericDraft>(0);
   const [projectDelta, _setProjectDelta] = useState<number>(0);
   const [contractReference, setContractReference] = useState(
     org.contractNumber ? `${org.contractNumber}-AMD-01` : 'CTR-2026-AMD-001'
@@ -31,11 +31,17 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
 
   if (!isOpen) return null;
 
-  const newScreenCapacity = Math.max(0, org.screenCapacity + screenDelta);
-  const newStorageCapacity = Math.max(1, org.storageCapacityGb + storageDelta);
+  const newScreenCapacity = typeof screenDelta === 'number' ? Math.max(0, org.screenCapacity + screenDelta) : org.screenCapacity;
+  const newStorageCapacity = typeof storageDelta === 'number' ? Math.max(1, org.storageCapacityGb + storageDelta) : org.storageCapacityGb;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const screenErr = validateNumericDraft(screenDelta, { required: true, integer: true, allowNegative: true, label: 'Additional Screen Quota' });
+    const storageErr = validateNumericDraft(storageDelta, { required: true, integer: true, allowNegative: true, label: 'Additional Storage (GB)' });
+    if (screenErr || storageErr) {
+      toast.warning((screenErr || storageErr) as string);
+      return;
+    }
     if (!justification.trim()) {
       toast.warning('Business justification and approval reference are required.');
       return;
@@ -47,8 +53,8 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
 
     await onSubmit({
       amendmentType,
-      screenCapacityDelta: screenDelta !== 0 ? screenDelta : undefined,
-      storageGbDelta: storageDelta !== 0 ? storageDelta : undefined,
+      screenCapacityDelta: typeof screenDelta === 'number' && screenDelta !== 0 ? screenDelta : undefined,
+      storageGbDelta: typeof storageDelta === 'number' && storageDelta !== 0 ? storageDelta : undefined,
       projectCapacityDelta: projectDelta !== 0 ? projectDelta : undefined,
       contractReference: contractReference.trim(),
       justification: justification.trim(),
@@ -84,7 +90,7 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Amendment Category *
@@ -92,7 +98,7 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
             <select
               value={amendmentType}
               onChange={(e) => setAmendmentType(e.target.value as any)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="CAPACITY_UPGRADE">Capacity Upgrade (Additional Screens Bundle)</option>
               <option value="ADDITIONAL_SCREENS">Ad-hoc Screen Quota Expansion</option>
@@ -107,13 +113,15 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
                 Additional Screen Quota
               </label>
               <div className="relative">
-                <Monitor className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="number"
-                  step={10}
+                <Monitor className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 z-10 pointer-events-none" />
+                <NumericInput
                   value={screenDelta}
-                  onChange={(e) => setScreenDelta(Number(e.target.value))}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setScreenDelta}
+                  integer
+                  allowNegative
+                  required
+                  validateOnBlur
+                  className="pl-8 pr-3 py-1.5 text-xs border-slate-300 rounded-lg text-slate-800"
                 />
               </div>
               <span className="text-[11px] text-slate-500 mt-0.5 block">
@@ -126,13 +134,15 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
                 Additional Storage (GB)
               </label>
               <div className="relative">
-                <HardDrive className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="number"
-                  step={5}
+                <HardDrive className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 z-10 pointer-events-none" />
+                <NumericInput
                   value={storageDelta}
-                  onChange={(e) => setStorageDelta(Number(e.target.value))}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setStorageDelta}
+                  integer
+                  allowNegative
+                  required
+                  validateOnBlur
+                  className="pl-8 pr-3 py-1.5 text-xs border-slate-300 rounded-lg text-slate-800"
                 />
               </div>
               <span className="text-[11px] text-slate-500 mt-0.5 block">
@@ -152,7 +162,7 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
                 value={contractReference}
                 onChange={(e) => setContractReference(e.target.value)}
                 placeholder="e.g. CTR-2026-VCB-AMD-02"
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -167,7 +177,7 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
               onChange={(e) => setJustification(e.target.value)}
               placeholder="e.g. Customer purchased 50 screen extension under signed commercial amendment #02 approved by Head of Sales..."
               rows={3}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
               required
             />
           </div>

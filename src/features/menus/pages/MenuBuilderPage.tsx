@@ -271,7 +271,7 @@ export const MenuBuilderPage: React.FC = () => {
                 onClick={() => setIsExpandedAll(true)}
                 className={`flex items-center space-x-1 text-xs transition-all ${
                   isExpandedAll === true
-                    ? 'bg-[#EEF1F6] border-[#244A70] text-[#244A70] font-bold shadow-xs ring-2 ring-[#244A70]/20'
+                    ? 'bg-[#EEF1F6] border-[#244A70] text-link font-bold shadow-xs ring-2 ring-[#244A70]/20'
                     : 'text-[#8491A3]'
                 }`}
               >
@@ -284,7 +284,7 @@ export const MenuBuilderPage: React.FC = () => {
                 onClick={() => setIsExpandedAll(false)}
                 className={`flex items-center space-x-1 text-xs transition-all ${
                   isExpandedAll === false
-                    ? 'bg-[#EEF1F6] border-[#244A70] text-[#244A70] font-bold shadow-xs ring-2 ring-[#244A70]/20'
+                    ? 'bg-[#EEF1F6] border-[#244A70] text-link font-bold shadow-xs ring-2 ring-[#244A70]/20'
                     : 'text-[#8491A3]'
                 }`}
               >
@@ -315,7 +315,7 @@ export const MenuBuilderPage: React.FC = () => {
                     onClick={() => setModeFilter(m)}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
                       modeFilter === m
-                        ? 'bg-[#244A70] text-white shadow-2xs'
+                        ? 'bg-primary text-white shadow-2xs'
                         : 'text-[#8491A3] hover:bg-slate-200'
                     }`}
                   >

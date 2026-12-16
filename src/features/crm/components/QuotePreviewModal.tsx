@@ -232,7 +232,7 @@ export const QuotePreviewModal: React.FC<QuotePreviewModalProps> = ({
                   onCreateContractFromQuote(quote);
                   onClose();
                 }}
-                className="bg-[#244A70] hover:bg-[#1B3856] text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 Generate Contract
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />

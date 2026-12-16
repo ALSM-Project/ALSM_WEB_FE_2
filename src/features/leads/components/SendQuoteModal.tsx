@@ -3,6 +3,7 @@ import type { Lead, SendQuotePayload, SendQuoteResponse } from '../types/lead';
 import { useSendQuote } from '../hooks/useLeads';
 import { formatVnd } from '@/shared/utils/currency';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { NumericInput, type NumericDraft } from '@/shared/ui/NumericInput';
 import {
   X,
   Send,
@@ -53,11 +54,11 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
   const [projectScope, setProjectScope] = useState(
     'Automated conversion of legacy logic, screen definitions, and data schema migration.',
   );
-  const [amount, setAmount] = useState<number>(60000);
-  const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [amount, setAmount] = useState<NumericDraft>(60000);
+  const [discountPercent, setDiscountPercent] = useState<NumericDraft>(0);
   const [discountReason, setDiscountReason] = useState('');
   const [recipientEmail, setRecipientEmail] = useState('');
-  const [validityDays, setValidityDays] = useState<number>(30);
+  const [validityDays, setValidityDays] = useState<NumericDraft>(30);
   const [notes] = useState('');
 
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -82,9 +83,11 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
   if (!lead) return null;
 
   const isTerminalStatus = lead.status === 'WON' || lead.status === 'LOST';
-  const requiresApproval = discountPercent > 15;
-  const calculatedDiscountAmount = Math.round((amount * discountPercent) / 100);
-  const finalAmount = Math.max(0, amount - calculatedDiscountAmount);
+  const numAmount = typeof amount === 'number' ? amount : 0;
+  const numDiscount = typeof discountPercent === 'number' ? discountPercent : 0;
+  const requiresApproval = numDiscount > 15;
+  const calculatedDiscountAmount = Math.round((numAmount * numDiscount) / 100);
+  const finalAmount = Math.max(0, numAmount - calculatedDiscountAmount);
 
   const handleSelectPreset = (preset: (typeof PRESET_PLANS)[number]) => {
     setPlanName(preset.name);
@@ -96,10 +99,10 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
     if (!planName.trim()) {
       return 'Plan name cannot be empty.';
     }
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
       return 'Quote amount must be a positive number greater than 0.';
     }
-    if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100) {
+    if (typeof discountPercent !== 'number' || !Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100) {
       return 'Discount percent must be between 0 and 100.';
     }
     if (discountPercent > 15 && !discountReason.trim()) {
@@ -108,7 +111,7 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
     if (!recipientEmail.trim() || !/^\S+@\S+\.\S+$/.test(recipientEmail.trim())) {
       return 'A valid recipient email address is required.';
     }
-    if (!Number.isInteger(validityDays) || validityDays < 1 || validityDays > 365) {
+    if (typeof validityDays !== 'number' || !Number.isInteger(validityDays) || validityDays < 1 || validityDays > 365) {
       return 'Validity days must be between 1 and 365 days.';
     }
     return null;
@@ -120,8 +123,8 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
     setValidationError(null);
 
     const err = validate();
-    if (err) {
-      setValidationError(err);
+    if (err || typeof amount !== 'number' || typeof discountPercent !== 'number' || typeof validityDays !== 'number') {
+      setValidationError(err || 'Please enter valid numeric values.');
       return;
     }
 
@@ -312,7 +315,7 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
               <button
                 id="done-quote-modal-btn"
                 onClick={onClose}
-                className="px-5 py-2 text-xs font-semibold rounded-lg bg-[#244A70] text-white hover:bg-[#244A70] transition-colors cursor-pointer shadow-sm"
+                className="px-5 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer shadow-sm"
               >
                 Done
               </button>
@@ -348,7 +351,7 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                       onClick={() => handleSelectPreset(preset)}
                       className={`text-left p-3 rounded-lg border text-xs transition-all cursor-pointer ${
                         planName === preset.name
-                          ? 'border-[#244A70] bg-[#244A70]/5 ring-1 ring-[#244A70]'
+                          ? 'border-[#244A70] bg-primary/5 ring-1 ring-[#244A70]'
                           : 'border-[#DCE3EC] bg-white hover:border-[#4D6B8C]'
                       }`}
                     >
@@ -377,7 +380,7 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                     value={planName}
                     onChange={(e) => setPlanName(e.target.value)}
                     placeholder="e.g. Enterprise Full-Stack Cloud Transformation"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-hidden text-[#17263A]"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-focus focus:ring-1 focus:ring-focus outline-hidden text-[#17263A]"
                   />
                 </div>
 
@@ -394,7 +397,7 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                     value={projectScope}
                     onChange={(e) => setProjectScope(e.target.value)}
                     placeholder="Key deliverables and milestones..."
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-hidden text-[#17263A]"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-focus focus:ring-1 focus:ring-focus outline-hidden text-[#17263A]"
                   />
                 </div>
               </div>
@@ -409,16 +412,17 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                     Base Quote Amount (VND) *
                   </label>
                   <div className="relative">
-                    <DollarSign className="w-4 h-4 text-[#8491A3] absolute left-3 top-2.5" />
-                    <input
+                    <DollarSign className="w-4 h-4 text-[#8491A3] absolute left-3 top-2.5 z-10 pointer-events-none" />
+                    <NumericInput
                       id="quote-base-amount"
-                      type="number"
+                      integer
                       required
                       min={1}
-                      step={100}
-                      value={amount || ''}
-                      onChange={(e) => setAmount(Number(e.target.value))}
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-hidden text-[#17263A]"
+                      validateOnBlur
+                      formatThousandsOnBlur
+                      value={amount}
+                      onValueChange={setAmount}
+                      className="pl-9 pr-3 py-2 text-xs rounded-lg border-[#DCE3EC] text-[#17263A]"
                     />
                   </div>
                 </div>
@@ -431,16 +435,17 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                     Discount Percentage (%)
                   </label>
                   <div className="relative">
-                    <Percent className="w-4 h-4 text-[#8491A3] absolute left-3 top-2.5" />
-                    <input
+                    <Percent className="w-4 h-4 text-[#8491A3] absolute left-3 top-2.5 z-10 pointer-events-none" />
+                    <NumericInput
                       id="quote-discount-percent"
-                      type="number"
+                      allowDecimal
                       min={0}
                       max={100}
-                      step={1}
+                      required
+                      validateOnBlur
                       value={discountPercent}
-                      onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-hidden text-[#17263A]"
+                      onValueChange={setDiscountPercent}
+                      className="pl-9 pr-3 py-2 text-xs rounded-lg border-[#DCE3EC] text-[#17263A]"
                     />
                   </div>
                 </div>
@@ -497,7 +502,7 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                       value={recipientEmail}
                       onChange={(e) => setRecipientEmail(e.target.value)}
                       placeholder="contact@company.com"
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-hidden text-[#17263A]"
+                      className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-focus focus:ring-1 focus:ring-focus outline-hidden text-[#17263A]"
                     />
                   </div>
                 </div>
@@ -510,15 +515,17 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                     Validity Period (Days)
                   </label>
                   <div className="relative">
-                    <Calendar className="w-4 h-4 text-[#8491A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-                    <input
+                    <Calendar className="w-4 h-4 text-[#8491A3] absolute left-3 top-2.5 pointer-events-none shrink-0 z-10" />
+                    <NumericInput
                       id="quote-validity-days"
-                      type="number"
+                      integer
                       min={1}
                       max={365}
+                      required
+                      validateOnBlur
                       value={validityDays}
-                      onChange={(e) => setValidityDays(Number(e.target.value))}
-                      className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#DCE3EC] focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-hidden text-[#17263A]"
+                      onValueChange={setValidityDays}
+                      className="pl-9 pr-3 py-2 text-xs rounded-lg border-[#DCE3EC] text-[#17263A]"
                     />
                   </div>
                 </div>
@@ -528,9 +535,9 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
               <div className="bg-[#F8FAFC] rounded-xl p-4 border border-[#DCE3EC] space-y-2">
                 <div className="flex justify-between items-center text-xs text-[#8491A3]">
                   <span>Base Price:</span>
-                  <span>{formatVnd(amount)}</span>
+                  <span>{typeof amount === 'number' ? formatVnd(amount) : '—'}</span>
                 </div>
-                {discountPercent > 0 && (
+                {numDiscount > 0 && (
                   <div className="flex justify-between items-center text-xs text-amber-600 font-medium">
                     <span>Discount ({discountPercent}%):</span>
                     <span>{formatVnd(-calculatedDiscountAmount)}</span>
@@ -562,7 +569,7 @@ export const SendQuoteModal: React.FC<SendQuoteModalProps> = ({
                 id="submit-send-quote-btn"
                 type="submit"
                 disabled={sendQuoteMutation.isPending || !canSendQuote}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#244A70] text-white hover:bg-[#244A70] transition-colors cursor-pointer shadow-sm disabled:opacity-50"
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer shadow-sm disabled:opacity-50"
               >
                 {sendQuoteMutation.isPending ? (
                   <>

@@ -58,7 +58,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
     if (type === 'BMS_DSPF_TO_FRONTEND') {
       setTargetFramework('React 19 + Tailwind CSS');
     } else {
-      setTargetFramework('Spring Boot 3.3 / Java 17');
+      setTargetFramework('Spring Boot 3.3 / Java');
     }
   };
 
@@ -117,7 +117,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(partnerId ? `/partners/${partnerId}` : '/partners')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#244A70] hover:text-[#244A70] transition-colors mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:text-link-hover transition-colors mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{partnerId && selectedPartner ? `Back to ${selectedPartner.name}` : 'Back to Partners'}</span>
@@ -181,7 +181,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
                       }
                     }}
                     disabled={loadingPartners || Boolean(partnerId)}
-                    className={`w-full h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border rounded-lg text-[#17263A] appearance-none pr-10 transition-all outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] ${
+                    className={`w-full h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border rounded-lg text-[#17263A] appearance-none pr-10 transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus ${
                       errors.partner
                         ? 'border-rose-500 focus:ring-rose-500/20'
                         : 'border-[#DCE3EC]'
@@ -227,7 +227,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
                     }
                   }}
                   placeholder="e.g. Core Banking Customer Portal Modernization"
-                  className={`w-full px-3.5 py-2 text-xs sm:text-sm bg-white border rounded-lg text-[#17263A] placeholder-[#8491A3] transition-all outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] ${
+                  className={`w-full px-3.5 py-2 text-xs sm:text-sm bg-white border rounded-lg text-[#17263A] placeholder-[#8491A3] transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus ${
                     errors.name
                       ? 'border-rose-500 focus:ring-rose-500/20'
                       : 'border-[#DCE3EC]'
@@ -255,7 +255,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Outline legacy system characteristics, batch windows, or modernization guidelines..."
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] placeholder-[#8491A3] transition-all outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] resize-none"
+                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] placeholder-[#8491A3] transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus resize-none"
                 />
               </div>
             </div>
@@ -363,7 +363,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
                   <div className="mt-3 flex items-center justify-between text-[11px] pt-2.5 border-t border-[#DCE3EC]/60">
                     <span className="text-[#8491A3]">Source: COBOL / CBL</span>
                     <span className="font-semibold px-2 py-0.5 rounded-full bg-purple-100/70 text-purple-700">
-                      Spring Boot 3 + Java 17
+                      Spring Boot 3 + Java
                     </span>
                   </div>
                 </div>
@@ -384,7 +384,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
                     id="framework-select"
                     value={targetFramework}
                     onChange={(e) => setTargetFramework(e.target.value)}
-                    className="w-full h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-10 transition-all outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70]"
+                    className="w-full h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-10 transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
                   >
                     {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
                       <>
@@ -394,9 +394,9 @@ export const CreatePartnerProjectPage: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <option value="Spring Boot 3.3 / Java 17">Spring Boot 3.3 / Java 17 (Gradle)</option>
-                        <option value="Quarkus 3 / Java 17">Quarkus 3 / Java 17 (GraalVM Native)</option>
-                        <option value="Micronaut 4 / Java 17">Micronaut 4 / Java 17</option>
+                        <option value="Spring Boot 3.3 / Java">Spring Boot 3.3 / Java (Gradle)</option>
+                        <option value="Quarkus 3 / Java">Quarkus 3 / Java (GraalVM Native)</option>
+                        <option value="Micronaut 4 / Java">Micronaut 4 / Java</option>
                       </>
                     )}
                   </select>

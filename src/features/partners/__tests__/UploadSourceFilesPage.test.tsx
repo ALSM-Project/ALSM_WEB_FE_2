@@ -81,8 +81,9 @@ describe('UploadSourceFilesPage (UC-46)', () => {
     expect(within(details).getByText('Core Banking Screens')).toBeInTheDocument();
     expect(within(details).getByText(/Fintech Nexus International/)).toBeInTheDocument();
     expect(within(details).getByText(/partner-fnx-001/)).toBeInTheDocument();
-    expect(within(details).getByText('BMS_DSPF_TO_FRONTEND')).toBeInTheDocument();
-    expect(within(details).getByText('.bms, .dspf, .zip')).toBeInTheDocument();
+    expect(within(details).getByText('BMS/DSPF → React')).toBeInTheDocument();
+    expect(within(details).queryByText('BMS_DSPF_TO_FRONTEND')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('drop-zone')).getByText(/\.bms, \.dspf, \.zip · Max 50 MB per file/)).toBeInTheDocument();
     expect(screen.getByText('Modernization Workflow')).toBeInTheDocument();
     expect(screen.getByTestId('drop-zone')).toBeInTheDocument();
     expect(screen.getByTestId('file-input')).toHaveAttribute('accept', '.bms,.dspf,.zip');
@@ -156,7 +157,12 @@ describe('UploadSourceFilesPage (UC-46)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Upload & Open Workspace/i }));
 
     await waitFor(() => expect(partnersApi.uploadSourceFiles).toHaveBeenCalledTimes(1));
-    expect(partnersApi.uploadSourceFiles).toHaveBeenCalledWith('proj-bms', [fileA], expect.any(Function));
+    expect(partnersApi.uploadSourceFiles).toHaveBeenCalledWith(
+      'proj-bms',
+      [fileA],
+      expect.any(Function),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    );
     expect(await screen.findByText(/1 source file uploaded successfully/i)).toBeInTheDocument();
     expect(within(screen.getByTestId('queued-LOGIN.bms')).getByText('Done')).toBeInTheDocument();
     expect(await screen.findByText('Workspace Page', undefined, { timeout: 4000 })).toBeInTheDocument();
@@ -210,7 +216,7 @@ describe('UploadSourceFilesPage (UC-46)', () => {
     expect(within(bad).getByText('File "BAD.bms" is empty (0 bytes)')).toBeInTheDocument();
     expect(within(screen.getByTestId('queued-GOOD.bms')).getByText('Ready')).toBeInTheDocument();
     expect(screen.queryByText('Workspace Page')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Retry Upload/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Retry Failed Files/i })).toBeEnabled();
   });
 
   it('shows Project Not Found when the project does not exist', async () => {

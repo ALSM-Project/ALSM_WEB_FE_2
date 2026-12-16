@@ -98,8 +98,8 @@ export const FindingsList: React.FC<FindingsListProps> = ({
                 onClick={() => onUpdateStatus(finding.id, 'CONFIRMED')}
                 className={`text-xs px-2.5 py-1 rounded flex items-center gap-1 transition-colors ${
                   finding.status === 'CONFIRMED'
-                    ? 'bg-teal-600 text-white font-medium'
-                    : 'bg-teal-50 text-teal-700 hover:bg-teal-100'
+                    ? 'bg-primary text-white font-medium'
+                    : 'bg-teal-50 text-link hover:bg-teal-100'
                 }`}
                 title="Confirm finding as valid"
               >

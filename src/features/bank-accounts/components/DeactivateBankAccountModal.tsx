@@ -74,7 +74,7 @@ export const DeactivateBankAccountModal: React.FC<DeactivateBankAccountModalProp
             placeholder="e.g. Account closed at banking institution / Replaced by primary treasury account"
             rows={3}
             maxLength={500}
-            className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+            className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
           />
         </div>
 

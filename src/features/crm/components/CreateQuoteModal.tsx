@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Input, Modal } from '@/shared/ui';
+import { Button, Input, Modal, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import { ShieldAlert, FileText } from 'lucide-react';
 import { crmApi, LeadQuote } from '../api/crm.api';
 import { formatVnd } from '@/shared/utils/currency';
@@ -30,13 +30,13 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
 }) => {
   const [plan, setPlan] = useState('Enterprise Tier 1');
   const [projectScope, setProjectScope] = useState('120 COBOL CICS screens & 45 Batch jobs');
-  const [basePrice, setBasePrice] = useState(85000);
+  const [basePrice, setBasePrice] = useState<NumericDraft>(85000);
   const [discountPercent, setDiscountPercent] = useState(10);
   const [discountReason, setDiscountReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const finalPrice = Math.round(basePrice * (1 - discountPercent / 100));
+  const finalPrice = typeof basePrice === 'number' ? Math.round(basePrice * (1 - discountPercent / 100)) : null;
   const requiresApproval = discountPercent > 15;
 
   const handlePlanChange = (selectedPlan: string) => {
@@ -58,6 +58,11 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const priceErr = validateNumericDraft(basePrice, { required: true, min: 10000, label: 'Base Price (VND)' });
+    if (priceErr || typeof basePrice !== 'number') {
+      setErrorMsg(priceErr || 'Enter a valid base price.');
+      return;
+    }
     if (requiresApproval && !discountReason.trim()) {
       setErrorMsg('Discounts above 15% require an explicit justification for Sales Manager approval.');
       return;
@@ -88,7 +93,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
       onClose={onClose}
       title={`Create Commercial Quote for ${leadCompany}`}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMsg && (
           <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700">
             {errorMsg}
@@ -101,7 +106,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
             <select
               value={plan}
               onChange={(e) => handlePlanChange(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Pilot Sandbox">Pilot Sandbox (25,000 VND)</option>
               <option value="Professional">Professional Tier (45,000 VND)</option>
@@ -112,12 +117,14 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
 
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Base Price (VND)</label>
-            <Input
-              type="number"
-              min="10000"
-              step="5000"
+            <NumericInput
+              integer
+              min={10000}
+              required
+              validateOnBlur
+              formatThousandsOnBlur
               value={basePrice}
-              onChange={(e) => setBasePrice(Number(e.target.value))}
+              onValueChange={setBasePrice}
               className="text-xs"
             />
           </div>
@@ -146,13 +153,13 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
             step="5"
             value={discountPercent}
             onChange={(e) => setDiscountPercent(Number(e.target.value))}
-            className="w-full accent-[#244A70] cursor-pointer"
+            className="w-full accent-primary cursor-pointer"
           />
 
           <div className="flex items-center justify-between text-xs pt-1 border-t border-[#DCE3EC]">
             <span className="text-[#8491A3]">Effective Price:</span>
             <span className="font-mono text-base font-extrabold text-[#244A70]">
-              {formatVnd(finalPrice)}
+              {finalPrice !== null ? formatVnd(finalPrice) : '—'}
             </span>
           </div>
 
@@ -186,9 +193,9 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
                 onPreviewRequested({
                   plan,
                   projectScope,
-                  basePrice,
+                  basePrice: typeof basePrice === 'number' ? basePrice : 0,
                   discountPercent,
-                  finalPrice,
+                  finalPrice: finalPrice ?? 0,
                   discountReason,
                 })
               }
@@ -207,7 +214,7 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
               size="sm"
               type="submit"
               disabled={submitting}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               {submitting ? 'Generating...' : 'Issue Quote'}
             </Button>

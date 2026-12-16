@@ -78,16 +78,15 @@ describe('View Invoices Workflow (Enterprise Customer & Admin)', () => {
     expect(screen.getByText('Global Transit Logistics')).toBeInTheDocument();
   });
 
-  it('filters invoices by status tabs', async () => {
+  it('filters invoices by status in the compact toolbar', async () => {
     render(<InvoicesPage />);
 
     await waitFor(() => {
       expect(screen.getByText('INV-2026-0891')).toBeInTheDocument();
     });
 
-    // Click PAID filter tab
-    const paidTab = screen.getByRole('button', { name: 'PAID' });
-    fireEvent.click(paidTab);
+    const filter = screen.getByRole('combobox', { name: 'Invoice status filter' });
+    fireEvent.change(filter, { target: { value: 'PAID' } });
 
     await waitFor(() => {
       expect(screen.getByText('INV-2026-0891')).toBeInTheDocument();

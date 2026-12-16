@@ -286,7 +286,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
       title={isEditing ? 'Edit Bank Account' : 'Add Bank Account'}
       maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit} className="space-y-5">
         {formError && (
           <div className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -317,7 +317,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                   className={`w-full pl-3 pr-9 py-2 text-xs sm:text-sm bg-white border rounded-md focus:outline-none focus:ring-1 transition-colors ${
                     errors.bankName
                       ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500'
-                      : 'border-[#DCE3EC] focus:border-[#244A70] focus:ring-[#244A70]'
+                      : 'border-[#DCE3EC] focus:border-focus focus:ring-focus'
                   }`}
                 />
                 <button
@@ -342,7 +342,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                     onClick={() => handleSelectBank(b)}
                     className={`text-[11px] px-2 py-0.5 rounded transition-colors font-medium ${
                       bin === b.bin
-                        ? 'bg-[#244A70] text-white shadow-2xs'
+                        ? 'bg-primary text-white shadow-2xs'
                         : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                     }`}
                   >
@@ -362,7 +362,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                         value={bankSearchTerm}
                         onChange={(e) => setBankSearchTerm(e.target.value)}
                         placeholder="Search by bank name, code (VCB, MB), or BIN..."
-                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70]"
+                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus"
                       />
                     </div>
                   </div>
@@ -380,7 +380,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                             key={b.bin}
                             onClick={() => handleSelectBank(b)}
                             className={`flex items-center justify-between px-3.5 py-2 cursor-pointer text-xs transition-colors ${
-                              isSelected ? 'bg-blue-50/70 text-[#244A70]' : 'hover:bg-slate-50 text-slate-800'
+                              isSelected ? 'bg-brand-surface/70 text-link' : 'hover:bg-slate-50 text-slate-800'
                             }`}
                           >
                             <div className="min-w-0 flex-1 pr-3">
@@ -425,7 +425,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-semibold bg-slate-50/60 border rounded-md focus:outline-none focus:ring-1 transition-colors ${
                   errors.bin
                     ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500'
-                    : 'border-[#DCE3EC] focus:border-[#244A70] focus:ring-[#244A70]'
+                    : 'border-[#DCE3EC] focus:border-focus focus:ring-focus'
                 }`}
               />
               {errors.bin && <p className="text-[11px] text-rose-600 mt-1">{errors.bin}</p>}
@@ -442,7 +442,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 onChange={(e) => setBankCode(e.target.value.toUpperCase())}
                 placeholder="e.g. VCB, MB, TCB"
                 maxLength={30}
-                className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -457,7 +457,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 onChange={(e) => setBranchName(e.target.value)}
                 placeholder="e.g. Hanoi Head Office"
                 maxLength={150}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -472,7 +472,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 onChange={(e) => setSwiftBic(e.target.value.toUpperCase())}
                 placeholder="e.g. BFTVVNVX"
                 maxLength={20}
-                className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
               />
             </div>
           </div>
@@ -499,7 +499,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 className={`w-full px-3 py-2 text-xs sm:text-sm bg-white border rounded-md uppercase font-medium focus:outline-none focus:ring-1 transition-colors ${
                   errors.accountHolderName
                     ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500'
-                    : 'border-[#DCE3EC] focus:border-[#244A70] focus:ring-[#244A70]'
+                    : 'border-[#DCE3EC] focus:border-focus focus:ring-focus'
                 }`}
               />
               {errors.accountHolderName && (
@@ -527,7 +527,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 className={`w-full px-3 py-2 text-xs sm:text-sm font-mono tracking-wider font-semibold bg-white border rounded-md focus:outline-none focus:ring-1 transition-colors ${
                   errors.accountNumber
                     ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500'
-                    : 'border-[#DCE3EC] focus:border-[#244A70] focus:ring-[#244A70]'
+                    : 'border-[#DCE3EC] focus:border-focus focus:ring-focus'
                 }`}
               />
               {errors.accountNumber && (
@@ -548,7 +548,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowQrPreview(!showQrPreview)}
-                    className="text-xs text-[#244A70] hover:underline font-medium cursor-pointer"
+                    className="text-xs text-link hover:underline font-medium cursor-pointer"
                   >
                     {showQrPreview ? 'Hide QR' : 'View QR Code'}
                   </button>
@@ -607,7 +607,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
                 >
                   <option value="active">Active (Available for receiving payments)</option>
                   <option value="inactive">Inactive (Deactivated)</option>
@@ -624,7 +624,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                   onChange={(e) => setBankAddress(e.target.value)}
                   placeholder="e.g. 198 Tran Quang Khai, Hanoi"
                   maxLength={255}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>
@@ -639,7 +639,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 placeholder="e.g. Primary receiving account for domestic conversion contracts and service fees"
                 rows={2}
                 maxLength={500}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -650,7 +650,7 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
                 disabled={status === 'inactive'}
-                className="w-4 h-4 mt-0.5 rounded text-[#244A70] focus:ring-[#244A70] border-slate-300"
+                className="w-4 h-4 mt-0.5 rounded text-[#244A70] focus:ring-focus border-slate-300"
               />
               <label htmlFor="isDefaultAccount" className="text-xs text-slate-700 select-none">
                 <span className="font-semibold text-[#17263A] block">

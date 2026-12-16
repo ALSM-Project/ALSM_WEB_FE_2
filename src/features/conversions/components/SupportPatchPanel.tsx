@@ -23,7 +23,7 @@ const NOTE_MAX_LENGTH = 1000;
 const EMPTY_RULE: SupportPatchRule = { sourceField: '', targetProperty: '', dataType: 'string', transformRule: '' };
 
 const inputClass =
-  'w-full rounded-md border border-[#DCE3EC] bg-white px-2 py-1.5 text-xs text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]';
+  'w-full rounded-md border border-[#DCE3EC] bg-white px-2 py-1.5 text-xs text-[#17263A] outline-none focus:ring-1 focus:ring-focus';
 
 function sameRules(a: SupportPatchRule[], b: SupportPatchRule[]): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -221,7 +221,7 @@ export function SupportPatchPanel({ job, onApplied }: SupportPatchPanelProps) {
           </div>
 
           {canApply && (
-            <form onSubmit={addRule} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end" aria-label="Add mapping rule">
+            <form noValidate onSubmit={addRule} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end" aria-label="Add mapping rule">
               <label className="space-y-1">
                 <span className="text-[11px] text-[#8491A3]">Source field</span>
                 <input className={`${inputClass} font-mono`} value={draft.sourceField}

@@ -65,7 +65,7 @@ describe('SendQuoteModal (UC-62 - Send Quote)', () => {
     expect(screen.getByText('FinTech Dynamics Corp')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Core Platform Migration & Modernization')).toBeInTheDocument();
     expect(screen.getByDisplayValue('s.jenkins@fintechdynamics.com')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('60000')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('60,000')).toBeInTheDocument();
   });
 
   it('validates empty plan name', async () => {

@@ -13,6 +13,7 @@ import {
   DollarSign,
   Loader2,
 } from 'lucide-react';
+import { NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import {
   conversationsApi,
   CrmConversationItem,
@@ -42,9 +43,9 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
   const [businessRequirements, setBusinessRequirements] = useState<string>(
     conversation.title || ''
   );
-  const [estimatedScreens, setEstimatedScreens] = useState<number>(20);
-  const [estimatedPrograms, setEstimatedPrograms] = useState<number>(5);
-  const [estimatedValue, setEstimatedValue] = useState<number>(100000000);
+  const [estimatedScreens, setEstimatedScreens] = useState<NumericDraft>(20);
+  const [estimatedPrograms, setEstimatedPrograms] = useState<NumericDraft>(5);
+  const [estimatedValue, setEstimatedValue] = useState<NumericDraft>(100000000);
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   const formatDateToYMD = (date: Date) => {
     const year = date.getFullYear();
@@ -111,6 +112,17 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
         return;
       }
 
+      const numErr = [
+        validateNumericDraft(estimatedScreens, { required: true, integer: true, min: 1, label: 'Est. Screens' }),
+        validateNumericDraft(estimatedPrograms, { required: true, integer: true, min: 1, label: 'Est. Programs' }),
+        validateNumericDraft(estimatedValue, { required: true, min: 0, label: 'Estimated Project Value' }),
+      ].find(Boolean);
+      if (numErr) {
+        setError(numErr);
+        setSubmitting(false);
+        return;
+      }
+
       if (followUpDate && followUpDate < tomorrowStr) {
         setError('Follow-up Date must be from tomorrow onwards (cannot select today or past dates).');
         setSubmitting(false);
@@ -166,9 +178,6 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
               <h2 className="text-base font-bold text-[#17263A]">
                 Convert Conversation to CRM Lead
               </h2>
-              <p className="text-xs text-[#64748B]">
-                Bridge this customer inquiry into the modernization pipeline for commercial follow-up.
-              </p>
             </div>
           </div>
           <button
@@ -226,7 +235,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
           </div>
 
           {/* Form to Create New Lead */}
-          <form id="convert-lead-form" onSubmit={handleSubmit} className="space-y-4">
+          <form noValidate id="convert-lead-form" onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-1">
                 Company / Organization Name *
@@ -237,7 +246,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="e.g. FPT Software / Global Transit Logistics"
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all font-medium text-[#17263A]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all font-medium text-[#17263A]"
               />
             </div>
 
@@ -251,7 +260,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                 value={businessRequirements}
                 onChange={(e) => setBusinessRequirements(e.target.value)}
                 placeholder="e.g. Modernizing 25 legacy screens from Oracle Forms to React, Q4 delivery requirement"
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all resize-none text-[#17263A]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all resize-none text-[#17263A]"
               />
             </div>
 
@@ -262,13 +271,15 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                   Est. Screens
                 </label>
                 <div className="relative">
-                  <Layers className="w-3.5 h-3.5 text-[#8491A3] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="number"
+                  <Layers className="w-3.5 h-3.5 text-[#8491A3] absolute left-3 top-2.5 z-10 pointer-events-none" />
+                  <NumericInput
+                    integer
                     min={1}
+                    required
+                    validateOnBlur
                     value={estimatedScreens}
-                    onChange={(e) => setEstimatedScreens(Math.max(1, parseInt(e.target.value) || 0))}
-                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all text-[#17263A]"
+                    onValueChange={setEstimatedScreens}
+                    className="pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border-[#DCE3EC] rounded-lg focus:bg-white text-[#17263A]"
                   />
                 </div>
               </div>
@@ -278,13 +289,15 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                   Est. Programs
                 </label>
                 <div className="relative">
-                  <FileText className="w-3.5 h-3.5 text-[#8491A3] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="number"
+                  <FileText className="w-3.5 h-3.5 text-[#8491A3] absolute left-3 top-2.5 z-10 pointer-events-none" />
+                  <NumericInput
+                    integer
                     min={1}
+                    required
+                    validateOnBlur
                     value={estimatedPrograms}
-                    onChange={(e) => setEstimatedPrograms(Math.max(1, parseInt(e.target.value) || 0))}
-                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all text-[#17263A]"
+                    onValueChange={setEstimatedPrograms}
+                    className="pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border-[#DCE3EC] rounded-lg focus:bg-white text-[#17263A]"
                   />
                 </div>
               </div>
@@ -296,7 +309,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all font-semibold text-[#17263A] cursor-pointer"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all font-semibold text-[#17263A] cursor-pointer"
                 >
                   <option value="LOW">Low Priority</option>
                   <option value="MEDIUM">Medium Priority</option>
@@ -313,18 +326,20 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                   Estimated Project Value (VND)
                 </label>
                 <span className="text-xs font-bold text-[#244A70]">
-                  {formatVND(estimatedValue)}
+                  {typeof estimatedValue === 'number' ? formatVND(estimatedValue) : '—'}
                 </span>
               </div>
               <div className="relative">
-                <DollarSign className="w-3.5 h-3.5 text-[#8491A3] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="number"
+                <DollarSign className="w-3.5 h-3.5 text-[#8491A3] absolute left-3 top-2.5 z-10 pointer-events-none" />
+                <NumericInput
+                  integer
                   min={0}
-                  step={1000000}
+                  required
+                  validateOnBlur
+                  formatThousandsOnBlur
                   value={estimatedValue}
-                  onChange={(e) => setEstimatedValue(Math.max(0, parseInt(e.target.value) || 0))}
-                  className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all text-[#17263A]"
+                  onValueChange={setEstimatedValue}
+                  className="pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border-[#DCE3EC] rounded-lg focus:bg-white text-[#17263A]"
                 />
               </div>
             </div>
@@ -342,7 +357,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                     min={tomorrowStr}
                     value={followUpDate}
                     onChange={(e) => handleFollowUpDateChange(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all text-[#17263A]"
+                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all text-[#17263A]"
                   />
                 </div>
               </div>
@@ -358,7 +373,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                     min={minExpectedCloseDate}
                     value={expectedCloseDate}
                     onChange={(e) => handleExpectedCloseDateChange(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all text-[#17263A]"
+                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all text-[#17263A]"
                   />
                 </div>
               </div>
@@ -374,7 +389,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Key customer pain points, legacy stack details, or stakeholder remarks..."
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] focus:bg-white transition-all resize-none text-[#17263A]"
+                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all resize-none text-[#17263A]"
               />
             </div>
           </form>
@@ -395,7 +410,7 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
             type="button"
             disabled={submitting}
             onClick={handleSubmit}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold rounded-lg transition-all shadow-xs cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition-all shadow-xs cursor-pointer disabled:opacity-50"
           >
             {submitting ? (
               <>

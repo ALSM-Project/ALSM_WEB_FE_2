@@ -204,7 +204,7 @@ describe('User Lifecycle, Resource Transfer & Temporary Role Permissions Catalog
 
     // Verify loading completes
     await waitFor(() => {
-      expect(screen.getByText('Roles & Permissions Management')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Roles & Permissions' })).toBeInTheDocument();
     });
 
     // Verify Module Groups are rendered
@@ -245,7 +245,7 @@ describe('User Lifecycle, Resource Transfer & Temporary Role Permissions Catalog
 
     // Verify active permissions count reflects full capability grants
     await waitFor(() => {
-      expect(screen.getByText('15 Active Permissions')).toBeInTheDocument();
+      expect(screen.getByText('15 active permissions')).toBeInTheDocument();
     });
   });
 
@@ -260,18 +260,18 @@ describe('User Lifecycle, Resource Transfer & Temporary Role Permissions Catalog
     fireEvent.click(screen.getByText('Custom Operations Lead'));
 
     await waitFor(() => {
-      expect(screen.getByText('2 Active Permissions')).toBeInTheDocument();
+      expect(screen.getByText('2 active permissions')).toBeInTheDocument();
     });
 
     // Find and check 'Review Temporary Role Requests' permission
-    const checkbox = screen.getByLabelText(/Review Temporary Role Requests/i);
+    const checkbox = screen.getByRole('checkbox', { name: 'Review Temporary Role Requests' });
     expect(checkbox).not.toBeChecked();
 
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
 
     // Save changes
-    const saveButton = screen.getByRole('button', { name: /Save Permission Changes/i });
+    const saveButton = screen.getByRole('button', { name: /Save changes/i });
     expect(saveButton).toBeEnabled();
 
     fireEvent.click(saveButton);

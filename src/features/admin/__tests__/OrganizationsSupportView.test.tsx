@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrganizationsPage } from '../pages/OrganizationsPage';
@@ -159,9 +159,9 @@ describe('OrganizationsPage - Customer Support & Read-Only Access', () => {
     ]);
     render(<OrganizationsPage />, { wrapper: createWrapper() });
 
-    await screen.findByText('Acme Corporation');
-    expect(screen.getByText('0 projects')).toBeInTheDocument();
-    expect(screen.getByText('0 members')).toBeInTheDocument();
+    const acmeRow = (await screen.findByText('Acme Corporation')).closest('tr');
+    expect(acmeRow).not.toBeNull();
+    expect(within(acmeRow as HTMLElement).getAllByText('0').length).toBeGreaterThanOrEqual(2);
   });
 
   it('shows a recoverable directory failure without fabricated organisations or internal details', async () => {

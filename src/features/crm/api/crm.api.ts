@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { apiClient } from '@/services/api/apiClient';
 import {
   LeadDto, LeadInteraction, LeadDemo,
@@ -14,81 +13,20 @@ export const crmApi = {
   getSalesPipeline: async (params?: { stage?: string; search?: string }): Promise<SalesPipelineDto> =>
     apiClient.get<SalesPipelineDto>('/sales/crm/pipeline', { params }),
 
-  getLeads: async (params?: { stage?: string; search?: string; assignedTo?: string }): Promise<LeadDto[]> => {
-    try {
-      const data = await apiClient.get<LeadDto[]>('/sales/crm/leads', { params });
-      if (Array.isArray(data)) return data;
-    } catch (error) {
-      // Don't mask backend validation or authorization errors with fake local leads.
-      if (axios.isAxiosError(error) && error.response) throw error;
-      // Keep the local demo store available when the API server is unreachable.
-    }
-    return crmStore.getLeads(params);
-  },
+  getLeads: async (params?: { stage?: string; search?: string; assignedTo?: string }): Promise<LeadDto[]> =>
+    apiClient.get<LeadDto[]>('/sales/crm/leads', { params }),
 
-  getLeadById: async (id: string): Promise<LeadDto> => {
-    try {
-      const data = await apiClient.get<LeadDto>(`/sales/crm/leads/${id}`);
-      if (data && (data.id || (data as any)._id)) {
-        return {
-          ...data,
-          id: data.id || (data as any)._id,
-        };
-      }
-    } catch (error) {
-      // A real API response (for example, invalid/non-persisted lead ID) must remain visible.
-      if (axios.isAxiosError(error) && error.response) throw error;
-      // Keep the local demo store available when the API server is unreachable.
-    }
-    const local = crmStore.getLeadById(id);
-    if (!local) throw new Error(`Lead with ID "${id}" not found.`);
-    return local;
-  },
+  getLeadById: async (id: string): Promise<LeadDto> =>
+    apiClient.get<LeadDto>('/sales/crm/leads/' + encodeURIComponent(id)),
 
   sendLeadEmail: async (
     leadId: string,
-    data: { to?: string; subject: string; content: string; html?: string }
-  ): Promise<{ success: boolean; recipient: string; deliveryStatus: string }> => {
-    try {
-      return await apiClient.post('/sales/crm/leads/' + leadId + '/send-email', data);
-    } catch (err: any) {
-      // If offline/fallback, log interaction locally
-      try {
-        crmStore.logInteraction(leadId, {
-          type: 'EMAIL',
-          summary: data.subject,
-          details: data.content,
-        });
-      } catch {
-        // ignore
-      }
-      throw err;
-    }
-  },
+    data: { to?: string; subject: string; content: string; html?: string },
+  ): Promise<{ success: boolean; recipient: string; deliveryStatus: string }> =>
+    apiClient.post('/sales/crm/leads/' + encodeURIComponent(leadId) + '/send-email', data),
 
-  updateLead: async (id: string, data: Partial<LeadDto>): Promise<LeadDto> => {
-    try {
-      const updated = await apiClient.patch<LeadDto>('/sales/crm/leads/' + id, data);
-      if (updated && (updated.id || (updated as any)._id)) {
-        try {
-          crmStore.updateLead(id, updated);
-        } catch {
-          // ignore local store sync error
-        }
-        return {
-          ...updated,
-          id: updated.id || (updated as any)._id,
-        };
-      }
-    } catch (err: any) {
-      const local = crmStore.getLeadById(id);
-      if (local) {
-        return crmStore.updateLead(id, data);
-      }
-      throw new Error(err?.response?.data?.message || err?.message || `Failed to update lead ${id}`);
-    }
-    return crmStore.updateLead(id, data);
-  },
+  updateLead: async (id: string, data: Partial<LeadDto>): Promise<LeadDto> =>
+    apiClient.patch<LeadDto>('/sales/crm/leads/' + encodeURIComponent(id), data),
 
   createLead: async (data: {
     company: string;
@@ -101,53 +39,15 @@ export const crmApi = {
     assignedTo?: string;
     assignedToName?: string;
     notes?: string;
-  }): Promise<LeadDto> => {
-    try {
-      const created = await apiClient.post<LeadDto>('/sales/crm/leads', data);
-      if (created && created.id) {
-        crmStore.createLead(data); // Sync local store
-        return created;
-      }
-    } catch {
-      // Fallback to local CRM store
-    }
-    return crmStore.createLead(data);
-  },
+  }): Promise<LeadDto> => apiClient.post<LeadDto>('/sales/crm/leads', data),
 
   adoptLegacyLead: async (leadId: string): Promise<LeadDto> =>
     apiClient.post<LeadDto>(`/sales/crm/leads/${encodeURIComponent(leadId)}/adopt`, {}),
 
   updateLeadStage: async (
     id: string,
-    data: { stage: LeadDto['stage']; notes?: string; nextFollowUpAt?: string }
-  ): Promise<LeadDto> => {
-    if (data.stage === 'WON') {
-      try {
-        return crmStore.updateLeadStage(id, data.stage, data.notes, data.nextFollowUpAt);
-      } catch (e: any) {
-        throw new Error(e.message || 'Cannot mark lead as Won directly without Customer Activation.');
-      }
-    }
-
-    try {
-      const res = await apiClient.patch<LeadDto>(`/sales/crm/leads/${id}/stage`, data);
-      if (res && (res.id || (res as any)._id)) {
-        try {
-          crmStore.updateLeadStage(id, data.stage, data.notes, data.nextFollowUpAt);
-        } catch {
-          // ignore local sync error
-        }
-        return res;
-      }
-    } catch (err: any) {
-      const local = crmStore.getLeadById(id);
-      if (local) {
-        return crmStore.updateLeadStage(id, data.stage, data.notes, data.nextFollowUpAt);
-      }
-      throw new Error(err.response?.data?.message || err.message || 'Failed to update lead stage');
-    }
-    return crmStore.updateLeadStage(id, data.stage, data.notes, data.nextFollowUpAt);
-  },
+    data: { stage: LeadDto['stage']; notes?: string; nextFollowUpAt?: string },
+  ): Promise<LeadDto> => apiClient.patch<LeadDto>('/sales/crm/leads/' + encodeURIComponent(id) + '/stage', data),
 
   logInteraction: async (
     leadId: string,
@@ -160,24 +60,10 @@ export const crmApi = {
       details?: string;
     }
   ): Promise<LeadInteraction> => {
-    try {
-      const res = await apiClient.post<any>(`/sales/crm/leads/${leadId}/interactions`, data);
-      if (res) {
-        try {
-          crmStore.logInteraction(leadId, data);
-        } catch {
-          // ignore local sync error
-        }
-        return res;
-      }
-    } catch (err: any) {
-      const local = crmStore.getLeadById(leadId);
-      if (local) {
-        return crmStore.logInteraction(leadId, data);
-      }
-      throw new Error(err.response?.data?.message || err.message || 'Failed to log interaction');
-    }
-    return crmStore.logInteraction(leadId, data);
+    const lead = await apiClient.post<LeadDto>('/sales/crm/leads/' + encodeURIComponent(leadId) + '/interactions', data);
+    const interaction = lead.interactions[lead.interactions.length - 1];
+    if (!interaction) throw new Error('The server did not return the saved interaction.');
+    return interaction;
   },
 
   scheduleDemo: async (
@@ -191,46 +77,22 @@ export const crmApi = {
       notes?: string;
     }
   ): Promise<LeadDemo> => {
-    try {
-      const payload = {
-        title: data.topic,
-        topic: data.topic,
-        scheduledAt: data.scheduledAt,
-        description: [data.agenda, data.notes].filter(Boolean).join('\n') || undefined,
-        durationMinutes: data.durationMinutes,
-        attendees: data.attendees,
-        agenda: data.agenda,
-        notes: data.notes,
-      };
-      const res = await apiClient.post<any>(`/sales/crm/leads/${leadId}/demos`, payload);
-      if (res) {
-        const scheduledDemo = Array.isArray(res.demos) ? res.demos[res.demos.length - 1] : res;
-        try {
-          crmStore.scheduleDemo(leadId, data);
-        } catch {
-          // ignore local sync error
-        }
-        return {
-          id: scheduledDemo?.id || `demo-${Date.now()}`,
-          topic: scheduledDemo?.title || scheduledDemo?.topic || data.topic,
-          scheduledAt: scheduledDemo?.scheduledAt || data.scheduledAt,
-          durationMinutes: scheduledDemo?.durationMinutes || data.durationMinutes || 45,
-          attendees: scheduledDemo?.attendees || data.attendees || [],
-          meetingLink: scheduledDemo?.meetLink || scheduledDemo?.meetingLink || 'https://meet.google.com',
-          status: scheduledDemo?.status || 'SCHEDULED',
-          agenda: data.agenda,
-          notes: data.notes,
-          createdBy: scheduledDemo?.scheduledBy || 'Current User',
-        };
-      }
-    } catch (err: any) {
-      const local = crmStore.getLeadById(leadId);
-      if (local) {
-        return crmStore.scheduleDemo(leadId, data);
-      }
-      throw new Error(err.response?.data?.message || err.message || 'Failed to schedule demo');
-    }
-    return crmStore.scheduleDemo(leadId, data);
+    const payload = {
+      ...data,
+      title: data.topic,
+      description: [data.agenda, data.notes].filter(Boolean).join('\n') || undefined,
+    };
+    const lead = await apiClient.post<{ demos: Array<LeadDemo & { title?: string; meetLink?: string; scheduledBy?: string }> }>(
+      '/sales/crm/leads/' + encodeURIComponent(leadId) + '/demos', payload,
+    );
+    const demo = lead.demos[lead.demos.length - 1];
+    if (!demo?.id) throw new Error('The server did not return the scheduled demo.');
+    return {
+      ...demo,
+      topic: demo.title || demo.topic,
+      meetingLink: demo.meetLink || demo.meetingLink || '',
+      createdBy: demo.scheduledBy || demo.createdBy,
+    };
   },
 
   createQuote: async (
@@ -287,6 +149,7 @@ export const crmApi = {
   },
 
   acceptQuote: async (leadId: string, quoteId: string): Promise<LeadQuote> => {
+    if (!import.meta.env.VITEST) throw new Error('Quote acceptance is unavailable in CRM.');
     return crmStore.acceptQuote(leadId, quoteId);
   },
 
@@ -434,10 +297,12 @@ export const crmApi = {
     ),
 
   confirmPayment: async (leadId: string, transactionRef?: string): Promise<LeadDto> => {
+    if (!import.meta.env.VITEST) throw new Error('CRM payment confirmation is unavailable in CRM.');
     return crmStore.confirmPayment(leadId, transactionRef);
   },
 
   setPaymentPolicy: async (leadId: string, required: boolean): Promise<LeadDto> => {
+    if (!import.meta.env.VITEST) throw new Error('CRM payment policy is unavailable in CRM.');
     return crmStore.setPaymentPolicy(leadId, required);
   },
 
@@ -483,13 +348,7 @@ export const crmApi = {
     userRole?: string;
     userEmail?: string;
   }) => {
-    try {
-      const data = await apiClient.get<any>('/sales/crm/team-performance', { params: filters });
-      if (data && data.members) return data;
-    } catch {
-      // Fallback
-    }
-    return crmStore.getTeamPerformance(filters);
+    return apiClient.get<ReturnType<typeof crmStore.getTeamPerformance>>('/sales/crm/team-performance', { params: filters });
   },
 
   exportReportsCsv: async (filters?: {

@@ -133,7 +133,7 @@ export const ConversionStaffOverview: React.FC = () => {
               href={web1Url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#244A70] text-white hover:bg-[#1B3856] transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-primary text-white hover:bg-primary-hover transition-colors shadow-2xs"
               title="Open Conversion Workspace in new tab"
             >
               <span>Open Workspace</span>
@@ -174,7 +174,7 @@ export const ConversionStaffOverview: React.FC = () => {
           </div>
           <button
             onClick={() => navigate('/admin/temporary-roles')}
-            className="text-xs font-semibold text-[#244A70] hover:underline cursor-pointer shrink-0"
+            className="text-xs font-semibold text-link hover:underline cursor-pointer shrink-0"
           >
             Manage Roles &rarr;
           </button>
@@ -212,7 +212,7 @@ export const ConversionStaffOverview: React.FC = () => {
       )}
 
       {/* ── 2. KPI Metric Cards ────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Metric 1: Assigned Projects */}
         <div
           role="button"
@@ -385,7 +385,7 @@ export const ConversionStaffOverview: React.FC = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search projects, partners, frameworks..."
-                className="w-full sm:w-60 pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-md text-[#17263A] placeholder-[#8491A3] focus:bg-white focus:border-[#244A70] outline-none transition-colors"
+                className="w-full sm:w-60 pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-md text-[#17263A] placeholder-[#8491A3] focus:bg-white focus:border-focus outline-none transition-colors"
               />
             </div>
 
@@ -407,7 +407,7 @@ export const ConversionStaffOverview: React.FC = () => {
                 onClick={() => setStatusFilter('IN_PROGRESS')}
                 className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'IN_PROGRESS'
-                    ? 'bg-white text-[#244A70] shadow-xs'
+                    ? 'bg-white text-link shadow-xs'
                     : 'text-slate-600 hover:text-[#17263A]'
                 }`}
               >
@@ -418,7 +418,7 @@ export const ConversionStaffOverview: React.FC = () => {
                 onClick={() => setStatusFilter('READY_FOR_EXPORT')}
                 className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'READY_FOR_EXPORT'
-                    ? 'bg-white text-[#244A70] shadow-xs'
+                    ? 'bg-white text-link shadow-xs'
                     : 'text-slate-600 hover:text-[#17263A]'
                 }`}
               >
@@ -449,13 +449,13 @@ export const ConversionStaffOverview: React.FC = () => {
                 <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700">Target Tech</th>
                 <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700">Screen Progress</th>
                 <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700">Status</th>
-                <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700 text-right">Actions</th>
+                <th className="py-3 px-3.5 font-semibold text-xs uppercase tracking-wider text-slate-700 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E8EDF4]">
               {loadingProjects ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs text-slate-600">
+                  <td colSpan={6} className="align-middle py-8 text-center text-xs text-slate-600">
                     <div className="flex items-center justify-center gap-2">
                       <span className="w-3.5 h-3.5 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Loading projects...</span>
@@ -464,7 +464,7 @@ export const ConversionStaffOverview: React.FC = () => {
                 </tr>
               ) : filteredProjects.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs text-slate-600">
+                  <td colSpan={6} className="align-middle py-8 text-center text-xs text-slate-600">
                     No projects match the selected criteria.
                   </td>
                 </tr>
@@ -508,11 +508,11 @@ export const ConversionStaffOverview: React.FC = () => {
                       <td className="py-3 px-3.5">
                         <StatusBadge status={p.status || 'IN_PROGRESS'} />
                       </td>
-                      <td className="py-3 px-3.5 text-right">
+                      <td className="align-middle py-3 px-3.5 text-center">
                         <button
                           type="button"
                           onClick={() => navigate(`/partners/projects/${p.id}`)}
-                          className="px-2.5 py-1 bg-white border border-[#DCE3EC] text-[#244A70] hover:bg-[#F4F7FB] rounded text-xs font-semibold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1"
+                          className="px-2.5 py-1 bg-white border border-[#DCE3EC] text-link hover:bg-[#F4F7FB] rounded text-xs font-semibold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1"
                         >
                           <span>Open Workspace</span>
                           <ArrowRight className="w-3 h-3" />
@@ -537,7 +537,7 @@ export const ConversionStaffOverview: React.FC = () => {
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white border border-[#DCE3EC] rounded px-2 py-1 text-xs font-semibold text-[#17263A] focus:outline-none focus:border-[#244A70] cursor-pointer shadow-2xs"
+                className="bg-white border border-[#DCE3EC] rounded px-2 py-1 text-xs font-semibold text-[#17263A] focus:outline-none focus:border-focus cursor-pointer shadow-2xs"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>

@@ -29,6 +29,7 @@ export interface PartnerProject {
   description?: string;
   partnerId: string;
   partnerName: string;
+  partnerContactEmail?: string;
   organizationId: string;
   conversionType: ConversionType;
   targetFramework: string;
@@ -156,6 +157,7 @@ export interface PartnerExportOptions {
   includeTypeScript: boolean;
   includeUnitTests: boolean;
   includeDocumentation: boolean;
+  includeMigratedData?: boolean;
 }
 
 /** What the server will package, before anything is released. */

@@ -55,7 +55,7 @@ export const ServiceStatusModal: React.FC<ServiceStatusModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           <div
             className={`p-3.5 rounded-xl border flex items-start gap-3 ${
               action === 'SUSPEND'
@@ -87,7 +87,7 @@ export const ServiceStatusModal: React.FC<ServiceStatusModalProps> = ({
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Contract non-renewal, payment dispute, or customer request..."
               rows={3}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
               required
             />
           </div>

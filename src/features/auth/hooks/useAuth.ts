@@ -19,7 +19,13 @@ export const useAuth = () => {
     queryKey: ['currentUser'],
     queryFn: authApi.getMe,
     enabled: hasToken,
-    retry: false,
+    retry: (failureCount, err: unknown) => {
+      const status = (err as { response?: { status?: number }; status?: number } | null)?.response?.status
+        ?? (err as { status?: number } | null)?.status;
+      if (status === 401 || status === 403) return false;
+      return failureCount < 2;
+    },
+    retryDelay: 500,
   });
 
   const hasPermission = (permissionKey: string): boolean => {

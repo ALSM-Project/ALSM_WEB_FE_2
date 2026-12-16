@@ -1,4 +1,5 @@
 import { apiClient } from '@/services/api/apiClient';
+import { contractPdf } from '@/shared/utils/documentBlob';
 import { InvoiceDto, ListInvoicesQuery } from '../types/invoice';
 
 
@@ -21,15 +22,10 @@ export const invoicesApi = {
   },
 
   downloadReceiptPdf: async (id: string): Promise<Blob> => {
-    try {
-      const res = await apiClient.get<any>(`/billing/invoices/${id}/receipt.pdf`, {
+    return contractPdf(
+      apiClient.get<Blob>(`/billing/invoices/${encodeURIComponent(id)}/receipt.pdf`, {
         responseType: 'blob',
-      });
-      return res instanceof Blob ? res : new Blob([res], { type: 'application/pdf' });
-    } catch {
-      // Return a simulated PDF blob
-      const dummyPdfContent = `%PDF-1.4 simulated receipt for invoice ${id}`;
-      return new Blob([dummyPdfContent], { type: 'application/pdf' });
-    }
+      }),
+    );
   },
 };

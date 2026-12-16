@@ -16,7 +16,7 @@ import {
   User,
   Video,
 } from 'lucide-react';
-import { Card, PageHeader, Badge, Button, toast } from '@/shared/ui';
+import { Card, PageHeader, Badge, Button, toast, confirmDialog, promptDialog } from '@/shared/ui';
 import { ExternalLink } from 'lucide-react';
 import { quoteApi } from '../api/quote.api';
 import type { QuoteRequest, QuoteStatus } from '../types/quote';
@@ -255,7 +255,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search company, email, ID..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
       </div>
@@ -363,7 +363,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <a href={`mailto:${req.email}`} className="text-[#244A70] hover:underline">
+                        <a href={`mailto:${req.email}`} className="text-link hover:underline">
                           {req.email}
                         </a>
                       </div>
@@ -441,7 +441,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedQuoteForMeeting(req)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                         >
                           <Video className="w-3.5 h-3.5" />
                           {customerMeetings[req.id] ? 'Reschedule Meeting' : 'Schedule Google Meet'}
@@ -451,7 +451,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                           type="button"
                           disabled={updateMutation.isPending}
                           onClick={() => updateMutation.mutate({ id: req.id, status: 'CONTACTED' })}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-50"
                         >
                           <PhoneCall className="w-3.5 h-3.5" />
                           Mark as Contacted
@@ -460,8 +460,14 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                         <button
                           type="button"
                           disabled={updateMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Approve the Enterprise upgrade for ${req.companyName}?`)) {
+                          onClick={async () => {
+                            const ok = await confirmDialog({
+                              title: 'Approve Enterprise Upgrade',
+                              description: `Approve the Enterprise upgrade for ${req.companyName}?`,
+                              confirmLabel: 'Approve & Activate',
+                              variant: 'primary',
+                            });
+                            if (ok) {
                               updateMutation.mutate({ id: req.id, status: 'APPROVED' });
                             }
                           }}
@@ -473,8 +479,14 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                         <button
                           type="button"
                           disabled={updateMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Reject quote request for ${req.companyName}?`)) {
+                          onClick={async () => {
+                            const ok = await confirmDialog({
+                              title: 'Reject Quote Request',
+                              description: `Reject quote request for ${req.companyName}?`,
+                              confirmLabel: 'Reject Request',
+                              variant: 'danger',
+                            });
+                            if (ok) {
                               updateMutation.mutate({ id: req.id, status: 'REJECTED' });
                             }
                           }}
@@ -495,8 +507,16 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         disabled={updateMutation.isPending}
-                        onClick={() => {
-                          const reason = window.prompt(`Enter the policy violation reason for suspending ${req.companyName}:`);
+                        onClick={async () => {
+                          const reason = await promptDialog({
+                            title: 'Suspend Enterprise Access',
+                            description: `Enter the policy violation reason for suspending ${req.companyName}:`,
+                            label: 'Suspension Reason',
+                            placeholder: 'Policy violation or billing issue...',
+                            confirmLabel: 'Suspend Enterprise',
+                            required: true,
+                            requiredMessage: 'A suspension reason is required.',
+                          });
                           if (reason?.trim()) updateMutation.mutate({ id: req.id, status: 'SUSPENDED', reason: reason.trim() });
                         }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
@@ -511,14 +531,21 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                         type="button"
                         disabled={appealMutation.isPending || updateMutation.isPending}
                         onClick={() => appealMutation.mutate({ id: req.id, decision: 'APPROVED' })}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs disabled:opacity-50"
                       >Approve Appeal & Restore</button>
                       <button
                         type="button"
                         disabled={appealMutation.isPending || updateMutation.isPending}
-                        onClick={() => {
-                          const response = window.prompt('Optional response to the customer:') || undefined;
-                          appealMutation.mutate({ id: req.id, decision: 'DECLINED', response });
+                        onClick={async () => {
+                          const response = await promptDialog({
+                            title: 'Decline Appeal',
+                            label: 'Optional response to the customer',
+                            placeholder: 'Enter an optional explanation...',
+                            confirmLabel: 'Decline Appeal',
+                          });
+                          if (response !== null) {
+                            appealMutation.mutate({ id: req.id, decision: 'DECLINED', response: response.trim() || undefined });
+                          }
                         }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold disabled:opacity-50"
                       >Decline Appeal</button>
@@ -526,8 +553,14 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                       {req.appealStatus !== 'PENDING' && <button
                         type="button"
                         disabled={updateMutation.isPending}
-                        onClick={() => {
-                          if (window.confirm(`Restore Enterprise access for ${req.companyName}?`)) {
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Restore Enterprise Access',
+                            description: `Restore Enterprise access for ${req.companyName}?`,
+                            confirmLabel: 'Restore Enterprise',
+                            variant: 'primary',
+                          });
+                          if (ok) {
                             updateMutation.mutate({ id: req.id, status: 'APPROVED' });
                           }
                         }}

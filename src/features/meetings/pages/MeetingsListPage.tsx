@@ -164,7 +164,7 @@ export const MeetingsListPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => setShowCreateModal(true)}
-            className="gap-1.5 text-xs h-9 px-3.5 rounded-xl text-[#244A70] border border-blue-200 bg-blue-50 hover:bg-blue-100 font-semibold cursor-pointer"
+            className="gap-1.5 text-xs h-9 px-3.5 rounded-xl text-link border border-blue-200 bg-blue-50 hover:bg-blue-100 font-semibold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Quick Room</span>
@@ -174,7 +174,7 @@ export const MeetingsListPage: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={() => navigate('/enterprise/meetings/create')}
-            className="gap-2 text-xs h-9 px-3.5 rounded-xl bg-[#244A70] hover:bg-[#1b3855] text-white font-semibold shadow-2xs cursor-pointer"
+            className="gap-2 text-xs h-9 px-3.5 rounded-xl bg-primary hover:bg-[#1b3855] text-white font-semibold shadow-2xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Create Meeting Room</span>
@@ -281,7 +281,7 @@ export const MeetingsListPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search meetings by title, host..."
-            className="w-full h-8 text-xs pl-8 pr-3 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+            className="w-full h-8 text-xs pl-8 pr-3 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-focus"
           />
         </div>
       </div>
@@ -340,7 +340,7 @@ export const MeetingsListPage: React.FC = () => {
               variant="primary"
               size="sm"
               onClick={() => navigate('/enterprise/meetings/create')}
-              className="gap-2 bg-[#244A70] hover:bg-[#1b3855] text-xs h-9 px-4 rounded-xl shadow-2xs font-semibold cursor-pointer"
+              className="gap-2 bg-primary hover:bg-[#1b3855] text-xs h-9 px-4 rounded-xl shadow-2xs font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Schedule Online Meeting</span>

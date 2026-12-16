@@ -2,14 +2,18 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '@/services/api/tokenStore';
-import { AuthCallbackPage, ProtectedRoute } from './guards';
+import { AuthCallbackPage, PermissionGuard, ProtectedRoute } from './guards';
 import { consumeHandoff, staffDestination, staffLoginUrl } from './handoffUrl';
 
-const auth = vi.hoisted(() => ({ user: { id: 'staff' } as { id: string } | null, isLoading: false }));
+const auth = vi.hoisted(() => ({
+  user: { id: 'staff', isPlatformAdmin: false } as { id: string; isPlatformAdmin?: boolean } | null,
+  isLoading: false,
+  hasPermission: () => false,
+}));
 vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => auth }));
 
 afterEach(() => {
-  auth.user = { id: 'staff' };
+  auth.user = { id: 'staff', isPlatformAdmin: false };
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -104,4 +108,36 @@ describe('staff email deep links', () => {
       expect(new URL(login.searchParams.get('returnTo')!).searchParams.has('next')).toBe(false);
     },
   );
+
+  it('redirects unauthorized post-callback destinations to /dashboard instead of Access Denied', async () => {
+    const params = new URLSearchParams({ next: '/admin/projects' });
+    window.history.replaceState(null, '', `/auth/callback?${params}#access_token=a&refresh_token=r`);
+    vi.spyOn(tokenStore, 'acceptTokens').mockResolvedValue(undefined);
+    render(
+      <MemoryRouter initialEntries={['/auth/callback']}>
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route
+            path="/admin/projects"
+            element={(
+              <PermissionGuard permission="organizations.manage" platformAdminOnly>
+                <h1>Admin Projects</h1>
+              </PermissionGuard>
+            )}
+          />
+          <Route path="/dashboard" element={<h1>Team Overview</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Team Overview' })).toBeInTheDocument();
+  });
+
+  it('does not attach next when logout is already pending', () => {
+    auth.user = null;
+    vi.spyOn(tokenStore, 'isLogoutPending').mockReturnValue(true);
+    const replace = vi.fn();
+    vi.stubGlobal('window', { location: { origin: 'https://staff.alsmplatform.id.vn', replace } });
+    render(<MemoryRouter initialEntries={['/admin/projects']}><ProtectedRoute /></MemoryRouter>);
+    expect(replace).not.toHaveBeenCalled();
+  });
 });

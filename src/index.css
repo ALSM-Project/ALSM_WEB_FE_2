@@ -10,9 +10,9 @@
   --alsm-workspace-bg: #EEF1F6;
   --alsm-header-bg: #FFFFFF;
   --alsm-card-bg: #FFFFFF;
-  --alsm-primary: #244A70;
-  --alsm-primary-hover: #1B3856;
-  --alsm-primary-active: #13283E;
+  --alsm-primary: var(--color-primary);
+  --alsm-primary-hover: var(--color-primary-hover);
+  --alsm-primary-active: var(--color-primary-active);
   --alsm-text-primary: #17263A;
   --alsm-text-secondary: #526071;
   --alsm-border: #DCE3EC;

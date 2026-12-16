@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Play,
@@ -12,7 +12,7 @@ import {
 import { Button, Tabs, ModernizationWorkflow } from '@/shared/ui';
 import { useBreadcrumbEntity } from '@/hooks/useBreadcrumb';
 import { apiClient } from '@/services/api/apiClient';
-import { partnersApi } from '../../api/partners.api';
+import { partnersApi, MethodMappingEntry, StudioFieldMapping } from '../../api/partners.api';
 import {
   PartnerConversionItem,
   PartnerProject,
@@ -23,15 +23,18 @@ import {
   type ValidationFinding,
 } from '../../types/validation';
 import { CodeEditor } from '../../components/CodeEditor';
+import { GeneratedFileSelector } from '../../components/GeneratedFileSelector';
 import { LiveTsxRenderer } from '../../components/LiveTsxRenderer';
 import { CobolTransformationView } from '../../components/CobolTransformationView';
+import { pickDefaultGeneratedFileIndex } from '../../utils/codeComparison';
 import { EditMappingModal } from '../../components/EditMappingModal';
+import { AiSuggestedFixModal } from '../../components/AiSuggestedFixModal';
+import { aiSuggestedFixApi, type ValidationRunSummary } from '../../api/aiSuggestedFix.api';
 import {
   generateScreenBundle,
   parseConvertedTsx,
   isDisplayableCodeFile,
 } from '../../utils/screenGenerator';
-import { applyAiSuggestion } from '../../utils/aiRemediation';
 
 interface ConversionJobDto {
   id: string;
@@ -82,9 +85,15 @@ export const ConversionItemReviewPage: React.FC = () => {
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [isValidationActive, setIsValidationActive] = useState(false);
   const [isValidationCompleted, setIsValidationCompleted] = useState(false);
+  const [pendingValidation, setPendingValidation] = useState<ValidationRunSummary>();
+  const submittingValidation = useRef(false);
+  const [latestValidationRunId, setLatestValidationRunId] = useState<string | undefined>(undefined);
+  const [validationErrorMsg, setValidationErrorMsg] = useState<string | null>(null);
   const [findings, setFindings] = useState<ValidationFinding[]>([]);
-  const [applyingFixId, setApplyingFixId] = useState<string | null>(null);
+  const [aiSuggestionFinding, setAiSuggestionFinding] = useState<ValidationFinding | null>(null);
   const [mappings, setMappings] = useState<FieldMappingRule[]>([]);
+  const [studioMappings, setStudioMappings] = useState<StudioFieldMapping[]>([]);
+  const [methodMappings, setMethodMappings] = useState<MethodMappingEntry[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const screenName = item?.sourceFile || item?.name || itemId;
@@ -121,6 +130,7 @@ export const ConversionItemReviewPage: React.FC = () => {
       } catch {
         // screen record might not be separate
       }
+      const sourceName = itm?.sourceFile || itm?.name || scr?.name || itemId;
 
       // Fetch latest conversion job for this screen
       let job: ConversionJobDto | null = null;
@@ -136,15 +146,25 @@ export const ConversionItemReviewPage: React.FC = () => {
         // no job record
       }
 
-      // Fallback: Check project conversions if not found directly on screen
+      // Fallback: Check project conversions only for jobs matching this specific screen/item
       if (!job) {
         try {
           const projJobs = await apiClient.get<ConversionJobDto[]>(
             `/projects/${projectId}/conversions`
           );
           if (Array.isArray(projJobs) && projJobs.length > 0) {
-            job = projJobs.find((j) => j.status === 'COMPLETED') || projJobs[0];
-            setLatestJob(job);
+            const targetName = sourceName.replace(/\.(bms|dspf|cob|cbl|dds)$/i, '').toUpperCase();
+            const matching = projJobs.filter((j) => {
+              const maybeScreenName = (j as { screenName?: string }).screenName;
+              return (
+                j.screenId === itemId ||
+                (maybeScreenName && maybeScreenName.replace(/\.(bms|dspf|cbl|cob)$/i, '').toUpperCase() === targetName)
+              );
+            });
+            if (matching.length > 0) {
+              job = matching.find((j) => j.status === 'COMPLETED') || matching[0];
+              setLatestJob(job);
+            }
           }
         } catch {
           // ignore
@@ -161,7 +181,7 @@ export const ConversionItemReviewPage: React.FC = () => {
         }
       }
 
-      // Load field mappings
+      // Load field mappings & method mappings
       try {
         const mps = await partnersApi.getFieldMappings(itemId);
         setMappings(mps);
@@ -169,28 +189,79 @@ export const ConversionItemReviewPage: React.FC = () => {
         // mappings fallback
       }
 
-      // Load validation findings
-      try {
-        const fnd = await partnersApi.getValidationFindings(itemId);
-        if (fnd && fnd.length > 0) {
-          setFindings(fnd as any);
-          setIsValidationCompleted(true);
+      const isProg = itm?.type === 'PROGRAM' || scr?.sourceType === 'COBOL' || /\.(cbl|cob)$/i.test(sourceName);
+      if (isProg) {
+        try {
+          const mv = await partnersApi.getMethodMapping(projectId, itemId);
+          if (mv?.entries) setMethodMappings(mv.entries);
+        } catch {
+          // non-blocking
         }
-      } catch {
-        // findings fallback
+      } else {
+        try {
+          const sm = await partnersApi.getScreenFieldMappings(projectId, itemId);
+          if (Array.isArray(sm)) setStudioMappings(sm);
+        } catch {
+          // non-blocking
+        }
       }
 
-      // Set initial active tab
-      const isProg = itm?.type === 'PROGRAM' || scr?.sourceType === 'COBOL' || screenName.toLowerCase().endsWith('.cbl');
-      if (isProg) {
-        setActiveTab('code');
-      } else {
-        setActiveTab('preview');
+      // Load real backend validation runs & findings first, falling back only if unavailable offline
+      let loadedBackendFindings = false;
+      if (job?.id && job.status === 'COMPLETED') {
+        try {
+          const runs = await aiSuggestedFixApi.listValidationRuns(projectId, job.id);
+          if (Array.isArray(runs) && runs.length > 0) {
+            const latestRun = runs[0];
+            setLatestValidationRunId(latestRun.id);
+            if (latestRun.stale) {
+              setLatestValidationRunId(undefined);
+              setValidationErrorMsg('Validation result is outdated. Run validation on the current code.');
+              loadedBackendFindings = true;
+            } else if (latestRun.status === 'QUEUED' || latestRun.status === 'PROCESSING') {
+              setPendingValidation(latestRun);
+              setIsValidationCompleted(false);
+              loadedBackendFindings = true;
+            } else if (latestRun.status === 'FAILED' && latestRun.failureMessage) {
+              setValidationErrorMsg(latestRun.failureMessage);
+            } else {
+              setValidationErrorMsg(null);
+            }
+            if (latestRun.status === 'COMPLETED' && !latestRun.stale) {
+              const serverFindings = await aiSuggestedFixApi.listFindings(projectId, latestRun.id);
+              if (Array.isArray(serverFindings)) {
+                setFindings(serverFindings);
+                setIsValidationCompleted(!latestRun.executionOutcome || latestRun.executionOutcome === 'AI_COMPLETED');
+                if (latestRun.executionOutcome && latestRun.executionOutcome !== 'AI_COMPLETED') {
+                  setValidationErrorMsg('Rules completed. AI review was unavailable.');
+                }
+                loadedBackendFindings = true;
+              }
+            }
+          }
+        } catch {
+          // Offline / legacy test mock fallback handled below
+        }
       }
+
+      if (!loadedBackendFindings) {
+        try {
+          const fnd = await partnersApi.getValidationFindings(itemId);
+          if (fnd && fnd.length > 0) {
+            setFindings(fnd as any);
+            setIsValidationCompleted(true);
+          } else if (itm?.status === 'COMPLETED' || job?.status === 'COMPLETED') {
+            setIsValidationCompleted(true);
+          }
+        } catch {
+          // findings fallback
+        }
+      }
+
     } finally {
       setLoading(false);
     }
-  }, [projectId, itemId, screenName]);
+  }, [projectId, itemId]);
 
   useEffect(() => {
     loadData();
@@ -223,6 +294,14 @@ export const ConversionItemReviewPage: React.FC = () => {
   }, [resultBundle, item, isCompleted, fallbackBundle, cleanName]);
 
   const selectedFile = files[selectedFileIndex] ?? files[0] ?? null;
+
+  useEffect(() => {
+    if (!isCobol || files.length === 0) return;
+    const preferredIdx = pickDefaultGeneratedFileIndex(files, 'ALL', methodMappings);
+    if (preferredIdx !== 0 && selectedFileIndex === 0) {
+      setSelectedFileIndex(preferredIdx);
+    }
+  }, [isCobol, files, methodMappings, selectedFileIndex]);
 
   // Active code with edited overrides and localStorage cache
   const activeCode = useMemo(() => {
@@ -269,15 +348,20 @@ export const ConversionItemReviewPage: React.FC = () => {
         `alsm_custom_code_${projectId}_${itemId}_${selectedFile.relativePath}`,
         activeCode
       );
+      let backendSaved = true;
       try {
         await apiClient.put(`/projects/${projectId}/screens/${itemId}/code`, {
           code: activeCode,
           filename: selectedFile.relativePath,
         });
       } catch {
-        // Backend optional code endpoint
+        backendSaved = false;
       }
-      setSaveSuccessMsg('Code changes saved successfully.');
+      setSaveSuccessMsg(
+        backendSaved
+          ? 'Code changes saved successfully.'
+          : 'Saved locally only (backend save failed); AI validation may still inspect previous server code.',
+      );
       setTimeout(() => setSaveSuccessMsg(null), 4000);
 
       if (shouldValidate) {
@@ -350,18 +434,106 @@ export const ConversionItemReviewPage: React.FC = () => {
     }
   };
 
-  // Run Semantic Validation
+  // Run Semantic Validation (through backend security gateway when conversion job exists)
   const triggerSemanticValidation = async () => {
+    if (submittingValidation.current || pendingValidation) return;
+    submittingValidation.current = true;
     setIsValidationActive(true);
+    setValidationErrorMsg(null);
     try {
-      await new Promise((r) => setTimeout(r, 700));
+      if (latestJob?.id) {
+        try {
+          const rel = selectedFile?.relativePath;
+          const lowerRel = rel?.toLowerCase() ?? '';
+          const targetFilePath =
+            rel && !lowerRel.endsWith('routes.tsx') && !lowerRel.endsWith('router.tsx') && !lowerRel.endsWith('.json')
+              ? rel
+              : undefined;
+
+          const run = await aiSuggestedFixApi.triggerValidationRun(
+            projectId,
+            latestJob.id,
+            targetFilePath,
+          );
+          if (run?.id) {
+            setLatestValidationRunId(run.id);
+            if (run.status === 'QUEUED' || run.status === 'PROCESSING') {
+              setPendingValidation(run);
+              setIsValidationCompleted(false);
+              return;
+            }
+            if (run.status === 'FAILED') {
+              setValidationErrorMsg(run.failureMessage || 'AI semantic validation failed.');
+              setIsValidationCompleted(false);
+              return;
+            }
+            const refreshedBackend = await aiSuggestedFixApi.listFindings(projectId, run.id);
+            if (Array.isArray(refreshedBackend)) {
+              setFindings(refreshedBackend);
+              setIsValidationCompleted(!run.executionOutcome || run.executionOutcome === 'AI_COMPLETED');
+              return;
+            }
+          }
+        } catch (err: any) {
+          const status = err?.response?.status;
+          const msg = err?.response?.data?.message;
+          if (status === 403 || status === 503 || status === 429) {
+            setValidationErrorMsg(
+              typeof msg === 'string'
+                ? msg
+                : 'External AI validation is disabled by platform or organization policy.',
+            );
+            setIsValidationCompleted(true);
+            return;
+          }
+        }
+      }
+
       const refreshed = await partnersApi.getValidationFindings(itemId);
       setFindings(refreshed as any);
       setIsValidationCompleted(true);
     } finally {
+      submittingValidation.current = false;
       setIsValidationActive(false);
     }
   };
+
+  const pendingValidationId = pendingValidation?.id;
+  useEffect(() => {
+    if (!pendingValidationId) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const latest = await aiSuggestedFixApi.getValidationRun(projectId, pendingValidationId);
+        if (stopped) return;
+        if (!latest.stale && (latest.status === 'QUEUED' || latest.status === 'PROCESSING')) {
+          setPendingValidation(latest);
+        } else {
+          if (latest.stale) {
+            setLatestValidationRunId(undefined);
+            setValidationErrorMsg('Validation result is outdated. Run validation on the current code.');
+          } else if (latest.status === 'FAILED') {
+            setValidationErrorMsg(latest.failureMessage || 'AI validation failed.');
+          } else {
+            const updated = await aiSuggestedFixApi.listFindings(projectId, latest.id);
+            if (stopped) return;
+            setFindings(updated);
+            const semantic = !latest.executionOutcome || latest.executionOutcome === 'AI_COMPLETED';
+            setIsValidationCompleted(semantic);
+            setValidationErrorMsg(semantic ? null : 'Rules completed. AI review was unavailable.');
+          }
+          setPendingValidation(undefined);
+          return;
+        }
+      } catch {
+        // A transient read failure does not change the persisted job status.
+      }
+      if (!stopped) timer = setTimeout(() => void poll(), 3000);
+    };
+    timer = setTimeout(() => void poll(), 3000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [pendingValidationId, projectId]);
 
   // Finding Resolution
   const pendingFindings = useMemo(
@@ -381,67 +553,8 @@ export const ConversionItemReviewPage: React.FC = () => {
   );
   const allResolved = isValidationCompleted && findings.length > 0 && pendingFindings.length === 0;
 
-  const handleAcceptAiFix = async (finding: ValidationFinding) => {
-    if (!finding.suggestion || !selectedFile) return;
-    setApplyingFixId(finding.id);
-    try {
-      const patched = applyAiSuggestion(activeCode, finding);
-      setEditedFiles((prev) => ({
-        ...prev,
-        [selectedFile.relativePath]: patched,
-      }));
-      localStorage.setItem(
-        `alsm_custom_code_${projectId}_${itemId}_${selectedFile.relativePath}`,
-        patched
-      );
-
-      const updated = findings.map((f) =>
-        f.id === finding.id ? { ...f, status: ValidationFindingStatus.RESOLVED } : f
-      );
-      setFindings(updated);
-      await partnersApi.updateFindingStatus(itemId, finding.id, 'CONFIRMED');
-
-      setSaveSuccessMsg(`Applied AI fix for "${finding.title}"`);
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
-    } finally {
-      setApplyingFixId(null);
-    }
-  };
-
-  const handleAcceptAllAiFixes = async () => {
-    if (!selectedFile) return;
-    const pendingWithSuggestions = pendingFindings.filter((f) => f.suggestion);
-    if (pendingWithSuggestions.length === 0) return;
-
-    setApplyingFixId('ALL');
-    try {
-      let currentCode = activeCode;
-      for (const finding of pendingWithSuggestions) {
-        currentCode = applyAiSuggestion(currentCode, finding);
-      }
-      setEditedFiles((prev) => ({
-        ...prev,
-        [selectedFile.relativePath]: currentCode,
-      }));
-      localStorage.setItem(
-        `alsm_custom_code_${projectId}_${itemId}_${selectedFile.relativePath}`,
-        currentCode
-      );
-
-      const updated = findings.map((f) =>
-        f.suggestion ? { ...f, status: ValidationFindingStatus.RESOLVED } : f
-      );
-      setFindings(updated);
-
-      for (const f of pendingWithSuggestions) {
-        await partnersApi.updateFindingStatus(itemId, f.id, 'CONFIRMED');
-      }
-
-      setSaveSuccessMsg(`Successfully applied all ${pendingWithSuggestions.length} AI fixes!`);
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
-    } finally {
-      setApplyingFixId(null);
-    }
+  const handleAcceptAiFix = (finding: ValidationFinding) => {
+    setAiSuggestionFinding(finding);
   };
 
   // Parse Metadata & Detected Fields
@@ -539,30 +652,35 @@ export const ConversionItemReviewPage: React.FC = () => {
           <Button
             variant="outline"
             onClick={() => setIsEditModalOpen(true)}
-            className="space-x-1.5 text-xs font-semibold text-[#244A70] border-slate-200"
+            className="space-x-1.5 text-xs font-semibold text-link border-slate-200"
           >
             <Sliders className="w-4 h-4 text-[#244A70]" />
-            <span>{isCobol ? 'Edit Method Mapping' : 'Edit Mapping & Correct'}</span>
+            <span>{isCobol ? 'Adjust methods' : 'Adjust fields'}</span>
           </Button>
           <Button
             onClick={handleRunConverter}
             isLoading={isRunning}
-            className="space-x-2 text-xs font-semibold bg-[#244A70] hover:bg-[#244A70] text-white"
+            className="space-x-2 text-xs font-semibold bg-primary hover:bg-primary-hover text-white"
           >
             <Play className="w-4 h-4" />
-            <span>Run Conversion Algorithm</span>
+            <span>Run conversion</span>
           </Button>
         </div>
       </div>
 
       {/* 2. Modernization Workflow Stepper */}
       <ModernizationWorkflow
-        currentStep="convert"
-        completedSteps={['upload', ...(isCompleted ? (['convert'] as any) : [])]}
+        currentStep={activeTab === 'findings' ? 'validate' : 'convert'}
+        completedSteps={[
+          'upload',
+          ...(isCompleted ? (['convert'] as any) : []),
+          ...(isValidationCompleted ? (['validate'] as any) : []),
+        ]}
         onStepClick={(stepId) => {
           if (stepId === 'upload') navigate(`/partners/projects/${projectId}/upload`);
+          if (stepId === 'convert') setActiveTab(isCobol ? 'code' : 'preview');
           if (stepId === 'validate') setActiveTab('findings');
-          if (stepId === 'export') navigate(`/partners/projects/${projectId}/workspace`);
+          if (stepId === 'export') navigate(`/partners/projects/${projectId}/workspace?tab=deliverables`);
         }}
       />
 
@@ -581,7 +699,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                   setActiveTab('findings');
                 }}
                 isLoading={isValidationActive}
-                disabled={isValidationActive}
+                disabled={isValidationActive || Boolean(pendingValidation)}
                 className="text-xs font-semibold px-3 py-1.5 border-slate-300 text-slate-700 hover:bg-slate-50"
               >
                 {isValidationActive
@@ -592,7 +710,7 @@ export const ConversionItemReviewPage: React.FC = () => {
               </Button>
               <Button
                 onClick={() => navigate(`/partners/projects/${projectId}/workspace`)}
-                className="text-xs font-semibold px-3.5 py-1.5 bg-[#244A70] hover:bg-[#244A70] text-white"
+                className="text-xs font-semibold px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white"
               >
                 Inspect Results &rarr;
               </Button>
@@ -623,7 +741,7 @@ export const ConversionItemReviewPage: React.FC = () => {
       ) : (
         <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-700 text-xs font-medium flex items-center justify-between">
           <span>
-            Source map loaded. Click <strong>"Run Conversion Algorithm"</strong> above to generate target React TSX code.
+            Run conversion to generate React code.
           </span>
         </div>
       )}
@@ -701,7 +819,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewLayout(previewLayout === 'screen' ? 'split' : 'screen')}
-                  className="text-xs text-[#244A70] font-semibold hover:underline pl-1 cursor-pointer"
+                  className="text-xs text-link font-semibold hover:underline pl-1 cursor-pointer"
                 >
                   Open Preview Studio
                 </button>
@@ -713,61 +831,80 @@ export const ConversionItemReviewPage: React.FC = () => {
           <div className="p-4 md:p-6 bg-slate-100 min-h-[400px]">
             {isCompleted ? (
               previewLayout === 'split' ? (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start w-full">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs px-1 flex-wrap gap-1">
-                      <span className="font-semibold text-slate-700">React Component Editor</span>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-slate-500 text-[11px] hidden sm:inline">Changes update screen in real-time</span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleSaveCode(false)}
-                          isLoading={saveLoading}
-                          disabled={saveLoading}
-                          className="text-[11px] font-semibold px-2 py-1 text-slate-700 hover:bg-slate-50"
-                        >
-                          <Save className="w-3 h-3 mr-1" />
-                          Save Code
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => handleSaveCode(true)}
-                          isLoading={saveLoading || isValidationActive}
-                          disabled={saveLoading || isValidationActive}
-                          className="text-[11px] font-semibold px-2.5 py-1 bg-[#244A70] hover:bg-[#244A70] text-white"
-                        >
-                          Save & Run AI Validation &rarr;
-                        </Button>
+                <div className="space-y-3 w-full min-w-0">
+                  {saveSuccessMsg && (
+                    <div className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{saveSuccessMsg}</span>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch min-w-0 min-h-0 h-auto xl:h-[620px] w-full">
+                    <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                      <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                        <span className="font-bold text-slate-800 truncate">Generated React</span>
+                        <div className="flex items-center space-x-1.5 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSaveCode(false)}
+                            isLoading={saveLoading}
+                            disabled={saveLoading}
+                            className="text-[11px] font-semibold px-2.5 h-7 text-slate-700 hover:bg-slate-50"
+                          >
+                            <Save className="w-3 h-3 mr-1" />
+                            Save Code
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => handleSaveCode(true)}
+                            isLoading={saveLoading || isValidationActive}
+                            disabled={saveLoading || isValidationActive}
+                            className="text-[11px] font-semibold px-2.5 h-7 bg-primary hover:bg-primary-hover text-white"
+                          >
+                            Save &amp; Validate
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="h-11 min-h-[44px] shrink-0 px-3 bg-white border-b border-slate-200 flex items-center min-w-0">
+                        <GeneratedFileSelector
+                          files={files}
+                          selectedIndex={selectedFileIndex}
+                          onSelect={setSelectedFileIndex}
+                        />
+                      </div>
+                      <div className="flex-1 min-h-0 p-2 bg-slate-50/40 flex flex-col">
+                        <CodeEditor
+                          code={activeCode}
+                          onChange={handleCodeChange}
+                          onReset={handleResetCode}
+                          onSave={() => handleSaveCode(false)}
+                          isModified={isCodeModified}
+                          filename={selectedFile?.relativePath}
+                          fillHeight
+                        />
                       </div>
                     </div>
-                    {saveSuccessMsg && (
-                      <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>{saveSuccessMsg}</span>
+
+                    <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                      <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                        <span className="font-bold text-slate-800 truncate">Live 3270 Terminal Screen</span>
+                        <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0">
+                          Synchronized
+                        </span>
                       </div>
-                    )}
-                    <CodeEditor
-                      code={activeCode}
-                      onChange={handleCodeChange}
-                      onReset={handleResetCode}
-                      onSave={() => handleSaveCode(false)}
-                      isModified={isCodeModified}
-                      filename={selectedFile?.relativePath}
-                      height="540px"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs px-1">
-                      <span className="font-semibold text-slate-700">Live 3270 Terminal Screen</span>
-                      <span className="text-emerald-600 text-[11px] font-medium">Synchronized</span>
+                      <div className="h-11 min-h-[44px] shrink-0 px-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2 text-xs text-slate-600 min-w-0">
+                        <span className="font-mono font-semibold text-slate-800 truncate">{screenName}</span>
+                        <span className="text-[11px] text-slate-500 shrink-0">Changes update screen in real-time</span>
+                      </div>
+                      <div className="flex-1 min-h-0 p-2 bg-slate-50/40 overflow-auto">
+                        <LiveTsxRenderer
+                          tsxCode={activeCode}
+                          screenName={screenName}
+                          metadata={metadata}
+                          onEditMapping={() => setActiveTab('mapping')}
+                        />
+                      </div>
                     </div>
-                    <LiveTsxRenderer
-                      tsxCode={activeCode}
-                      screenName={screenName}
-                      metadata={metadata}
-                      onEditMapping={() => setActiveTab('mapping')}
-                    />
                   </div>
                 </div>
               ) : (
@@ -776,7 +913,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPreviewLayout('split')}
-                      className="text-xs text-[#244A70] hover:text-[#244A70] font-semibold bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition-colors cursor-pointer"
+                      className="text-xs text-link hover:text-link-hover font-semibold bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition-colors cursor-pointer"
                     >
                       Open Split Code Editor &rarr;
                     </button>
@@ -790,25 +927,17 @@ export const ConversionItemReviewPage: React.FC = () => {
                 </div>
               )
             ) : (
-              /* Pending State before user clicks Run Conversion Algorithm */
+              /* Preview before conversion */
               <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm my-auto mx-auto">
                 <div className="w-14 h-14 rounded-2xl bg-[#EEF1F6] text-[#244A70] mx-auto flex items-center justify-center">
                   <Play className="w-7 h-7 ml-1" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Conversion Algorithm Pending</h3>
+                  <h3 className="text-base font-bold text-slate-900">{isRunning ? 'Conversion in progress' : 'Preview unavailable'}</h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Source file uploaded & screen registered. Click <strong>"Run Conversion Algorithm"</strong> to parse legacy AST, apply mapping rules, and render the UI Preview & generated React code.
+                    {isRunning ? 'The preview appears when conversion finishes.' : 'Run conversion to generate the preview and React code.'}
                   </p>
                 </div>
-                <Button
-                  onClick={handleRunConverter}
-                  isLoading={isRunning}
-                  className="w-full bg-[#244A70] hover:bg-[#244A70] text-white font-bold text-xs py-2.5 space-x-2 shadow-sm"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>Run Conversion Algorithm Now</span>
-                </Button>
               </div>
             )}
           </div>
@@ -831,21 +960,12 @@ export const ConversionItemReviewPage: React.FC = () => {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {files.length > 1 ? (
-                <div className="flex flex-wrap gap-2">
-                  {files.map((file, index) => (
-                    <button
-                      key={file.relativePath}
-                      type="button"
-                      onClick={() => setSelectedFileIndex(index)}
-                      className={`text-xs font-mono px-2.5 py-1 rounded-lg border cursor-pointer ${
-                        index === selectedFileIndex
-                          ? 'bg-blue-50 border-blue-300 text-[#244A70] font-semibold'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {file.relativePath}
-                    </button>
-                  ))}
+                <div className="w-full sm:w-80 min-w-0">
+                  <GeneratedFileSelector
+                    files={files}
+                    selectedIndex={selectedFileIndex}
+                    onSelect={setSelectedFileIndex}
+                  />
                 </div>
               ) : (
                 <div></div>
@@ -868,7 +988,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                   onClick={() => handleSaveCode(true)}
                   isLoading={saveLoading || isValidationActive}
                   disabled={saveLoading || isValidationActive}
-                  className="text-xs font-semibold px-3 py-1.5 bg-[#244A70] hover:bg-[#244A70] text-white"
+                  className="text-xs font-semibold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white"
                 >
                   Save & Run AI Validation &rarr;
                 </Button>
@@ -908,27 +1028,37 @@ export const ConversionItemReviewPage: React.FC = () => {
             )}
 
             {codeLayout === 'split' ? (
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-                <CodeEditor
-                  code={activeCode}
-                  onChange={handleCodeChange}
-                  onReset={handleResetCode}
-                  onSave={() => handleSaveCode(false)}
-                  isModified={isCodeModified}
-                  filename={selectedFile.relativePath}
-                  height="580px"
-                />
-                <div className="space-y-2">
-                  <div className="text-xs font-semibold text-slate-700 flex items-center justify-between px-1">
-                    <span>Live 3270 Screen Preview</span>
-                    <span className="text-[11px] text-emerald-600 font-medium">Updates live on edit</span>
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch min-w-0 min-h-0 h-auto xl:h-[620px]">
+                <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                  <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                    <span className="font-bold text-slate-800 truncate">Generated React</span>
+                    <span className="text-[11px] font-mono text-slate-500 truncate">{selectedFile.relativePath.split('/').pop()}</span>
                   </div>
-                  <LiveTsxRenderer
-                    tsxCode={activeCode}
-                    screenName={screenName}
-                    metadata={metadata}
-                    onEditMapping={() => setActiveTab('mapping')}
-                  />
+                  <div className="flex-1 min-h-0 p-2 bg-slate-50/40 flex flex-col">
+                    <CodeEditor
+                      code={activeCode}
+                      onChange={handleCodeChange}
+                      onReset={handleResetCode}
+                      onSave={() => handleSaveCode(false)}
+                      isModified={isCodeModified}
+                      filename={selectedFile.relativePath}
+                      fillHeight
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-col min-w-0 min-h-0 h-[560px] xl:h-full bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                  <div className="h-11 min-h-[44px] shrink-0 px-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2 text-xs min-w-0">
+                    <span className="font-bold text-slate-800 truncate">Live 3270 Screen Preview</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold shrink-0">Updates live on edit</span>
+                  </div>
+                  <div className="flex-1 min-h-0 p-2 bg-slate-50/40 overflow-auto">
+                    <LiveTsxRenderer
+                      tsxCode={activeCode}
+                      screenName={screenName}
+                      metadata={metadata}
+                      onEditMapping={() => setActiveTab('mapping')}
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
@@ -956,22 +1086,51 @@ export const ConversionItemReviewPage: React.FC = () => {
       {currentTab === 'mapping' && isCobol && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-sm">
           <div className="flex justify-between items-center">
-            <h3 className="text-sm font-bold text-slate-900">Method Mapping</h3>
+            <h3 className="text-sm font-bold text-slate-900">Method mapping</h3>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsEditModalOpen(true)}
-              className="text-xs text-[#244A70] border-slate-200 flex items-center space-x-1 font-semibold"
+              onClick={() => navigate(`/partners/projects/${projectId}/items/${itemId}/method-mapping`)}
+              className="text-xs text-link border-slate-200 flex items-center space-x-1 font-semibold"
             >
               <Sliders className="w-4 h-4 text-[#244A70]" />
-              <span>Open Method Editor</span>
+              <span>Edit methods</span>
             </Button>
           </div>
-          <p className="text-xs text-slate-500">
-            {isCompleted
-              ? 'This COBOL program has real generated Java class/method names. Open the Method Editor to rename them.'
-              : 'Run the converter first to detect the real Java class/method names generated from this program.'}
-          </p>
+          {methodMappings.length > 0 ? (
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-left text-xs text-[#17263A]">
+                <thead className="bg-[#F8FAFC] text-[#8491A3] font-bold uppercase text-[11px] border-b border-[#DCE3EC]">
+                  <tr>
+                    <th className="py-3 px-4">Kind</th>
+                    <th className="py-3 px-4">COBOL name</th>
+                    <th className="py-3 px-4">Java name</th>
+                    <th className="py-3 px-4">Target file</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#DCE3EC] font-mono">
+                  {methodMappings.map((entry, idx) => (
+                    <tr key={`${entry.relativePath}-${entry.kind}-${entry.originalName}-${idx}`} className="hover:bg-blue-50/30">
+                      <td className="py-2.5 px-4">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${entry.kind === 'CLASS' ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
+                          {entry.kind === 'CLASS' ? 'Class' : 'Method'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 font-semibold">{entry.originalName}</td>
+                      <td className="py-2.5 px-4 font-bold text-[#244A70]">{entry.targetName}</td>
+                      <td className="py-2.5 px-4 text-[#8491A3]">{entry.relativePath}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">
+              {isCompleted
+                ? 'Open the editor to review generated Java names.'
+                : 'Run conversion to detect Java names.'}
+            </p>
+          )}
         </div>
       )}
 
@@ -979,18 +1138,33 @@ export const ConversionItemReviewPage: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-sm">
           <div className="flex justify-between items-center">
             <h3 className="text-sm font-bold text-slate-900">
-              {mappings.length > 0 ? 'Saved Field Mappings' : 'Auto-Detected Field Mappings'}
+              {studioMappings.length > 0 || mappings.length > 0 ? 'Saved field mappings' : 'Field mappings'}
             </h3>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsEditModalOpen(true)}
-              className="text-xs text-[#244A70] border-slate-200 flex items-center space-x-1 font-semibold"
+              onClick={() => navigate(`/partners/projects/${projectId}/items/${itemId}/field-mapping`)}
+              className="text-xs text-link border-slate-200 flex items-center space-x-1 font-semibold"
             >
               <Sliders className="w-4 h-4 text-[#244A70]" />
-              <span>Open Field Editor</span>
+              <span>Edit fields</span>
             </Button>
           </div>
+
+          {studioMappings.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+              {studioMappings.map((m) => (
+                <div key={m.id} className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                  <p className="text-[#244A70] font-bold">
+                    {m.legacyField.name} (BMS Pos {m.legacyField.position})
+                  </p>
+                  <p className="text-slate-600">
+                    &rarr; Mapped to: &lt;{m.componentMapping.componentType} label=&quot;{m.componentMapping.labelText}&quot; /&gt;
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
 
           <div className="overflow-x-auto border border-slate-200 rounded-lg">
             <table className="w-full text-left text-xs text-[#17263A]">
@@ -1007,7 +1181,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                 {mappings.length === 0 && detectedFields.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-[#8491A3] font-sans">
-                      No custom field mappings configured. Using standard deterministic AST naming.
+                      Default names are used until you save a mapping.
                     </td>
                   </tr>
                 ) : mappings.length > 0 ? (
@@ -1058,6 +1232,7 @@ export const ConversionItemReviewPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 
@@ -1074,30 +1249,42 @@ export const ConversionItemReviewPage: React.FC = () => {
               </p>
             </div>
             <div className="flex items-center space-x-2.5">
-              {pendingFindings.filter((f) => f.suggestion).length > 1 && (
-                <Button
-                  size="sm"
-                  onClick={handleAcceptAllAiFixes}
-                  isLoading={applyingFixId === 'ALL'}
-                  disabled={Boolean(applyingFixId)}
-                  className="text-xs font-semibold px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white space-x-1.5"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Accept All AI Fixes ({pendingFindings.filter((f) => f.suggestion).length})</span>
-                </Button>
-              )}
               <Button
                 variant="outline"
                 size="sm"
                 onClick={triggerSemanticValidation}
                 isLoading={isValidationActive}
-                disabled={!isCompleted || isValidationActive}
+                disabled={!isCompleted || isValidationActive || Boolean(pendingValidation)}
                 className="text-xs font-medium px-3 py-1.5 border-slate-300 text-slate-700 hover:bg-slate-50"
               >
                 {isValidationActive ? 'Validating...' : 'Re-run Validation'}
               </Button>
+              {isCompleted && isValidationCompleted && (
+                <Button
+                  size="sm"
+                  onClick={() => navigate(`/partners/projects/${projectId}/workspace?tab=deliverables`)}
+                  className="text-xs font-semibold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white"
+                >
+                  Proceed to Export &rarr;
+                </Button>
+              )}
             </div>
           </div>
+
+          {pendingValidation && (
+            <p role="status" className="px-4 py-2 text-sm text-slate-700">
+              {pendingValidation.waitReason === 'AI_QUOTA' ? 'Waiting for AI quota' :
+                pendingValidation.status === 'QUEUED' ? 'AI validation queued' : 'AI validation running'}
+            </p>
+          )}
+          {validationErrorMsg && (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+            >
+              {validationErrorMsg}
+            </div>
+          )}
 
           {isValidationActive ? (
             <div className="border border-slate-200 bg-slate-50/75 rounded-xl p-8 text-center space-y-2">
@@ -1246,15 +1433,14 @@ export const ConversionItemReviewPage: React.FC = () => {
                       )}
 
                       <div className="flex items-center space-x-3">
-                        {f.suggestion && f.status !== ValidationFindingStatus.RESOLVED && (
+                        {f.status !== ValidationFindingStatus.RESOLVED && (f.suggestion || latestValidationRunId) && (
                           <button
                             type="button"
-                            disabled={Boolean(applyingFixId)}
                             onClick={() => handleAcceptAiFix(f)}
-                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all cursor-pointer"
                           >
                             <Sparkles className="w-4 h-4" />
-                            <span>{applyingFixId === f.id ? 'Applying Fix...' : 'Accept AI Fix'}</span>
+                            <span>AI Suggested Fix</span>
                           </button>
                         )}
                         <button
@@ -1263,7 +1449,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                             setActiveTab('preview');
                             setPreviewLayout('split');
                           }}
-                          className="font-medium text-[#244A70] hover:text-[#244A70] hover:underline cursor-pointer"
+                          className="font-medium text-link hover:text-link-hover hover:underline cursor-pointer"
                         >
                           Fix in Code Editor &rarr;
                         </button>
@@ -1289,6 +1475,19 @@ export const ConversionItemReviewPage: React.FC = () => {
             setIsEditModalOpen(false);
           }}
           itemName={screenName}
+        />
+      )}
+
+      {aiSuggestionFinding && (
+        <AiSuggestedFixModal
+          isOpen
+          onClose={() => setAiSuggestionFinding(null)}
+          projectId={projectId}
+          validationRunId={latestValidationRunId}
+          finding={aiSuggestionFinding}
+          onDeliverableUpdated={() => {
+            loadData();
+          }}
         />
       )}
     </div>

@@ -194,9 +194,7 @@ export const BankAccountsSection: React.FC<BankAccountsSectionProps> = ({ showHe
             <h2 className="text-xl font-bold text-[#17263A] tracking-tight">
               Bank Accounts
             </h2>
-            <p className="text-xs text-slate-600 max-w-[65ch] mt-0.5">
-              Manage company bank accounts used to receive customer payments for signed contracts, conversion services, and invoices.
-            </p>
+
           </div>
 
           {canCreate && (
@@ -204,7 +202,7 @@ export const BankAccountsSection: React.FC<BankAccountsSectionProps> = ({ showHe
               variant="primary"
               size="md"
               onClick={handleOpenAdd}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Add Bank Account</span>

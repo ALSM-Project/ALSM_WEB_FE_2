@@ -117,7 +117,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
       title="Transfer Resource Ownership"
       size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMessage && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
@@ -165,7 +165,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
               value={selectedAssigneeId}
               onChange={(e) => setSelectedAssigneeId(e.target.value)}
               required
-              className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-medium text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-medium text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             >
               <option value="">Select single eligible successor assignee...</option>
               {eligibleCandidates.map((c) => {
@@ -214,7 +214,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
             >
               {COMMON_REASONS.map((r) => (
                 <option key={r} value={r}>{r}</option>
@@ -230,7 +230,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
               placeholder="e.g. Q4 workload rebalance, Ticket #402"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
             />
           </div>
         </div>
@@ -294,7 +294,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-[#244A70]"
+              className="mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-focus"
             />
             <span className="text-xs text-[#17263A] font-semibold leading-relaxed">
               I confirm the ownership transfer of this resource under reason "{reason}". The transfer will be logged in audit history.
@@ -315,7 +315,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
           <Button
             type="submit"
             disabled={submitting || !selectedAssigneeId || !confirmed}
-            className="bg-[#244A70] text-white hover:bg-[#244A70]"
+            className="bg-primary text-white hover:bg-primary-hover"
           >
             {submitting ? 'Executing Transfer...' : 'Execute Ownership Transfer'}
           </Button>

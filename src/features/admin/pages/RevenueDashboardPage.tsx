@@ -87,7 +87,6 @@ export const RevenueDashboardPage: React.FC = () => {
 
   const bankTransferTotal = summary?.bankTransferVolume ?? paymentMethodTotals['BANK_TRANSFER'] ?? 0;
   const bankTransferCount = summary?.bankTransferCount ?? transactions.filter((t) => /BANK|VIETQR|TRANSFER|QR/i.test(t.paymentMethod || 'BANK_TRANSFER')).length;
-  const bankTransferPercent = totalRealisedRevenue > 0 ? Math.round((bankTransferTotal / totalRealisedRevenue) * 100) : 0;
 
   // Breakdown by Engagement Type
   const engagementTotals = summary?.revenueByEngagementType && Object.keys(summary.revenueByEngagementType).length > 0
@@ -103,7 +102,6 @@ export const RevenueDashboardPage: React.FC = () => {
       <div className="py-24 text-center text-[#8491A3]">
         <div className="w-8 h-8 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-xs font-semibold text-[#17263A]">Retrieving commercial revenue ledger via API...</p>
-        <p className="text-[11px] text-[#8491A3] mt-1">Aggregating confirmed contracts and verified settlements from database.</p>
       </div>
     );
   }
@@ -152,7 +150,7 @@ export const RevenueDashboardPage: React.FC = () => {
       )}
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Total Realised Revenue */}
         <Card variant="default" padding="md" className="bg-white border-[#DCE3EC]">
           <div className="flex items-center justify-between">
@@ -199,9 +197,7 @@ export const RevenueDashboardPage: React.FC = () => {
             <div className="text-3xl font-bold text-[#17263A]">
               {formatVnd(bankTransferTotal)}
             </div>
-            <p className="text-xs text-[#244A70] flex items-center mt-1">
-              {bankTransferPercent}% of platform settlements ({bankTransferCount} transfers)
-            </p>
+            
           </div>
         </Card>
 
@@ -319,7 +315,7 @@ export const RevenueDashboardPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-xs">
           <div className="py-1">
             <span className="text-xs uppercase font-bold text-slate-600">Total Bank Volume</span>
             <div className="text-xl font-bold text-[#17263A] mt-1">{formatVnd(bankTransferTotal)}</div>
@@ -353,9 +349,6 @@ export const RevenueDashboardPage: React.FC = () => {
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#17263A]">
               Confirmed Contracts & Realised Payment Ledger
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Live ledger of executed enterprise agreements and verified settlement receipts.
-            </p>
           </div>
           <span className="text-xs font-mono text-emerald-700 font-bold">
             {transactions.length} Settled Transactions

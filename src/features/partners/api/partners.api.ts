@@ -25,6 +25,39 @@ const STORAGE_LINKS_KEY = 'alsm_partner_project_links_v1';
 const STORAGE_FINDINGS_KEY = 'alsm_partner_findings_v1';
 const STORAGE_MAPPINGS_KEY = 'alsm_field_mappings';
 
+const CACHE_TTL_MS = import.meta.env.MODE === 'test' ? 0 : 30_000;
+const inflightRequests = new Map<string, Promise<unknown>>();
+const responseCache = new Map<string, { expiresAt: number; data: unknown }>();
+
+function cachedRequest<T>(key: string, fetcher: () => Promise<T>, ttlMs = CACHE_TTL_MS): Promise<T> {
+  if (ttlMs > 0) {
+    const cached = responseCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return Promise.resolve(cached.data as T);
+    }
+  }
+  const existing = inflightRequests.get(key);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+  const promise = fetcher()
+    .then((data) => {
+      if (ttlMs > 0) {
+        responseCache.set(key, { expiresAt: Date.now() + ttlMs, data });
+      }
+      return data;
+    })
+    .finally(() => {
+      inflightRequests.delete(key);
+    });
+  inflightRequests.set(key, promise);
+  return promise;
+}
+
+function invalidatePartnersCache(): void {
+  responseCache.clear();
+}
+
 export { PartnerApiError, PartnerUploadError, PartnerConversionError, PartnerExportError };
 
 
@@ -355,7 +388,7 @@ interface ProjectDto {
 const TARGET_FRAMEWORK: Record<ConversionType, string> = {
   BMS_DSPF_TO_FRONTEND: 'React 19 + Tailwind CSS',
   BMS_DSPF_TO_REACT: 'React 19 + Tailwind CSS',
-  COBOL_TO_JAVA: 'Spring Boot 3.3 / Java 17',
+  COBOL_TO_JAVA: 'Spring Boot 3.3 / Java',
 };
 
 function resolveConversionType(dto: any): ConversionType {
@@ -376,8 +409,9 @@ function toProject(dto: any): PartnerProject {
     id: dto.id,
     name: dto.name,
     description: dto.description,
-    partnerId: link?.partnerId ?? '',
-    partnerName: link?.partnerName || 'Not linked to a partner',
+    partnerId: link?.partnerId || dto.organizationId || '',
+    partnerName: link?.partnerName || dto.organizationName || 'Not linked to a partner',
+    partnerContactEmail: dto.partnerContactEmail,
     organizationId: dto.organizationId,
     conversionType: convType,
     targetFramework: dto.targetFramework || TARGET_FRAMEWORK[convType] || 'React 19 + TypeScript',
@@ -441,12 +475,16 @@ export function withItemCounts(project: PartnerProject, items: PartnerConversion
 }
 
 export const partnersApi = {
+  invalidateCache(): void {
+    invalidatePartnersCache();
+  },
+
   // 1. Get Partners List - Partner organizations with Contract Type 2: MANAGED MODERNIZATION SERVICES
   async getPartners(): Promise<Partner[]> {
     let records: PartnerRecordDto[] = [];
     let partnersError: unknown = null;
     try {
-      records = await apiClient.get<PartnerRecordDto[]>('/partners');
+      records = await cachedRequest('partners:list', () => apiClient.get<PartnerRecordDto[]>('/partners'));
     } catch (err) {
       partnersError = err;
       records = [];
@@ -469,10 +507,9 @@ export const partnersApi = {
       createdAt?: string;
       updatedAt?: string;
     }> = [];
-    let orgsError: unknown = null;
     try {
-      orgs = await apiClient
-        .get<
+      orgs = await cachedRequest('admin:organizations', () =>
+        apiClient.get<
           Array<{
             id: string;
             name: string;
@@ -488,27 +525,31 @@ export const partnersApi = {
             createdAt?: string;
             updatedAt?: string;
           }>
-        >('/admin/organizations');
-    } catch (err) {
-      orgsError = err;
+        >('/admin/organizations'),
+      );
+    } catch {
       orgs = [];
     }
 
-    // If both /partners and /admin/organizations failed (e.g. offline/network failure), throw user-safe error
-    if (records.length === 0 && orgs.length === 0 && (partnersError || orgsError)) {
-      throw toPartnerApiError(partnersError || orgsError, 'load');
+    // Throw if /partners failed and /admin/organizations could not provide any fallback records.
+    if (records.length === 0 && orgs.length === 0 && partnersError) {
+      throw toPartnerApiError(partnersError, 'load');
     }
 
     let contractsList: any[] = [];
     try {
-      let page = 1;
-      let totalPages = 1;
-      do {
-        const contractsRes = await apiClient.get<any>(`/enterprise-contracts?limit=100&page=${page}`);
-        contractsList.push(...(Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || [])));
-        totalPages = contractsRes?.pagination?.totalPages ?? 1;
-        page += 1;
-      } while (page <= totalPages);
+      contractsList = await cachedRequest('contracts:all', async () => {
+        const items: any[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const contractsRes = await apiClient.get<any>(`/enterprise-contracts?limit=100&page=${page}`);
+          items.push(...(Array.isArray(contractsRes) ? contractsRes : (contractsRes?.items || [])));
+          totalPages = contractsRes?.pagination?.totalPages ?? 1;
+          page += 1;
+        } while (page <= totalPages);
+        return items;
+      });
     } catch (error) {
       throw toPartnerApiError(error, 'load');
     }
@@ -655,6 +696,45 @@ export const partnersApi = {
       });
     }
 
+    // For non-admin roles (e.g. TEAM_LEAD) that cannot query /admin/organizations,
+    // derive partner entries from authorized managed projects returned by /projects.
+    if (managedProjects.length > 0) {
+      const grouped = new Map<string, PartnerProject[]>();
+      managedProjects.forEach((p) => {
+        const key = p.organizationId || p.partnerId;
+        if (!key) return;
+        const alreadyInList = partnerList.some((pl) => pl.id === key);
+        if (alreadyInList) return;
+        const bucket = grouped.get(key) ?? [];
+        bucket.push(p);
+        grouped.set(key, bucket);
+      });
+
+      grouped.forEach((orgProjects, orgId) => {
+        const sample = orgProjects[0];
+        const rawName =
+          sample.partnerName && sample.partnerName !== 'Not linked to a partner'
+            ? sample.partnerName
+            : `Partner ${orgId.slice(-6)}`;
+        const slug = rawName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'partner';
+        partnerList.push({
+          id: orgId,
+          name: rawName,
+          companyName: rawName,
+          domain: `${slug}.com`,
+          contactEmail: `contact@${slug}.com`,
+          contactName: rawName,
+          status: 'ACTIVE',
+          completedExportCount: orgProjects.filter((p) => p.isExported || p.status === 'COMPLETED').length,
+          projectCount: orgProjects.length,
+          activeConversionCount: orgProjects.filter((p) => !p.isExported && p.status !== 'COMPLETED').length,
+          engagementType: 'Managed Modernization Services',
+          createdAt: sample.createdAt || new Date().toISOString(),
+          updatedAt: sample.createdAt || new Date().toISOString(),
+        });
+      });
+    }
+
     return partnerList;
   },
 
@@ -688,31 +768,34 @@ export const partnersApi = {
     } catch (err) {
       throw toPartnerApiError(err);
     }
+    invalidatePartnersCache();
     return toPartner(record, { projectCount: 0, activeConversionCount: 0 });
   },
 
   // 4. Get Partner Projects - every project stored on the server, with real item counts.
   async getProjects(partnerId?: string): Promise<PartnerProject[]> {
-    const projects = await this.listProjectsWithoutCounts();
-    const scoped = partnerId
-      ? projects.filter((p) => p.partnerId === partnerId || p.organizationId === partnerId)
-      : projects;
-    if (!partnerId && scoped.length > 10) return scoped;
-    return Promise.all(
-      scoped.map(async (p) => {
-        try {
-          return withItemCounts(p, await this.getServerProjectItems(p.id));
-        } catch {
-          return p;
-        }
-      }),
-    );
+    return cachedRequest(`projects:withCounts:${partnerId || 'all'}`, async () => {
+      const projects = await this.listProjectsWithoutCounts();
+      const scoped = partnerId
+        ? projects.filter((p) => p.partnerId === partnerId || p.organizationId === partnerId)
+        : projects;
+      if (!partnerId && scoped.length > 10) return scoped;
+      return Promise.all(
+        scoped.map(async (p) => {
+          try {
+            return withItemCounts(p, await this.getServerProjectItems(p.id, p.conversionType));
+          } catch {
+            return p;
+          }
+        }),
+      );
+    });
   },
 
   async listProjectsWithoutCounts(): Promise<PartnerProject[]> {
     let dtos: ProjectDto[];
     try {
-      dtos = await apiClient.get<ProjectDto[]>('/projects');
+      dtos = await cachedRequest('projects:list', () => apiClient.get<ProjectDto[]>('/projects'));
     } catch (err) {
       throw toPartnerProjectError(err, 'load');
     }
@@ -720,7 +803,9 @@ export const partnersApi = {
 
     // Enrich projects with real organization names if partnerName is unlinked
     try {
-      const orgs = await apiClient.get<Array<{ id: string; name: string }>>('/admin/organizations').catch(() => []);
+      const orgs = await cachedRequest('admin:organizations', () =>
+        apiClient.get<Array<{ id: string; name: string }>>('/admin/organizations'),
+      ).catch(() => []);
       if (Array.isArray(orgs) && orgs.length > 0) {
         const orgMap = new Map(orgs.map((o) => [o.id, o.name]));
         projects.forEach((p) => {
@@ -792,6 +877,7 @@ export const partnersApi = {
       throw toPartnerProjectError(err, 'create');
     }
     saveLink(created.id, { partnerId: data.partnerId, partnerName: data.partnerName });
+    invalidatePartnersCache();
     return toProject(created);
   },
 
@@ -855,21 +941,13 @@ export const partnersApi = {
 
   /** Workspace items of a server project: one per uploaded screen/program, with the status
    * and attempts of its most recent conversion job. */
-  async getServerProjectItems(projectId: string): Promise<PartnerConversionItem[]> {
-    let screens: ScreenDto[] = [];
-    let jobs: ConversionJobDto[] = [];
-    try {
-      screens = await apiClient.get<ScreenDto[]>(`/projects/${projectId}/screens`);
-    } catch (err) {
-      screens = [];
-    }
-    try {
-      jobs = await apiClient.get<ConversionJobDto[]>(`/projects/${projectId}/conversions`);
-    } catch {
-      jobs = [];
-    }
-    const project = await this.fetchProject(projectId);
-    const conversionType = project?.conversionType ?? 'BMS_DSPF_TO_FRONTEND';
+  async getServerProjectItems(projectId: string, conversionTypeHint?: ConversionType): Promise<PartnerConversionItem[]> {
+    const [screens, jobs, project] = await Promise.all([
+      apiClient.get<ScreenDto[]>(`/projects/${projectId}/screens`).catch(() => [] as ScreenDto[]),
+      apiClient.get<ConversionJobDto[]>(`/projects/${projectId}/conversions`).catch(() => [] as ConversionJobDto[]),
+      conversionTypeHint ? Promise.resolve(null) : this.fetchProject(projectId),
+    ]);
+    const conversionType = conversionTypeHint ?? project?.conversionType ?? 'BMS_DSPF_TO_FRONTEND';
     const latestByScreen = new Map<string, ConversionJobDto>();
     for (const job of [...jobs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
       if (job.screenId && !latestByScreen.has(job.screenId)) latestByScreen.set(job.screenId, job);
@@ -877,6 +955,31 @@ export const partnersApi = {
     return screens.map((screen) =>
       toServerItem(projectId, screen, conversionType, latestByScreen.get(screen.id)),
     );
+  },
+
+  async createUploadSession(
+    projectId: string,
+    files: { clientFileId: string; fileName: string; relativePath?: string; sizeBytes: number }[],
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.post(`/projects/${projectId}/conversion-sources/sessions`, { files });
+  },
+
+  async getUploadSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.get(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}`);
+  },
+
+  async finalizeUploadSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState> {
+    return apiClient.post(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}/finalize`);
+  },
+
+  async cancelUploadSession(projectId: string, sessionId: string): Promise<void> {
+    await apiClient.post(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}/cancel`);
   },
 
   // 11b. Upload source files (UC-46). Real backend projects get a multipart POST to
@@ -887,6 +990,14 @@ export const partnersApi = {
     projectId: string,
     files: File[],
     onProgress?: (percent: number) => void,
+    options?: {
+      sessionId?: string;
+      batchId?: string;
+      idempotencyKey?: string;
+      deferDependencyAnalysis?: boolean;
+      signal?: AbortSignal;
+      timeout?: number;
+    },
   ): Promise<SourceUploadResult> {
     if (!isServerProject(projectId)) {
       throw new PartnerUploadError(
@@ -896,16 +1007,27 @@ export const partnersApi = {
 
     const form = new FormData();
     files.forEach((f) => form.append('files', f, f.name));
+    const url = options?.deferDependencyAnalysis
+      ? `/projects/${projectId}/conversion-sources?deferDependencyAnalysis=true`
+      : `/projects/${projectId}/conversion-sources`;
+    const uploadTimeoutMs = options?.timeout ?? Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS ?? 180000);
     let response: ConversionSourceUploadResponse;
     try {
       response = await apiClient.post<ConversionSourceUploadResponse>(
-        `/projects/${projectId}/conversion-sources`,
+        url,
         form,
         {
           // apiClient defaults to application/json, and axios then serializes a FormData
           // body to JSON - the files vanish and the server sees none. Declaring multipart
           // keeps the body intact; the browser adds the boundary itself.
-          headers: { 'Content-Type': 'multipart/form-data' },
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            ...(options?.sessionId ? { 'x-upload-session-id': options.sessionId } : {}),
+            ...(options?.batchId ? { 'x-upload-batch-id': options.batchId } : {}),
+            ...(options?.idempotencyKey ? { 'x-idempotency-key': options.idempotencyKey } : {}),
+          },
+          timeout: uploadTimeoutMs,
+          ...(options?.signal ? { signal: options.signal } : {}),
           onUploadProgress: (event: AxiosProgressEvent) => {
             if (!onProgress || !event.total) return;
             onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
@@ -1010,6 +1132,48 @@ export const partnersApi = {
       const blob = await apiClient.post<Blob>(`/projects/${projectId}/partner-export/download`, options, {
         responseType: 'blob',
       });
+      saveBlob(blob, filename);
+    } catch (err) {
+      throw await toPartnerExportError(err);
+    }
+  },
+
+  async getReadyToRunBuildStatus(projectId: string, payload: Record<string, unknown>) {
+    requireServerProjectForExport(projectId);
+    return apiClient.post<{
+      readyToRunEnabled: boolean;
+      supported: boolean;
+      unsupportedReason?: string;
+      uiStatus: string;
+      currentFingerprint: string;
+      artifact?: { artifactId: string; sizeBytes?: number; failureReason?: string; buildLogs?: string };
+    }>(`/projects/${projectId}/export/build-status`, payload);
+  },
+
+  async triggerReadyToRunBuild(projectId: string, payload: Record<string, unknown>) {
+    requireServerProjectForExport(projectId);
+    return apiClient.post<{
+      readyToRunEnabled: boolean;
+      supported: boolean;
+      uiStatus: string;
+      currentFingerprint: string;
+      artifact?: { artifactId: string; sizeBytes?: number; failureReason?: string; buildLogs?: string };
+      cacheHit?: boolean;
+    }>(`/projects/${projectId}/export/build`, payload);
+  },
+
+  async downloadReadyToRunZip(
+    projectId: string,
+    payload: Record<string, unknown>,
+    filename: string,
+  ): Promise<void> {
+    requireServerProjectForExport(projectId);
+    try {
+      const blob = await apiClient.post<Blob>(
+        `/projects/${projectId}/export/download`,
+        { ...payload, exportMode: 'ready-to-run' },
+        { responseType: 'blob' },
+      );
       saveBlob(blob, filename);
     } catch (err) {
       throw await toPartnerExportError(err);
@@ -1201,7 +1365,109 @@ export const partnersApi = {
   async deleteInternalWorkingFile(projectId: string, fileId: string): Promise<void> {
     await apiClient.delete(`/projects/${projectId}/internal-working-files/${fileId}`);
   },
+
+  async getScreenFieldMappings(projectId: string, screenId: string): Promise<StudioFieldMapping[]> {
+    const res = await apiClient.get<{ mappings?: Array<Omit<StudioFieldMapping, 'id'>> }>(
+      `/projects/${projectId}/screens/${screenId}/field-mapping`,
+    );
+    if (res?.mappings && Array.isArray(res.mappings)) {
+      return res.mappings.map((entry, index) => ({ id: `fm-${index}`, ...entry }));
+    }
+    return [];
+  },
+
+  async saveScreenFieldMapping(
+    projectId: string,
+    screenId: string,
+    mappings: StudioFieldMapping[],
+  ): Promise<boolean> {
+    await apiClient.put(`/projects/${projectId}/screens/${screenId}/field-mapping`, {
+      mappings: mappings.map(({ legacyField, componentMapping }) => ({
+        legacyField,
+        componentMapping,
+      })),
+    });
+    return true;
+  },
+
+  async reconvertScreen(
+    projectId: string,
+    screenId: string,
+    mappings: StudioFieldMapping[],
+  ): Promise<{ job: { id: string; status: string }; validation?: unknown }> {
+    return apiClient.post<{ job: { id: string; status: string }; validation?: unknown }>(
+      `/projects/${projectId}/screens/${screenId}/reconvert`,
+      {
+        mappings: mappings.map(({ legacyField, componentMapping }) => ({
+          legacyField,
+          componentMapping,
+        })),
+      },
+    );
+  },
+
+  async getMethodMapping(projectId: string, screenId: string): Promise<MethodMappingView> {
+    return apiClient.get<MethodMappingView>(`/projects/${projectId}/screens/${screenId}/method-mapping`);
+  },
+
+  async saveMethodMapping(
+    projectId: string,
+    screenId: string,
+    entries: MethodMappingEntry[],
+  ): Promise<MethodMappingView> {
+    return apiClient.put<MethodMappingView>(`/projects/${projectId}/screens/${screenId}/method-mapping`, {
+      entries,
+    });
+  },
+
+  async saveScreenCode(
+    projectId: string,
+    screenId: string,
+    code: string,
+    filename?: string,
+  ): Promise<{ conversionJobId?: string }> {
+    return apiClient.put<{ conversionJobId?: string }>(
+      `/projects/${projectId}/screens/${screenId}/code`,
+      { code, filename },
+    );
+  },
 };
+
+export interface StudioFieldMapping {
+  id: string;
+  legacyField: {
+    name: string;
+    position: string;
+    length: number;
+    type: string;
+  };
+  componentMapping: {
+    componentType: string;
+    labelText: string;
+    placeholder?: string;
+    required?: boolean;
+    isRequired?: boolean;
+    minLength?: number;
+    maxLength?: number;
+    regexPattern?: string;
+    validationRule?: string;
+    displayRow?: number;
+    displayCol?: number;
+  };
+}
+
+export interface MethodMappingEntry {
+  relativePath: string;
+  kind: 'CLASS' | 'METHOD';
+  originalName: string;
+  targetName: string;
+  cobolSource?: string;
+}
+
+export interface MethodMappingView {
+  entries: MethodMappingEntry[];
+  hasGeneratedCode: boolean;
+}
 
 export interface PartnerDeliverableItem {
   id: string;

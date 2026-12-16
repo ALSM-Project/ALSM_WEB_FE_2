@@ -225,7 +225,7 @@ export const SettingsPage: React.FC = () => {
             type="submit"
             form="company-profile-form"
             disabled={isSavingProfile}
-            className="h-10 px-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#244A70] hover:bg-[#244A70] active:bg-[#1B3856] rounded-lg shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
+            className="h-10 px-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover active:bg-primary-active rounded-lg shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
           >
             {isSavingProfile ? (
               <>
@@ -258,7 +258,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* 2. Main Content Form — 2-Column Balanced Layout */}
-      <form id="company-profile-form" onSubmit={handleSave}>
+      <form noValidate id="company-profile-form" onSubmit={handleSave}>
         {profileLoading ? (
           <div className="p-12 text-center bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#526071] flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-[#244A70]" />
@@ -368,9 +368,7 @@ export const SettingsPage: React.FC = () => {
                       <h2 className="text-sm font-bold text-[#17263A]">
                         Settlement Bank Accounts
                       </h2>
-                      <p className="text-xs text-slate-600 max-w-[65ch] mt-0.5">
-                        Enterprise bank accounts for customer invoice receipts & contract settlements.
-                      </p>
+                     
                     </div>
                   </div>
                 </div>
@@ -423,7 +421,7 @@ export const SettingsPage: React.FC = () => {
                       </span>
                       <Link
                         to="/admin/bank-accounts"
-                        className="text-[#244A70] font-semibold hover:underline inline-flex items-center gap-1"
+                        className="text-link font-semibold hover:underline inline-flex items-center gap-1"
                       >
                         Manage all accounts
                         <ArrowRight className="w-3 h-3" />
@@ -435,7 +433,7 @@ export const SettingsPage: React.FC = () => {
                     <p>No beneficiary bank accounts configured yet.</p>
                     <Link
                       to="/admin/bank-accounts"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#244A70] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline"
                     >
                       Add first bank account
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -613,7 +611,7 @@ export const SettingsPage: React.FC = () => {
                         type="checkbox"
                         checked={autoCounterSign}
                         onChange={(e) => setAutoCounterSign(e.target.checked)}
-                        className="w-4 h-4 rounded text-[#244A70] focus:ring-[#244A70] cursor-pointer"
+                        className="w-4 h-4 rounded text-[#244A70] focus:ring-focus cursor-pointer"
                       />
                       <div>
                         <span className="font-semibold text-[#17263A] block">

@@ -262,7 +262,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                 <button
                   type="button"
                   onClick={() => onChange('', null)}
-                  className="text-[#244A70] hover:text-rose-600 cursor-pointer"
+                  className="text-link hover:text-rose-600 cursor-pointer"
                   aria-label="Clear selected project"
                 >
                   <X className="w-3 h-3" />
@@ -294,7 +294,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                 onClick={() => handleSelectProject(p)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   isSelected
-                    ? 'bg-[#244A70] text-white border-[#244A70]'
+                    ? 'bg-primary text-white border-brand-accent'
                     : 'bg-white text-emerald-900 border-emerald-300 hover:bg-emerald-100/60'
                 }`}
               >
@@ -325,7 +325,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search project by name, ID, organization, framework, or assignee..."
               aria-label="Search target projects"
-              className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-100"
+              className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
             />
             {search && !disabled && (
               <button
@@ -345,7 +345,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
               value={organizationFilter}
               disabled={disabled}
               onChange={(e) => setOrganizationFilter(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-100"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
             >
               <option value="ALL">All Organizations</option>
               {organizationOptions.map((org) => (
@@ -362,7 +362,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
               value={pipelineFilter}
               disabled={disabled}
               onChange={(e) => setPipelineFilter(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-100"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
             >
               <option value="ALL">All Pipelines</option>
               <option value="COBOL_TO_JAVA">COBOL → Java / Spring Boot</option>
@@ -376,7 +376,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
               value={statusFilter}
               disabled={disabled}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-100"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
             >
               <option value="ALL">All Statuses</option>
               {statusOptions.map((st) => (
@@ -393,7 +393,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
               value={assignmentFilter}
               disabled={disabled || !highlightUserId}
               onChange={(e) => setAssignmentFilter(e.target.value as 'ALL' | 'ASSIGNED')}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100 disabled:text-slate-400"
             >
               <option value="ALL">All Scopes</option>
               <option value="ASSIGNED">Assigned Projects Only</option>
@@ -415,7 +415,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="text-[11px] font-semibold text-[#244A70] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-link hover:underline cursor-pointer"
                 >
                   Reset filters
                 </button>
@@ -425,7 +425,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                   type="button"
                   disabled={disabled}
                   onClick={() => onChange('', null)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-300 hover:border-[#244A70] text-[11px] font-semibold text-[#17263A] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-300 hover:border-brand-accent text-[11px] font-semibold text-[#17263A] cursor-pointer disabled:opacity-50"
                 >
                   <Globe className="w-3 h-3 text-slate-500" />
                   Use Global Scope
@@ -465,7 +465,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                     <th className="py-2.5 px-2">Framework &amp; Pipeline</th>
                     <th className="py-2.5 px-2">Assigned Staff / Lead</th>
                     <th className="py-2.5 px-2">Status</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
+                    <th className="py-2.5 px-3 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
@@ -485,7 +485,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                           disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                         } ${
                           isSelected
-                            ? 'bg-blue-50/70 border-l-4 border-l-[#244A70]'
+                            ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent'
                             : 'hover:bg-slate-50'
                         }`}
                       >
@@ -540,7 +540,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                         <td className="py-2.5 px-2">
                           <StatusBadge status={project.status || 'ACTIVE'} className="text-[10px]" />
                         </td>
-                        <td className="py-2.5 px-3 text-right">
+                        <td className="align-middle py-2.5 px-3 text-center">
                           {isSelected ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#244A70] text-white rounded text-[11px] font-semibold">
                               <Check className="w-3 h-3" />
@@ -554,7 +554,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                                 e.stopPropagation();
                                 handleSelectProject(project);
                               }}
-                              className="px-2 py-0.5 bg-white border border-[#DCE3EC] hover:border-[#244A70] text-[#17263A] hover:text-[#244A70] rounded text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
+                              className="px-2 py-0.5 bg-white border border-[#DCE3EC] hover:border-brand-accent text-[#17263A] hover:text-link-hover rounded text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
                             >
                               Select
                             </button>

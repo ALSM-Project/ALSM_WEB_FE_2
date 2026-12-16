@@ -149,7 +149,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
   return (
     <Modal isOpen={isOpen} onClose={closeModal} title="Add New Lead" maxWidth="2xl">
-      <form onSubmit={handleSubmit} className="space-y-4" aria-busy={submitting}>
+      <form noValidate onSubmit={handleSubmit} className="space-y-4" aria-busy={submitting}>
         <p className="text-sm text-slate-600">Add a sales prospect. The lead starts in New and is assigned to you.</p>
 
         {errorMessage && (
@@ -172,7 +172,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
                 onChange={(event) => updateField('companyName', event.target.value)}
                 disabled={submitting}
                 aria-label="Company name"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
               />
             </span>
           </label>
@@ -188,7 +188,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
                 onChange={(event) => updateField('contactName', event.target.value)}
                 disabled={submitting}
                 aria-label="Contact name"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
               />
             </span>
           </label>
@@ -206,7 +206,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
                 onChange={(event) => updateField('contactEmail', event.target.value)}
                 disabled={submitting}
                 aria-label="Contact email"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
               />
             </span>
           </label>
@@ -222,7 +222,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
                 onChange={(event) => updateField('contactPhone', event.target.value)}
                 disabled={submitting}
                 aria-label="Phone"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
               />
             </span>
           </label>
@@ -234,7 +234,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
               value={form.jobTitle}
               onChange={(event) => updateField('jobTitle', event.target.value)}
               disabled={submitting}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
             />
           </label>
 
@@ -244,7 +244,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
               value={form.source}
               onChange={(event) => updateField('source', event.target.value as LeadSource)}
               disabled={submitting}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
             >
               {Object.entries(LEAD_SOURCE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -258,7 +258,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
               value={form.priority}
               onChange={(event) => updateField('priority', event.target.value as LeadPriority)}
               disabled={submitting}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
             >
               {Object.entries(LEAD_PRIORITY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -276,7 +276,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
               value={form.estimatedValue}
               onChange={(event) => updateField('estimatedValue', event.target.value)}
               disabled={submitting}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
             />
           </label>
         </div>
@@ -289,7 +289,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
             value={form.notes}
             onChange={(event) => updateField('notes', event.target.value)}
             disabled={submitting}
-            className="mt-1 w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100"
+            className="mt-1 w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
           />
         </label>
 
@@ -305,7 +305,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-[#244A70] px-4 py-2 text-sm font-semibold text-white hover:bg-[#244A70] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Creating lead…' : 'Create lead'}
           </button>

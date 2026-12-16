@@ -21,6 +21,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 /** Roles that must never be handed out through a temporary elevation. */
 const PLATFORM_ADMIN_ROLE_IDS = new Set(['platform_admin', 'system_admin', 'admin']);
 import { Button, Modal, Input } from '@/shared/ui';
+import { ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 
 const PREDEFINED_DURATIONS = [1, 4, 8, 12, 24];
 
@@ -595,7 +596,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                 setViewMode('grant');
                 navigate('/admin/temporary-roles/grant');
               }}
-              className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70] transition-colors shadow-2xs cursor-pointer"
+              className="flex items-center justify-center gap-1.5 px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover transition-colors shadow-2xs cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               Grant Temporary Role
@@ -656,7 +657,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             onClick={() => setActiveTab('active')}
             className={`py-2.5 px-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'active'
-                ? 'border-[#244A70] text-[#244A70]'
+                ? 'border-brand-accent text-link'
                 : 'border-transparent text-slate-600 hover:text-[#17263A]'
             }`}
           >
@@ -667,7 +668,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             onClick={() => setActiveTab('requests')}
             className={`py-2.5 px-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'requests'
-                ? 'border-[#244A70] text-[#244A70]'
+                ? 'border-brand-accent text-link'
                 : 'border-transparent text-slate-600 hover:text-[#17263A]'
             }`}
           >
@@ -683,7 +684,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             onClick={() => setActiveTab('history')}
             className={`py-2.5 px-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'history'
-                ? 'border-[#244A70] text-[#244A70]'
+                ? 'border-brand-accent text-link'
                 : 'border-transparent text-slate-600 hover:text-[#17263A]'
             }`}
           >
@@ -699,7 +700,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                 variant="outline"
                 size="sm"
                 disabled={exporting}
-                className="text-xs border-[#DCE3EC] text-[#244A70]"
+                className="text-xs border-[#DCE3EC] text-link"
                 onClick={handleExportCsv}
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
@@ -737,32 +738,29 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-[#8491A3]">Status:</span>
-              <div className="flex items-center gap-1 bg-[#F8FAFC] p-1 rounded-xl">
-                {(['ALL', 'ACTIVE', 'EXPIRING_SOON', 'EXPIRED'] as const).map((st) => (
-                  <button
-                    key={st}
-                    onClick={() => {
-                      setActiveStatusFilter(st);
-                      setActivePage(1);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                      activeStatusFilter === st
-                        ? 'bg-white text-[#17263A] shadow-2xs'
-                        : 'text-[#8491A3] hover:text-[#17263A]'
-                    }`}
-                  >
-                    {st === 'ALL' ? 'All' : st === 'EXPIRING_SOON' ? 'Expiring Soon (<1h)' : st.charAt(0) + st.slice(1).toLowerCase()}
-                  </button>
-                ))}
-              </div>
-
-              <div className="h-5 w-[1px] bg-[#DCE3EC] mx-1" />
+            <div className="flex flex-wrap items-center gap-2">
+              <ResponsiveOptionFilter
+                label="Status"
+                ariaLabel="Active elevation status filter"
+                collapseBelow={880}
+                showIcon={false}
+                value={activeStatusFilter}
+                onChange={(st) => {
+                  setActiveStatusFilter(st as 'ALL' | 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED');
+                  setActivePage(1);
+                }}
+                options={[
+                  { value: 'ALL', label: 'All', dropdownLabel: 'All statuses' },
+                  { value: 'ACTIVE', label: 'Active' },
+                  { value: 'EXPIRING_SOON', label: 'Expiring Soon (<1h)' },
+                  { value: 'EXPIRED', label: 'Expired' },
+                ]}
+              />
 
               <button
+                type="button"
                 onClick={() => setActiveSortOrder(activeSortOrder === 'asc' ? 'desc' : 'asc')}
-                className="px-2.5 py-1.5 rounded-lg border border-[#DCE3EC] text-xs font-semibold text-[#17263A] bg-white hover:bg-slate-50 flex items-center gap-1"
+                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs font-semibold text-[#17263A] bg-white hover:bg-slate-50 flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 title="Sort by expiration countdown"
               >
                 <span>Expiry: {activeSortOrder === 'asc' ? 'Soonest First' : 'Latest First'}</span>
@@ -782,13 +780,13 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                     <th className="py-3 px-4">Granted Date</th>
                     <th className="py-3 px-4">Expires At & Time Remaining</th>
                     <th className="py-3 px-4">Business Justification</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-[#8491A3]">
+                      <td colSpan={7} className="align-middle py-12 text-center text-[#8491A3]">
                         <div className="flex flex-col items-center justify-center space-y-2">
                           <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                           <span>Loading active elevations...</span>
@@ -797,7 +795,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                     </tr>
                   ) : paginatedActiveRoles.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-[#8491A3]">
+                      <td colSpan={7} className="align-middle py-12 text-center text-[#8491A3]">
                         <Clock className="w-8 h-8 mx-auto text-[#8491A3]/40 mb-2" />
                         No active temporary elevations matching criteria.
                       </td>
@@ -856,11 +854,11 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                           <td className="py-3.5 px-4 text-[#8491A3] max-w-xs truncate" title={item.reason}>
                             {item.reason}
                           </td>
-                          <td className="py-3.5 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className="align-middle py-3.5 px-4 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
                               <button
                                 onClick={() => setViewDetailsTarget(item)}
-                                className="p-1.5 rounded-lg border border-[#DCE3EC] text-[#8491A3] hover:text-[#244A70] hover:bg-slate-50 transition-colors"
+                                className="p-1.5 rounded-lg border border-[#DCE3EC] text-[#8491A3] hover:text-link-hover hover:bg-slate-50 transition-colors"
                                 title="View Details & Audit Trail"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -945,13 +943,13 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                     <th className="py-3 px-4">Target Project / Resource</th>
                     <th className="py-3 px-4">Business Justification</th>
                     <th className="py-3 px-4">Requested Date</th>
-                    <th className="py-3 px-4 text-right">Approver Actions</th>
+                    <th className="py-3 px-4 text-center">Approver Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
                   {pendingRequests.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-[#8491A3]">
+                      <td colSpan={7} className="align-middle py-12 text-center text-[#8491A3]">
                         <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-500 mb-2" />
                         No pending temporary elevation requests awaiting review.
                       </td>
@@ -980,7 +978,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                         <td className="py-3.5 px-4 text-[#8491A3]">
                           {new Date(req.createdAt).toLocaleString()}
                         </td>
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="align-middle py-3.5 px-4 text-center">
                           {(() => {
                             const isSelfRequest = Boolean(
                               user &&
@@ -998,7 +996,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
 
                             if (canReview) {
                               return (
-                                <div className="flex items-center justify-end gap-2">
+                                <div className="flex items-center justify-center gap-2">
                                   <Button
                                     variant="outline"
                                     size="sm"
@@ -1063,25 +1061,24 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                 />
               </div>
 
-              {/* Status Segment */}
-              <div className="flex items-center gap-1 bg-[#F8FAFC] p-1 rounded-xl">
-                {(['ALL', 'EXPIRED', 'REVOKED', 'REJECTED'] as const).map((st) => (
-                  <button
-                    key={st}
-                    onClick={() => {
-                      setHistoryTypeFilter(st);
-                      setHistoryPage(1);
-                    }}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                      historyTypeFilter === st
-                        ? 'bg-white text-[#17263A] shadow-2xs'
-                        : 'text-[#8491A3] hover:text-[#17263A]'
-                    }`}
-                  >
-                    {st === 'ALL' ? 'All History' : st.charAt(0) + st.slice(1).toLowerCase()}
-                  </button>
-                ))}
-              </div>
+              {/* Status Segment (Responsive: buttons on wide, dropdown on narrow) */}
+              <ResponsiveOptionFilter
+                label="Status"
+                ariaLabel="History status filter"
+                collapseBelow={820}
+                showIcon={false}
+                value={historyTypeFilter}
+                onChange={(st) => {
+                  setHistoryTypeFilter(st as 'ALL' | 'EXPIRED' | 'REVOKED' | 'REJECTED');
+                  setHistoryPage(1);
+                }}
+                options={[
+                  { value: 'ALL', label: 'All History' },
+                  { value: 'EXPIRED', label: 'Expired' },
+                  { value: 'REVOKED', label: 'Revoked' },
+                  { value: 'REJECTED', label: 'Rejected' },
+                ]}
+              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#DCE3EC] text-xs">
@@ -1204,7 +1201,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                         <td className="py-3.5 px-4 text-right">
                           <button
                             onClick={() => setViewDetailsTarget(h)}
-                            className="p-1.5 rounded-lg border border-[#DCE3EC] text-[#8491A3] hover:text-[#244A70] hover:bg-slate-50 transition-colors"
+                            className="p-1.5 rounded-lg border border-[#DCE3EC] text-[#8491A3] hover:text-link-hover hover:bg-slate-50 transition-colors"
                             title="View Full Audit Dossier"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -1253,7 +1250,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
 
       {/* 3.E Request Temporary Role Modal (Self-Service - UC-95) */}
       <Modal isOpen={showRequestModal} onClose={() => setShowRequestModal(false)} title="Request Temporary Role Elevation">
-        <form onSubmit={handleRequestSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleRequestSubmit} className="space-y-4 text-xs">
 
 
           {myActiveRole && (
@@ -1379,7 +1376,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                 userHasPendingRequest ||
                 requestReason.trim().length < 10
               }
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-primary hover:bg-primary-hover text-white disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {requesting ? 'Submitting...' : 'Submit Elevation Request'}
             </Button>
@@ -1393,7 +1390,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         onClose={() => setRevokeTarget(null)} 
         title="Revoke Temporary Role"
       >
-        <form onSubmit={handleRevokeSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleRevokeSubmit} className="space-y-4 text-xs">
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 space-y-1">
             <div className="font-semibold text-rose-900">
               Immediate Early Revocation Alert
@@ -1447,7 +1444,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
               value={revokeReason}
               onChange={(e) => setRevokeReason(e.target.value)}
               placeholder="e.g. Work completed early, Security incident, Reassignment"
-              className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] text-xs resize-none focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] text-xs resize-none focus:outline-none focus:ring-1 focus:ring-focus"
             />
           </div>
 
@@ -1497,7 +1494,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         onClose={() => setApproveTarget(null)}
         title="Approve Temporary Elevation Request"
       >
-        <form onSubmit={handleApproveRequest} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleApproveRequest} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Granting elevated permissions to <strong className="text-[#17263A]">{approveTarget?.userFullName}</strong>.
           </p>
@@ -1537,7 +1534,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         onClose={() => setRejectTarget(null)}
         title="Reject Temporary Elevation Request"
       >
-        <form onSubmit={handleRejectRequest} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleRejectRequest} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Rejecting elevation request for <strong className="text-[#17263A]">{rejectTarget?.userFullName}</strong>.
           </p>

@@ -6,6 +6,8 @@ import { CreateResourceTransferPage } from '../pages/CreateResourceTransferPage'
 import { transferApprovalApi } from '../api/transfer-approval.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { workforceApi } from '@/shared/api/workforce.api';
+import { adminApi } from '@/features/admin/api/admin.api';
+import { contractsApi } from '@/features/contracts/api/contracts.api';
 
 const mockProjects = [
   {
@@ -93,6 +95,8 @@ const createWrapper = () => {
 describe('CreateResourceTransferPage', () => {
   beforeEach(() => {
     vi.spyOn(partnersApi, 'getProjects').mockResolvedValue(mockProjects as any);
+    vi.spyOn(adminApi, 'getOrganizations').mockResolvedValue([]);
+    vi.spyOn(contractsApi, 'listContracts').mockRejectedValue(new Error('No contracts available'));
     vi.spyOn(workforceApi, 'searchWorkforce').mockImplementation(async (query) => {
       const q = (query.q || '').toLowerCase();
       const filtered = mockStaffEmployees.filter(

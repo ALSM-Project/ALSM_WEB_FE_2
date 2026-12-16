@@ -6,7 +6,6 @@ import {
   Building2,
   ShieldCheck,
   Zap,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   FileCheck,
@@ -15,11 +14,10 @@ import {
   Monitor,
   Send,
 } from 'lucide-react';
-import { Button, Card, Badge } from '@/shared/ui';
+import { Button, Card, Badge, NumericInput, validateNumericDraft, commitNumericDraft, type NumericDraft } from '@/shared/ui';
 import { contractsApi } from '../api/contracts.api';
+import { PaymentScheduleBuilder, commercialTotal, initialSchedule, schedulePayload } from '../components/PaymentScheduleBuilder';
 import type {
-  ServiceMode,
-  ContractType,
   CustomerDetails,
   ServiceScope,
   ContractClause,
@@ -29,6 +27,15 @@ import { crmApi } from '@/features/crm/api/crm.api';
 import { companyProfileApi } from '@/features/admin/api/companyProfile.api';
 import { formatVnd } from '@/shared/utils/currency';
 import { useNavigation } from '@/context/NavigationContext';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+
+const contractTypes = {
+  SELF_SERVICE_CONVERSION: { type: 'SELF_SERVICE_SUBSCRIPTION', label: 'Platform-Based Modernization Agreement' },
+  WE_CONVERT_FOR_YOU: { type: 'MANAGED_CONVERSION_SOW', label: 'Managed Conversion SOW' },
+} as const;
+type WizardServiceMode = keyof typeof contractTypes;
+type RequiredCustomerField = 'companyName' | 'taxId' | 'representativeName' | 'representativeTitle' | 'contactEmail' | 'businessAddress';
+const customerInputClass = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus aria-[invalid=true]:border-rose-500';
 
 const STEPS = [
   { id: 1, title: 'Select Customer', subtitle: 'Customer & Organization' },
@@ -42,6 +49,8 @@ const STEPS = [
 
 export const CreateContractWizardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
   const { setCustomBreadcrumbs } = useNavigation();
   const [searchParams] = useSearchParams();
   const paramOrgId = searchParams.get('orgId') || '';
@@ -68,17 +77,10 @@ export const CreateContractWizardPage: React.FC = () => {
     return /^[a-z0-9_.-]{3,25}$/i.test(trimmed) && (/\d{2,}/.test(trimmed) || trimmed.length <= 12);
   };
 
-  // Helper to generate a valid MongoDB ObjectId for prospective new organizations
-  const [newOrgTenantId] = useState<string>(() => {
-    const timestamp = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0');
-    const random = Array.from(crypto.getRandomValues(new Uint8Array(8)))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-    return (timestamp + random).toLowerCase();
-  });
-
   // Step 1: Customer Form
-  const [selectedOrgId, setSelectedOrgId] = useState<string>('__NEW_ORGANIZATION__');
+  const [selectedOrgId, setSelectedOrgId] = useState('');
+  const [showCustomerErrors, setShowCustomerErrors] = useState(false);
+  const [resolvingOrganization, setResolvingOrganization] = useState(true);
   const [selectedLeadId, setSelectedLeadId] = useState<string>(paramLeadId);
   const [customer, setCustomer] = useState<CustomerDetails>({
     companyName: paramCompany || '',
@@ -94,8 +96,8 @@ export const CreateContractWizardPage: React.FC = () => {
 
   // Step 2: Contract Type & Service Model
   const [title, setTitle] = useState<string>('Enterprise Modernization Master Services Agreement');
-  const [serviceMode, setServiceMode] = useState<ServiceMode>('WE_CONVERT_FOR_YOU');
-  const [contractType, setContractType] = useState<ContractType>('MANAGED_CONVERSION_SOW');
+  const [serviceMode, setServiceMode] = useState<WizardServiceMode>('WE_CONVERT_FOR_YOU');
+  const contractType = contractTypes[serviceMode];
   const [planTier, setPlanTier] = useState<string>('Enterprise Core Modernization');
   const [effectiveDate, setEffectiveDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [endDate, setEndDate] = useState<string>(
@@ -119,21 +121,39 @@ export const CreateContractWizardPage: React.FC = () => {
     ],
   });
 
+  const [quotaDrafts, setQuotaDrafts] = useState<{
+    screensQuota: NumericDraft;
+    programsQuota: NumericDraft;
+    storageGb: NumericDraft;
+  }>({
+    screensQuota: 500,
+    programsQuota: 200,
+    storageGb: 50,
+  });
+
   // Step 4: Commercial Terms
-  const [subtotal, setSubtotal] = useState<number>(500000000); // 500M VND default
+  const [subtotal, setSubtotal] = useState<NumericDraft>(500000000); // 500M VND default
   const [currency, setCurrency] = useState<string>('VND');
-  const [discountPercent, setDiscountPercent] = useState<number>(0);
-  const [vatRate, setVatRate] = useState<number>(10);
+  const [discountPercent, setDiscountPercent] = useState<NumericDraft>(0);
+  const [vatRate, setVatRate] = useState<NumericDraft>(10);
   const [paymentMethod, setPaymentMethod] = useState<string>('Bank Wire Transfer');
-  const [paymentTermsDays, setPaymentTermsDays] = useState<string>('Net 30');
-  const [paymentStructure, setPaymentStructure] = useState<'ONE_TIME' | 'MILESTONE_BASED' | 'MONTHLY_SUBSCRIPTION'>('MILESTONE_BASED');
+  const paymentTermsDays = 'Per the agreed payment schedule';
+  const [schedule, setSchedule] = useState(initialSchedule);
+  const [showScheduleErrors, setShowScheduleErrors] = useState(false);
   const [bankAccountInfo] = useState<string>('');
 
-  // Computed Commercials
-  const discountAmount = Math.round((subtotal * discountPercent) / 100);
-  const afterDiscount = subtotal - discountAmount;
-  const vatAmount = Math.round((afterDiscount * vatRate) / 100);
-  const finalTotal = afterDiscount + vatAmount;
+  // Computed Commercials (safe when editing state is empty)
+  const hasValidCommercials =
+    typeof subtotal === 'number' &&
+    Number.isFinite(subtotal) &&
+    typeof discountPercent === 'number' &&
+    Number.isFinite(discountPercent) &&
+    typeof vatRate === 'number' &&
+    Number.isFinite(vatRate);
+  const discountAmount = hasValidCommercials ? Math.round((subtotal * discountPercent) / 100) : null;
+  const afterDiscount = hasValidCommercials && discountAmount !== null ? subtotal - discountAmount : null;
+  const vatAmount = hasValidCommercials && afterDiscount !== null ? Math.round((afterDiscount * vatRate) / 100) : null;
+  const finalTotal = hasValidCommercials && afterDiscount !== null && vatAmount !== null ? afterDiscount + vatAmount : null;
 
   // Step 5: Clauses & Milestones
   const [selectedClauses, setSelectedClauses] = useState<ContractClause[]>([]);
@@ -173,10 +193,11 @@ export const CreateContractWizardPage: React.FC = () => {
 
   // Initialize data and handle prefilling
   useEffect(() => {
+    setResolvingOrganization(true);
     (async () => {
       try {
         const [custRes, tmplRes] = await Promise.all([
-          contractsApi.getSelectableCustomers(),
+          contractsApi.getSelectableCustomers({ leadId: paramLeadId, organizationId: paramOrgId }),
           contractsApi.getTemplatesAndClauses(),
         ]);
         setOrgList(custRes.organizations || []);
@@ -214,8 +235,16 @@ export const CreateContractWizardPage: React.FC = () => {
 
           const targetLead = leadDetail || matchedLead;
           if (targetLead) {
-            setSelectedLeadId(targetLead.id || targetLead._id);
-            const comp = targetLead.company || targetLead.companyName || (targetLead.title && !/^[a-f\d]{24}$/i.test(targetLead.title) ? targetLead.title : '') || targetLead.contactName || paramCompany || 'Enterprise Customer';
+            const targetId = targetLead.id || targetLead._id;
+            setSelectedLeadId(targetId);
+            if (!custRes.leads?.some((l) => (l.id || l._id) === targetId)) {
+              setLeadList((prev) => [targetLead, ...prev]);
+            }
+            const recommendedOrg = custRes.organizations?.find(
+              (o: any) => o.id === custRes.recommendedOrganizationId || o._id === custRes.recommendedOrganizationId,
+            );
+            const useOrgLegal = Boolean(recommendedOrg?.hasSavedLegalProfile);
+            const comp = (useOrgLegal && recommendedOrg?.legalCompanyName) || targetLead.company || targetLead.companyName || (targetLead.title && !/^[a-f\d]{24}$/i.test(targetLead.title) ? targetLead.title : '') || targetLead.contactName || recommendedOrg?.legalCompanyName || recommendedOrg?.name || paramCompany || 'Enterprise Customer';
             setTitle(`Enterprise Modernization Agreement - ${comp}`);
 
             const rawContact = (targetLead.contactName || '').trim();
@@ -226,36 +255,25 @@ export const CreateContractWizardPage: React.FC = () => {
 
             setCustomer({
               companyName: comp,
-              taxId: targetLead.taxId || '0108849201',
-              businessAddress: targetLead.address || 'Hanoi, Vietnam',
-              representativeName: resolvedRepName,
-              representativeTitle: targetLead.representativeTitle || targetLead.contactTitle || 'Director',
-              contactEmail: targetLead.signatoryEmail || targetLead.email || targetLead.contactEmail || paramEmail || 'contact@client.com',
-              contactPhone: targetLead.phone || '',
+              taxId: (useOrgLegal && recommendedOrg?.taxId) || targetLead.taxId || recommendedOrg?.taxId || '',
+              businessAddress: (useOrgLegal && recommendedOrg?.businessAddress) || targetLead.businessAddress || targetLead.address || recommendedOrg?.businessAddress || '',
+              representativeName: (useOrgLegal && recommendedOrg?.representativeName) || resolvedRepName || recommendedOrg?.representativeName || '',
+              representativeTitle: (useOrgLegal && recommendedOrg?.representativeTitle) || targetLead.representativeTitle || targetLead.contactTitle || recommendedOrg?.representativeTitle || '',
+              contactEmail: (useOrgLegal && recommendedOrg?.contactEmail) || targetLead.signatoryEmail || targetLead.email || targetLead.contactEmail || recommendedOrg?.contactEmail || paramEmail,
+              contactPhone: (useOrgLegal && recommendedOrg?.contactPhone) || targetLead.phone || recommendedOrg?.contactPhone || '',
               contactPerson: rawContact,
               powerOfAttorneyRef: 'POA-2026-ALSM-01',
             });
 
-            // Auto-resolve Organization ID for lead
-            const leadOrgId =
-              targetLead.organizationId ||
-              targetLead.convertedOrganizationId ||
-              targetLead.provisioning?.organizationId;
-            const matchedOrg = custRes.organizations?.find(
-              (o: any) =>
-                (leadOrgId && (o.id === leadOrgId || o._id === leadOrgId)) ||
-                (targetLead.taxId && o.taxId && o.taxId === targetLead.taxId) ||
-                (o.name && comp && o.name.toLowerCase() === comp.toLowerCase())
-            );
-            if (matchedOrg) {
-              setSelectedOrgId(matchedOrg.id || matchedOrg._id);
-            } else {
-              // Brand new organization for this lead
-              setSelectedOrgId('__NEW_ORGANIZATION__');
-            }
+            setSelectedOrgId(custRes.recommendedOrganizationId ?? '');
 
             if (targetLead.estimatedScreens || targetLead.estimatedPrograms) {
               setScope((prev) => ({
+                ...prev,
+                screensQuota: targetLead.estimatedScreens || prev.screensQuota,
+                programsQuota: targetLead.estimatedPrograms || prev.programsQuota,
+              }));
+              setQuotaDrafts((prev) => ({
                 ...prev,
                 screensQuota: targetLead.estimatedScreens || prev.screensQuota,
                 programsQuota: targetLead.estimatedPrograms || prev.programsQuota,
@@ -275,16 +293,16 @@ export const CreateContractWizardPage: React.FC = () => {
           }
         } else if (paramOrgId) {
           const matchedOrg = custRes.organizations?.find((o: any) => o.id === paramOrgId || o._id === paramOrgId);
-          setSelectedOrgId(paramOrgId);
-          const comp = matchedOrg?.name || matchedOrg?.companyName || paramCompany || 'Enterprise Organization';
+          setSelectedOrgId(matchedOrg?.id ?? '');
+          const comp = matchedOrg?.legalCompanyName || matchedOrg?.name || matchedOrg?.companyName || paramCompany || 'Enterprise Organization';
           setTitle(`Enterprise Modernization Agreement - ${comp}`);
           setCustomer({
             companyName: comp,
-            taxId: matchedOrg?.taxId || '0108849201',
-            businessAddress: matchedOrg?.businessAddress || 'Hanoi, Vietnam',
-            representativeName: matchedOrg?.representativeName || 'Representative',
-            representativeTitle: matchedOrg?.representativeTitle || 'Managing Director',
-            contactEmail: matchedOrg?.contactEmail || paramEmail || 'admin@customer.com',
+            taxId: matchedOrg?.taxId || '',
+            businessAddress: matchedOrg?.businessAddress || '',
+            representativeName: matchedOrg?.representativeName || '',
+            representativeTitle: matchedOrg?.representativeTitle || '',
+            contactEmail: matchedOrg?.contactEmail || paramEmail,
             contactPhone: matchedOrg?.contactPhone || '',
             powerOfAttorneyRef: 'POA-2026-ALSM-01',
           });
@@ -292,12 +310,12 @@ export const CreateContractWizardPage: React.FC = () => {
           const first = custRes.organizations[0];
           setSelectedOrgId(first.id);
           setCustomer({
-            companyName: first.name,
-            taxId: first.taxId || '0108849201',
-            businessAddress: first.businessAddress || 'Hanoi, Vietnam',
-            representativeName: first.representativeName || 'Representative',
-            representativeTitle: first.representativeTitle || 'Managing Director',
-            contactEmail: first.contactEmail || 'admin@customer.com',
+            companyName: first.legalCompanyName || first.name,
+            taxId: first.taxId || '',
+            businessAddress: first.businessAddress || '',
+            representativeName: first.representativeName || '',
+            representativeTitle: first.representativeTitle || '',
+            contactEmail: first.contactEmail || '',
             contactPhone: first.contactPhone || '',
             powerOfAttorneyRef: 'POA-2026-ALSM-01',
           });
@@ -332,15 +350,16 @@ export const CreateContractWizardPage: React.FC = () => {
         ]);
       } catch (err) {
         console.error('Failed to load initial wizard data:', err);
+      } finally {
+        setResolvingOrganization(false);
       }
     })();
-  }, [paramLeadId, paramQuoteId, paramCompany, paramEmail]);
+  }, [paramLeadId, paramOrgId, paramQuoteId, paramCompany, paramEmail]);
 
   // Adjust deliverables dynamically when Service Mode changes
-  const handleServiceModeChange = (mode: ServiceMode) => {
+  const handleServiceModeChange = (mode: WizardServiceMode) => {
     setServiceMode(mode);
-    if (mode === 'SELF_SERVICE_CONVERSION' || mode === 'SELF_SERVICE') {
-      setContractType('SELF_SERVICE_SUBSCRIPTION');
+    if (mode === 'SELF_SERVICE_CONVERSION') {
       setScope((prev) => ({
         ...prev,
         supportTier: 'Standard Developer SLA (8x5 response)',
@@ -353,7 +372,6 @@ export const CreateContractWizardPage: React.FC = () => {
         ],
       }));
     } else {
-      setContractType('MANAGED_CONVERSION_SOW');
       setScope((prev) => ({
         ...prev,
         supportTier: 'Dedicated Enterprise SLA (2h response)',
@@ -371,25 +389,51 @@ export const CreateContractWizardPage: React.FC = () => {
 
   const handleSelectExistingOrg = (orgId: string) => {
     setSelectedOrgId(orgId);
-    if (orgId === '__NEW_ORGANIZATION__') {
+    if (!orgId) {
       return;
     }
     const found = orgList.find((o) => o.id === orgId);
     if (found) {
-      setCustomer((prev) => ({
-        ...prev,
-        companyName: found.name,
-        taxId: found.taxId || prev.taxId,
-        businessAddress: found.businessAddress || prev.businessAddress,
-        representativeName: found.representativeName || prev.representativeName,
-        representativeTitle: found.representativeTitle || prev.representativeTitle,
-        contactEmail: found.contactEmail || prev.contactEmail,
-      }));
+      setCustomer((prev) => {
+        if (found.hasSavedLegalProfile) {
+          return {
+            ...prev,
+            companyName: found.legalCompanyName || found.name || prev.companyName,
+            taxId: found.taxId || prev.taxId,
+            businessAddress: found.businessAddress || prev.businessAddress,
+            representativeName: found.representativeName || prev.representativeName,
+            representativeTitle: found.representativeTitle || prev.representativeTitle,
+            contactEmail: found.contactEmail || prev.contactEmail,
+            contactPhone: found.contactPhone || prev.contactPhone,
+          };
+        }
+        if (selectedLeadId) {
+          return {
+            ...prev,
+            companyName: prev.companyName || found.name,
+            taxId: prev.taxId || found.taxId,
+            businessAddress: prev.businessAddress || found.businessAddress,
+            representativeName: prev.representativeName || found.representativeName,
+            representativeTitle: prev.representativeTitle || found.representativeTitle,
+            contactEmail: prev.contactEmail || found.contactEmail,
+          };
+        }
+        return {
+          ...prev,
+          companyName: found.name,
+          taxId: found.taxId || prev.taxId,
+          businessAddress: found.businessAddress || prev.businessAddress,
+          representativeName: found.representativeName || prev.representativeName,
+          representativeTitle: found.representativeTitle || prev.representativeTitle,
+          contactEmail: found.contactEmail || prev.contactEmail,
+        };
+      });
     }
   };
 
-  const handleSelectLead = (leadId: string) => {
+  const handleSelectLead = async (leadId: string) => {
     setSelectedLeadId(leadId);
+    setSelectedOrgId('');
     const found = leadList.find((l) => l.id === leadId || l._id === leadId);
     if (found) {
       const comp = found.company || found.companyName || 'Enterprise Customer';
@@ -407,7 +451,7 @@ export const CreateContractWizardPage: React.FC = () => {
         taxId: found.taxId || prev.taxId,
         businessAddress: found.address || prev.businessAddress,
         representativeName: resolvedRepName || prev.representativeName,
-        representativeTitle: found.representativeTitle || found.contactTitle || prev.representativeTitle || 'Director',
+        representativeTitle: found.representativeTitle || found.contactTitle || prev.representativeTitle,
         contactEmail: found.signatoryEmail || found.email || found.contactEmail || prev.contactEmail,
         contactPhone: found.phone || prev.contactPhone,
         contactPerson: rawContact || prev.contactPerson,
@@ -416,102 +460,215 @@ export const CreateContractWizardPage: React.FC = () => {
         setSubtotal(found.estimatedValue);
       }
 
-      // Auto-resolve Organization for selected lead
-      const leadOrgId =
-        found.organizationId ||
-        (found as any).convertedOrganizationId ||
-        (found as any).provisioning?.organizationId;
-      const matchedOrg = orgList.find(
-        (o: any) =>
-          (leadOrgId && (o.id === leadOrgId || o._id === leadOrgId)) ||
-          (found.taxId && o.taxId && o.taxId === found.taxId) ||
-          (o.name && comp && o.name.toLowerCase() === comp.toLowerCase())
-      );
-      if (matchedOrg) {
-        setSelectedOrgId(matchedOrg.id || matchedOrg._id);
-      } else if (leadOrgId) {
-        setSelectedOrgId(String(leadOrgId));
-      } else if (!selectedOrgId && orgList.length > 0) {
-        setSelectedOrgId(orgList[0].id || orgList[0]._id);
+      setResolvingOrganization(true);
+      try {
+        const result = await contractsApi.getSelectableCustomers({ leadId });
+        setOrgList(result.organizations);
+        setSelectedOrgId(result.recommendedOrganizationId ?? '');
+        const recommendedOrg = result.organizations?.find(
+          (o: any) => o.id === result.recommendedOrganizationId || o._id === result.recommendedOrganizationId,
+        );
+        if (recommendedOrg) {
+          const useOrgLegal = Boolean(recommendedOrg.hasSavedLegalProfile);
+          setCustomer((prev) => ({
+            ...prev,
+            companyName: (useOrgLegal && recommendedOrg.legalCompanyName) || prev.companyName,
+            taxId: (useOrgLegal && recommendedOrg.taxId) || prev.taxId || recommendedOrg.taxId || '',
+            businessAddress: (useOrgLegal && recommendedOrg.businessAddress) || prev.businessAddress || recommendedOrg.businessAddress || '',
+            representativeName: (useOrgLegal && recommendedOrg.representativeName) || prev.representativeName || recommendedOrg.representativeName || '',
+            representativeTitle: (useOrgLegal && recommendedOrg.representativeTitle) || prev.representativeTitle || recommendedOrg.representativeTitle || '',
+            contactEmail: (useOrgLegal && recommendedOrg.contactEmail) || prev.contactEmail || recommendedOrg.contactEmail || '',
+            contactPhone: (useOrgLegal && recommendedOrg.contactPhone) || prev.contactPhone || recommendedOrg.contactPhone || '',
+          }));
+        }
+      } catch {
+        setErrorMsg('Could not load the linked organization. Select an existing organization.');
+      } finally {
+        setResolvingOrganization(false);
       }
     }
   };
 
+  const customerErrors = {
+    companyName: customer.companyName.trim() ? undefined : 'Enter the customer legal name.',
+    taxId: /^[0-9A-Z-]{8,20}$/i.test(customer.taxId.trim()) ? undefined : 'Enter a valid enterprise tax code.',
+    representativeName: customer.representativeName.trim().length >= 3 && !isUsernameLike(customer.representativeName)
+      ? undefined : 'Enter the full legal representative name.',
+    representativeTitle: customer.representativeTitle.trim() ? undefined : 'Enter the representative position.',
+    contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.contactEmail.trim()) ? undefined : 'Enter a valid signatory email.',
+    businessAddress: customer.businessAddress.trim().length >= 5 ? undefined : 'Enter the registered business address.',
+    organizationId: orgList.some(org => org.id === selectedOrgId) ? undefined : 'Select an existing organization.',
+  };
+
+  const customerFieldError = (field: RequiredCustomerField | 'organizationId') => showCustomerErrors && customerErrors[field]
+    ? <p id={`customer-${field}-error`} className="mt-1 text-xs text-rose-700">{customerErrors[field]}</p>
+    : null;
+
+  const customerValidationProps = (field: RequiredCustomerField | 'organizationId') => ({
+    id: `customer-${field}`,
+    required: true,
+    'aria-invalid': Boolean(showCustomerErrors && customerErrors[field]),
+    'aria-describedby': showCustomerErrors && customerErrors[field] ? `customer-${field}-error` : undefined,
+  });
+
+  const selectedOrg = orgList.find((o) => o.id === selectedOrgId);
+  const hasLockedLegalProfile = Boolean(selectedOrg?.hasSavedLegalProfile);
+  const isCustomerFieldLocked = (field: RequiredCustomerField | 'contactPhone') => {
+    if (!hasLockedLegalProfile) return false;
+    if (field === 'contactPhone') return Boolean(selectedOrg?.contactPhone);
+    return true;
+  };
+  const lockedCustomerInputClass = 'w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 cursor-not-allowed focus:outline-none';
+
+  const customerInput = (field: RequiredCustomerField) => {
+    const locked = isCustomerFieldLocked(field);
+    return {
+      ...customerValidationProps(field),
+      value: customer[field],
+      readOnly: locked,
+      'aria-readonly': locked || undefined,
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (locked) return;
+        const value = event.currentTarget.value;
+        setCustomer(previous => ({ ...previous, [field]: value }));
+      },
+    };
+  };
+
+  const validateCustomer = () => {
+    if (Object.values(customerErrors).some(Boolean)) {
+      setShowCustomerErrors(true);
+      setCurrentStep(1);
+      setErrorMsg('Complete the required customer information.');
+      return false;
+    }
+    setShowCustomerErrors(false);
+    setErrorMsg(null);
+    return true;
+  };
+
+  const validateQuotasAndCommercials = (): {
+    screensQuota: number;
+    programsQuota: number;
+    storageGb: number;
+    subtotalVal: number;
+    discountVal: number;
+    vatVal: number;
+  } | null => {
+    const quotaChecks = [
+      validateNumericDraft(quotaDrafts.screensQuota, { required: true, integer: true, min: 1, label: 'Screen Conversion Quota' }),
+      validateNumericDraft(quotaDrafts.programsQuota, { required: true, integer: true, min: 1, label: 'Programs Limit' }),
+      validateNumericDraft(quotaDrafts.storageGb, { required: true, integer: true, min: 1, label: 'Storage Limit (GB)' }),
+    ].filter(Boolean);
+
+    if (quotaChecks.length > 0) {
+      setCurrentStep(3);
+      setErrorMsg(quotaChecks[0] as string);
+      return null;
+    }
+
+    const commercialChecks = [
+      validateNumericDraft(subtotal, { required: true, min: 0, label: 'Contract Value (Subtotal)' }),
+      validateNumericDraft(discountPercent, { required: true, min: 0, max: 100, label: 'Discount Rate (%)' }),
+      validateNumericDraft(vatRate, { required: true, min: 0, max: 100, label: 'VAT Tax Rate (%)' }),
+    ].filter(Boolean);
+
+    if (commercialChecks.length > 0) {
+      setCurrentStep(4);
+      setErrorMsg(commercialChecks[0] as string);
+      return null;
+    }
+
+    const screensQuota = commitNumericDraft(quotaDrafts.screensQuota);
+    const programsQuota = commitNumericDraft(quotaDrafts.programsQuota);
+    const storageGb = commitNumericDraft(quotaDrafts.storageGb);
+    const subtotalVal = commitNumericDraft(subtotal);
+    const discountVal = commitNumericDraft(discountPercent);
+    const vatVal = commitNumericDraft(vatRate);
+
+    if (
+      screensQuota === undefined ||
+      programsQuota === undefined ||
+      storageGb === undefined ||
+      subtotalVal === undefined ||
+      discountVal === undefined ||
+      vatVal === undefined
+    ) {
+      setErrorMsg('Please enter valid numeric values for quotas and commercial terms.');
+      return null;
+    }
+
+    return { screensQuota, programsQuota, storageGb, subtotalVal, discountVal, vatVal };
+  };
+
+  const validateBillingTerms = (subtotalVal: number, discountVal: number, vatVal: number) => {
+    try {
+      if (currency !== 'VND') throw new Error('Payment schedules use VND.');
+      const terms = schedulePayload(schedule, commercialTotal(subtotalVal, discountVal, vatVal), { effectiveDate, endDate });
+      setShowScheduleErrors(false);
+      setErrorMsg(null);
+      return terms;
+    } catch (error) {
+      setShowScheduleErrors(true);
+      setCurrentStep(4);
+      setErrorMsg(error instanceof Error ? error.message : 'Check the payment schedule.');
+      return null;
+    }
+  };
+
   const handleCreateDraft = async (submitForReviewDirectly: boolean = false) => {
+    if (!validateCustomer()) return;
+    const validatedNumbers = validateQuotasAndCommercials();
+    if (!validatedNumbers) return;
+    const billingTerms = validateBillingTerms(
+      validatedNumbers.subtotalVal,
+      validatedNumbers.discountVal,
+      validatedNumbers.vatVal,
+    );
+    if (!billingTerms) return;
     try {
       setSubmitting(true);
       setErrorMsg(null);
 
-      // Validation
-      const effectiveOrgId =
-        selectedOrgId && selectedOrgId !== '__NEW_ORGANIZATION__'
-          ? selectedOrgId
-          : newOrgTenantId;
-
-      if (!customer.companyName.trim()) {
-        setErrorMsg('Please enter the customers full legal entity name.');
-        setSubmitting(false);
-        return;
-      }
-      if (!customer.representativeName.trim()) {
-        setErrorMsg('Please enter the customer authorized legal representative name (as per Business Registration).');
-        setSubmitting(false);
-        return;
-      }
-      if (
-        isUsernameLike(customer.representativeName.trim()) &&
-        !customer.representativeName.trim().includes(' ')
-      ) {
-        setErrorMsg(`Representative name ("${customer.representativeName}") resembles a system username. Please enter the full legal name (e.g. Nguyen Van Hoang).`);
-        setSubmitting(false);
-        return;
-      }
-      if (!customer.representativeTitle.trim()) {
-        setErrorMsg('Please enter representative title (e.g. General Director, Managing Director).');
-        setSubmitting(false);
-        return;
-      }
-      if (!customer.taxId.trim()) {
-        setErrorMsg('Please enter a valid Enterprise Tax ID / TIN.');
-        setSubmitting(false);
-        return;
-      }
-
       const sanitizedCustomer: CustomerDetails = {
-        companyName: customer.companyName.trim() || 'Client Workspace',
-        taxId: customer.taxId.trim() || '0108849201',
-        businessAddress: customer.businessAddress.trim() || 'Keangnam Landmark 72, Pham Hung, Nam Tu Liem, Hanoi, Vietnam',
-        representativeName: customer.representativeName.trim() || 'Enterprise Representative',
-        representativeTitle: customer.representativeTitle.trim() || 'Managing Director',
-        contactEmail: customer.contactEmail.trim() || 'contracts@client.com',
+        companyName: customer.companyName.trim(),
+        taxId: customer.taxId.trim(),
+        businessAddress: customer.businessAddress.trim(),
+        representativeName: customer.representativeName.trim(),
+        representativeTitle: customer.representativeTitle.trim(),
+        contactEmail: customer.contactEmail.trim(),
         contactPhone: customer.contactPhone?.trim() || '+84 24 3982 7710',
         powerOfAttorneyRef: customer.powerOfAttorneyRef?.trim() || 'POA-2026-ALSM-01',
       };
 
-      const contractValue = isNaN(finalTotal) || finalTotal <= 0 ? 11000 : finalTotal;
-
       const created = await contractsApi.createContract({
         title,
         serviceMode,
-        contractType,
-        organizationId: effectiveOrgId,
+        contractType: contractType.type,
+        organizationId: selectedOrgId,
         leadId: selectedLeadId || undefined,
         planTier,
         effectiveDate,
         endDate,
         customer: sanitizedCustomer,
-        scope,
+        scope: {
+          ...scope,
+          screensQuota: validatedNumbers.screensQuota,
+          programsQuota: validatedNumbers.programsQuota,
+          storageGb: validatedNumbers.storageGb,
+        },
         commercialTerms: {
-          totalValue: contractValue,
+          totalValue: validatedNumbers.subtotalVal,
           currency,
-          discountPercent,
-          vatRate,
-          paymentStructure,
+          discountPercent: validatedNumbers.discountVal,
+          vatRate: validatedNumbers.vatVal,
+          paymentStructure: schedule.mode === 'MILESTONE' ? 'MILESTONE_BASED' : schedule.mode,
           bankAccountInfo,
           paymentTermsDays,
         },
         clauses: selectedClauses,
         milestones,
+        billingTerms,
         requestId: crypto.randomUUID(),
       } as any);
 
@@ -523,6 +680,15 @@ export const CreateContractWizardPage: React.FC = () => {
     } catch (err: any) {
       console.error('Failed to create contract draft:', err);
       const resData = err?.response?.data;
+      if (resData?.code === 'CONTRACT_ORGANIZATION_NOT_FOUND' ||
+          resData?.message === 'A scheduled contract requires an existing organization.') {
+        setOrgList(previous => previous.filter(org => org.id !== selectedOrgId));
+        setSelectedOrgId('');
+        setShowCustomerErrors(true);
+        setCurrentStep(1);
+        setErrorMsg('The selected organization is unavailable. Select an existing organization.');
+        return;
+      }
       let serverMsg = '';
       if (Array.isArray(resData?.details) && resData.details.length > 0) {
         serverMsg = resData.details.join('; ');
@@ -583,7 +749,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 onClick={() => isCompleted && setCurrentStep(s.id)}
                 className={`flex items-start gap-2 px-2 py-2 border-b-2 transition-all ${
                   isCurrent
-                    ? 'border-[#244A70] bg-blue-50/40'
+                    ? 'border-brand-accent bg-brand-surface/40'
                     : isCompleted
                     ? 'cursor-pointer border-emerald-500/60 hover:bg-slate-50'
                     : 'border-transparent'
@@ -601,7 +767,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : s.id}
                 </div>
                 <div className="min-w-0">
-                  <div className={`text-xs font-bold truncate ${isCurrent ? 'text-[#244A70]' : isCompleted ? 'text-slate-800' : 'text-slate-700'}`}>
+                  <div className={`text-xs font-bold truncate ${isCurrent ? 'text-link' : isCompleted ? 'text-slate-800' : 'text-slate-700'}`}>
                     {s.title}
                   </div>
                   <div className="text-xs text-slate-600 truncate">{s.subtitle}</div>
@@ -614,7 +780,7 @@ export const CreateContractWizardPage: React.FC = () => {
 
       {/* Error alert banner */}
       {errorMsg && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center justify-between shadow-2xs">
+        <div role="alert" className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center justify-between shadow-2xs">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span className="font-semibold">{errorMsg}</span>
@@ -641,7 +807,7 @@ export const CreateContractWizardPage: React.FC = () => {
             {/* Informative Guidance Banner for Sales */}
             {selectedLeadId ? (
               <div className="border-l-2 border-[#244A70] bg-blue-50/50 pl-4 pr-3 py-2.5 text-blue-900 flex items-start gap-3">
-                <Sparkles className="w-5 h-5 text-[#244A70] shrink-0 mt-0.5" />
+                <FileCheck className="w-5 h-5 text-[#244A70] shrink-0 mt-0.5" />
                 <div className="space-y-1 text-xs">
                   <div className="font-bold text-[#244A70] flex items-center gap-2 flex-wrap">
                     <span>New Enterprise Contract from CRM Lead</span>
@@ -658,19 +824,19 @@ export const CreateContractWizardPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="customer-organizationId" className="block text-xs font-semibold text-slate-700">
                     Organization Tenant *
                   </label>
                   <span className="text-xs text-[#244A70] font-medium">Required Link</span>
                 </div>
                 <select
-                  value={selectedOrgId || '__NEW_ORGANIZATION__'}
+                  {...customerValidationProps('organizationId')}
+                  value={selectedOrgId}
+                  disabled={resolvingOrganization}
                   onChange={(e) => handleSelectExistingOrg(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className={`${customerInputClass} text-xs`}
                 >
-                  <option value="__NEW_ORGANIZATION__">
-                    + New Customer Organization (Enter new organization name below)
-                  </option>
+                  <option value="">Select an organization</option>
                   {orgList.length > 0 && (
                     <optgroup label="Existing Organizations on ALSM (Renewal / Extension)">
                       {orgList.map((org) => (
@@ -681,9 +847,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     </optgroup>
                   )}
                 </select>
-                <span className="text-xs text-slate-600 block mt-1 max-w-prose">
-                  Select only if this enterprise already has an existing Organization on ALSM.
-                </span>
+                {customerFieldError('organizationId')}
               </div>
 
               <div>
@@ -694,9 +858,11 @@ export const CreateContractWizardPage: React.FC = () => {
                   <span className="text-xs text-[#244A70] font-bold">New Customer (Recommended)</span>
                 </div>
                 <select
+                  aria-label="Prefill from CRM Sales Lead"
                   value={selectedLeadId}
-                  onChange={(e) => handleSelectLead(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  disabled={resolvingOrganization}
+                  onChange={(e) => { void handleSelectLead(e.target.value); }}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="">-- Choose CRM Lead --</option>
                   {leadList.map((lead) => (
@@ -712,72 +878,71 @@ export const CreateContractWizardPage: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-slate-100 space-y-4">
-              <h3 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
-                Customer Legal Entity Information
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
+                  Customer Legal Entity Information
+                </h3>
+                {hasLockedLegalProfile && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
+                    <Lock className="w-3 h-3 shrink-0" />
+                    Locked from Customer Legal Profile
+                  </span>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-companyName" className="block font-semibold text-slate-700 mb-1">
                     Customer Legal Name *
                   </label>
                   <input
                     type="text"
-                    value={customer.companyName}
-                    onChange={(e) => setCustomer({ ...customer, companyName: e.target.value })}
+                    {...customerInput('companyName')}
                     placeholder="e.g. Fintech Nexus Ltd."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={isCustomerFieldLocked('companyName') ? lockedCustomerInputClass : customerInputClass}
                   />
+                  {customerFieldError('companyName')}
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-taxId" className="block font-semibold text-slate-700 mb-1">
                     Enterprise Tax Code *
                   </label>
                   <input
                     type="text"
-                    value={customer.taxId}
-                    onChange={(e) => setCustomer({ ...customer, taxId: e.target.value })}
+                    {...customerInput('taxId')}
                     placeholder="e.g. 0108849201"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={isCustomerFieldLocked('taxId') ? lockedCustomerInputClass : customerInputClass}
                   />
+                  {customerFieldError('taxId')}
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block font-semibold text-slate-700">
+                    <label htmlFor="customer-representativeName" className="block font-semibold text-slate-700">
                       Legal Representative *
                     </label>
                     <span className="text-xs text-slate-600">Statutory Signatory</span>
                   </div>
                   <input
                     type="text"
-                    value={customer.representativeName}
-                    onChange={(e) => setCustomer({ ...customer, representativeName: e.target.value })}
+                    {...customerInput('representativeName')}
                     placeholder="e.g. Nguyen Van Hoang (Full legal name)"
-                    className={`w-full px-3 py-2 bg-slate-50 border rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70] ${
-                      isUsernameLike(customer.representativeName)
-                        ? 'border-amber-400 bg-amber-50/40'
-                        : 'border-slate-200'
-                    }`}
+                    className={isCustomerFieldLocked('representativeName') ? lockedCustomerInputClass : customerInputClass}
                   />
-                  {isUsernameLike(customer.representativeName) && (
-                    <span className="text-xs text-amber-700 block mt-1">
-                      Note: Please enter the official full legal name, not a system username.
-                    </span>
-                  )}
+                  {customerFieldError('representativeName')}
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-representativeTitle" className="block font-semibold text-slate-700 mb-1">
                     Representative Position *
                   </label>
                   <input
                     type="text"
-                    value={customer.representativeTitle}
-                    onChange={(e) => setCustomer({ ...customer, representativeTitle: e.target.value })}
+                    {...customerInput('representativeTitle')}
                     placeholder="e.g. Managing Director / CEO"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={isCustomerFieldLocked('representativeTitle') ? lockedCustomerInputClass : customerInputClass}
                   />
+                  {customerFieldError('representativeTitle')}
                 </div>
 
                 <div>
@@ -792,21 +957,21 @@ export const CreateContractWizardPage: React.FC = () => {
                     value={customer.contactPerson || ''}
                     onChange={(e) => setCustomer({ ...customer, contactPerson: e.target.value })}
                     placeholder="e.g. Lead contact person"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-contactEmail" className="block font-semibold text-slate-700 mb-1">
                     Signatory Email *
                   </label>
                   <input
                     type="email"
-                    value={customer.contactEmail}
-                    onChange={(e) => setCustomer({ ...customer, contactEmail: e.target.value })}
+                    {...customerInput('contactEmail')}
                     placeholder="e.g. signatory@company.com"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={isCustomerFieldLocked('contactEmail') ? lockedCustomerInputClass : customerInputClass}
                   />
+                  {customerFieldError('contactEmail')}
                 </div>
 
                 <div>
@@ -816,23 +981,28 @@ export const CreateContractWizardPage: React.FC = () => {
                   <input
                     type="text"
                     value={customer.contactPhone || ''}
-                    onChange={(e) => setCustomer({ ...customer, contactPhone: e.target.value })}
+                    readOnly={isCustomerFieldLocked('contactPhone')}
+                    aria-readonly={isCustomerFieldLocked('contactPhone') || undefined}
+                    onChange={(e) => {
+                      if (isCustomerFieldLocked('contactPhone')) return;
+                      setCustomer({ ...customer, contactPhone: e.target.value });
+                    }}
                     placeholder="e.g. +84 24 3982 7710"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={isCustomerFieldLocked('contactPhone') ? lockedCustomerInputClass : 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus'}
                   />
                 </div>
 
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="customer-businessAddress" className="block font-semibold text-slate-700 mb-1">
                     Registered Business Address *
                   </label>
                   <input
                     type="text"
-                    value={customer.businessAddress}
-                    onChange={(e) => setCustomer({ ...customer, businessAddress: e.target.value })}
+                    {...customerInput('businessAddress')}
                     placeholder="e.g. Keangnam Landmark 72, Pham Hung, Nam Tu Liem, Hanoi, Vietnam"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className={isCustomerFieldLocked('businessAddress') ? lockedCustomerInputClass : customerInputClass}
                   />
+                  {customerFieldError('businessAddress')}
                 </div>
               </div>
             </div>
@@ -880,7 +1050,7 @@ export const CreateContractWizardPage: React.FC = () => {
               <div
                 onClick={() => handleServiceModeChange('SELF_SERVICE_CONVERSION')}
                 className={`p-4 rounded-lg border-l-4 cursor-pointer transition-all ${
-                  serviceMode === 'SELF_SERVICE_CONVERSION' || serviceMode === 'SELF_SERVICE'
+                  serviceMode === 'SELF_SERVICE_CONVERSION'
                     ? 'border-l-[#244A70] bg-blue-50/50'
                     : 'border-l-slate-300 bg-[#F8FAFC] hover:bg-slate-100/70'
                 }`}
@@ -890,7 +1060,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     <Zap className="w-4 h-4 text-[#244A70]" />
                     Platform-Based Modernization
                   </span>
-                  {(serviceMode === 'SELF_SERVICE_CONVERSION' || serviceMode === 'SELF_SERVICE') && (
+                  {serviceMode === 'SELF_SERVICE_CONVERSION' && (
                     <Badge variant="primary">Selected</Badge>
                   )}
                 </div>
@@ -905,17 +1075,17 @@ export const CreateContractWizardPage: React.FC = () => {
               <div
                 onClick={() => handleServiceModeChange('WE_CONVERT_FOR_YOU')}
                 className={`p-4 rounded-lg border-l-4 cursor-pointer transition-all ${
-                  serviceMode === 'WE_CONVERT_FOR_YOU' || serviceMode === 'HYBRID'
+                  serviceMode === 'WE_CONVERT_FOR_YOU'
                     ? 'border-l-[#244A70] bg-blue-50/50'
                     : 'border-l-slate-300 bg-[#F8FAFC] hover:bg-slate-100/70'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-bold text-[#17263A] flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-emerald-700" />
+                    <ShieldCheck className="w-4 h-4 text-[#244A70]" />
                     Managed Modernization Services
                   </span>
-                  {(serviceMode === 'WE_CONVERT_FOR_YOU' || serviceMode === 'HYBRID') && (
+                  {serviceMode === 'WE_CONVERT_FOR_YOU' && (
                     <Badge variant="success">Selected</Badge>
                   )}
                 </div>
@@ -937,48 +1107,47 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="wizard-contract-type" className="block font-semibold text-slate-700 mb-1">
                   Contract Type
                 </label>
                 <select
-                  value={contractType}
-                  onChange={(e) => setContractType(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  id="wizard-contract-type"
+                  value={serviceMode}
+                  onChange={(event) => handleServiceModeChange(event.currentTarget.value as WizardServiceMode)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
-                  <option value="MANAGED_CONVERSION_SOW">Managed Conversion SOW</option>
-                  <option value="SELF_SERVICE_SUBSCRIPTION">Platform-Based Modernization Agreement</option>
-                  <option value="ENTERPRISE_HYBRID_MSA">Enterprise Hybrid MSA</option>
-                  <option value="ORDER_FORM">Standard Order Form</option>
-                  <option value="CONTRACT_AMENDMENT">Contract Amendment</option>
+                  {Object.entries(contractTypes).map(([mode, option]) => <option key={mode} value={mode}>{option.label}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="contract-effective-date" className="block font-semibold text-slate-700 mb-1">
                   Effective Start Date *
                 </label>
                 <input
+                  id="contract-effective-date"
                   type="date"
                   value={effectiveDate}
                   onChange={(e) => setEffectiveDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="contract-end-date" className="block font-semibold text-slate-700 mb-1">
                   Expiration / Delivery End Date *
                 </label>
                 <input
+                  id="contract-end-date"
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -989,7 +1158,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={planTier}
                   onChange={(e) => setPlanTier(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Starter">Starter Conversion Tier</option>
                   <option value="Professional">Professional Tier</option>
@@ -1020,42 +1189,54 @@ export const CreateContractWizardPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Screen Conversion Quota *
-                    </label>
-                    <input
-                      type="number"
-                      value={scope.screensQuota}
-                      onChange={(e) => setScope({ ...scope, screensQuota: Math.max(1, Number(e.target.value)) })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    <NumericInput
+                      label="Screen Conversion Quota *"
+                      value={quotaDrafts.screensQuota}
+                      onValueChange={(val) => {
+                        setQuotaDrafts((prev) => ({ ...prev, screensQuota: val }));
+                        if (typeof val === 'number') setScope((prev) => ({ ...prev, screensQuota: val }));
+                      }}
+                      integer
+                      min={1}
+                      required
+                      validateOnBlur
+                      helperText="Screens to convert"
+                      className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                     />
-                    <span className="text-xs text-slate-600 mt-1 block">Screens to convert</span>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Programs Limit *
-                    </label>
-                    <input
-                      type="number"
-                      value={scope.programsQuota}
-                      onChange={(e) => setScope({ ...scope, programsQuota: Math.max(1, Number(e.target.value)) })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    <NumericInput
+                      label="Programs Limit *"
+                      value={quotaDrafts.programsQuota}
+                      onValueChange={(val) => {
+                        setQuotaDrafts((prev) => ({ ...prev, programsQuota: val }));
+                        if (typeof val === 'number') setScope((prev) => ({ ...prev, programsQuota: val }));
+                      }}
+                      integer
+                      min={1}
+                      required
+                      validateOnBlur
+                      helperText="Backend logic programs"
+                      className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                     />
-                    <span className="text-xs text-slate-600 mt-1 block">Backend logic programs</span>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Storage Limit (GB) *
-                    </label>
-                    <input
-                      type="number"
-                      value={scope.storageGb}
-                      onChange={(e) => setScope({ ...scope, storageGb: Math.max(1, Number(e.target.value)) })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    <NumericInput
+                      label="Storage Limit (GB) *"
+                      value={quotaDrafts.storageGb}
+                      onValueChange={(val) => {
+                        setQuotaDrafts((prev) => ({ ...prev, storageGb: val }));
+                        if (typeof val === 'number') setScope((prev) => ({ ...prev, storageGb: val }));
+                      }}
+                      integer
+                      min={1}
+                      required
+                      validateOnBlur
+                      helperText="Artifacts & logs pool"
+                      className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                     />
-                    <span className="text-xs text-slate-600 mt-1 block">Artifacts &amp; logs pool</span>
                   </div>
                 </div>
 
@@ -1067,7 +1248,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     <select
                       value={scope.supportTier}
                       onChange={(e) => setScope({ ...scope, supportTier: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="Standard Developer SLA (8x5 response)">Standard Developer SLA (8x5 response)</option>
                       <option value="Dedicated Enterprise SLA (2h response)">Dedicated Enterprise SLA (2h response)</option>
@@ -1083,7 +1264,7 @@ export const CreateContractWizardPage: React.FC = () => {
                       type="text"
                       value={scope.slaCommitment}
                       onChange={(e) => setScope({ ...scope, slaCommitment: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     />
                   </div>
                 </div>
@@ -1135,8 +1316,9 @@ export const CreateContractWizardPage: React.FC = () => {
                     <span className="font-semibold text-slate-800 text-right break-words min-w-0">{planTier}</span>
                   </div>
                 </div>
-                <div className="border-l-2 border-amber-500 pl-3 py-1 text-xs text-slate-600 leading-relaxed max-w-prose">
-                  ⚠️ Note: Quotas configured here will only be granted to the customer tenant once this contract reaches <span className="font-bold text-emerald-700">Active</span> status.
+                <div className="border-l-2 border-amber-500 pl-3 py-1 text-xs text-slate-600 leading-relaxed max-w-prose flex items-start gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Note: Quotas configured here will only be granted to the customer tenant once this contract reaches <span className="font-bold text-emerald-700">Active</span> status.</span>
                 </div>
               </Card>
             </div>
@@ -1160,14 +1342,16 @@ export const CreateContractWizardPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Contract Value (Subtotal) *
-                </label>
-                <input
-                  type="number"
+                <NumericInput
+                  label="Contract Value (Subtotal) *"
                   value={subtotal}
-                  onChange={(e) => setSubtotal(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setSubtotal}
+                  allowDecimal={false}
+                  formatThousandsOnBlur
+                  min={0}
+                  required
+                  validateOnBlur
+                  className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                 />
               </div>
 
@@ -1178,7 +1362,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="VND">VND (Vietnam Dong)</option>
                   <option value="USD">USD (US Dollar)</option>
@@ -1186,26 +1370,30 @@ export const CreateContractWizardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Discount Rate (%)
-                </label>
-                <input
-                  type="number"
+                <NumericInput
+                  label="Discount Rate (%)"
                   value={discountPercent}
-                  onChange={(e) => setDiscountPercent(Math.min(100, Math.max(0, Number(e.target.value))))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setDiscountPercent}
+                  allowDecimal
+                  min={0}
+                  max={100}
+                  required
+                  validateOnBlur
+                  className="bg-slate-50 border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  VAT Tax Rate (%)
-                </label>
-                <input
-                  type="number"
+                <NumericInput
+                  label="VAT Tax Rate (%)"
                   value={vatRate}
-                  onChange={(e) => setVatRate(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setVatRate}
+                  allowDecimal
+                  min={0}
+                  max={100}
+                  required
+                  validateOnBlur
+                  className="bg-slate-50 border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>
@@ -1218,7 +1406,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Bank Wire Transfer">Bank Wire Transfer</option>
                   <option value="Escrow Account">Escrow Account</option>
@@ -1226,36 +1414,11 @@ export const CreateContractWizardPage: React.FC = () => {
                 </select>
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Payment Terms
-                </label>
-                <select
-                  value={paymentTermsDays}
-                  onChange={(e) => setPaymentTermsDays(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-                >
-                  <option value="Net 15">Net 15 Days</option>
-                  <option value="Net 30">Net 30 Days</option>
-                  <option value="Net 45">Net 45 Days</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Payment Structure
-                </label>
-                <select
-                  value={paymentStructure}
-                  onChange={(e) => setPaymentStructure(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-                >
-                  <option value="MILESTONE_BASED">Milestone-based (30/40/30)</option>
-                  <option value="ONE_TIME">100% Upfront Deposit</option>
-                  <option value="MONTHLY_SUBSCRIPTION">Monthly Subscription</option>
-                </select>
-              </div>
             </div>
+
+            <PaymentScheduleBuilder draft={schedule} onChange={next => { setSchedule(next); setErrorMsg(null); }}
+              totalVnd={commercialTotal(typeof subtotal === 'number' ? subtotal : 0, typeof discountPercent === 'number' ? discountPercent : 0, typeof vatRate === 'number' ? vatRate : 0)} milestones={milestones} showErrors={showScheduleErrors}
+              term={{ effectiveDate, endDate }} />
 
             {/* Live Calculation Panel */}
             <div className="pt-4 border-t border-slate-200 space-y-2">
@@ -1265,19 +1428,19 @@ export const CreateContractWizardPage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
                   <span className="text-slate-600 block text-xs font-medium">Subtotal</span>
-                  <span className="font-semibold text-slate-800">{formatVnd(subtotal)}</span>
+                  <span className="font-semibold text-slate-800">{typeof subtotal === 'number' ? formatVnd(subtotal) : '—'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 block text-xs font-medium">Discount ({discountPercent}%)</span>
-                  <span className="font-semibold text-rose-700">-{formatVnd(discountAmount)}</span>
+                  <span className="text-slate-600 block text-xs font-medium">Discount ({discountPercent === '' ? '—' : discountPercent}%)</span>
+                  <span className="font-semibold text-rose-700">{discountAmount !== null ? `-${formatVnd(discountAmount)}` : '—'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 block text-xs font-medium">VAT ({vatRate}%)</span>
-                  <span className="font-semibold text-slate-800">+{formatVnd(vatAmount)}</span>
+                  <span className="text-slate-600 block text-xs font-medium">VAT ({vatRate === '' ? '—' : vatRate}%)</span>
+                  <span className="font-semibold text-slate-800">{vatAmount !== null ? `+${formatVnd(vatAmount)}` : '—'}</span>
                 </div>
                 <div>
                   <span className="text-slate-600 block text-xs font-medium">Final Contract Value</span>
-                  <span className="font-extrabold text-emerald-700 text-sm">{formatVnd(finalTotal)}</span>
+                  <span className="font-extrabold text-emerald-700 text-sm">{finalTotal !== null ? formatVnd(finalTotal) : '—'}</span>
                 </div>
               </div>
             </div>
@@ -1326,7 +1489,7 @@ export const CreateContractWizardPage: React.FC = () => {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => {}}
-                          className="rounded text-[#244A70] focus:ring-[#244A70] w-4 h-4 shrink-0"
+                          className="rounded text-[#244A70] focus:ring-focus w-4 h-4 shrink-0"
                         />
                         <span className="text-sm font-bold text-[#17263A]">{clauseTitle}</span>
                       </div>
@@ -1367,7 +1530,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={internalApprover}
                   onChange={(e) => setInternalApprover(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Commercial Director">Commercial Director (Alice Commercial)</option>
                   <option value="Managing Director">Managing Director (David Pham)</option>
@@ -1383,7 +1546,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="date"
                   value={signatureDeadline}
                   onChange={(e) => setSignatureDeadline(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1395,7 +1558,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="text"
                   value={providerSignatoryName}
                   onChange={(e) => setProviderSignatoryName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1407,7 +1570,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="email"
                   value={customer.contactEmail}
                   onChange={(e) => setCustomer({ ...customer, contactEmail: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>
@@ -1454,7 +1617,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   <div><span className="text-slate-600">Customer Legal Name:</span> <span className="font-bold">{customer.companyName}</span></div>
                   <div><span className="text-slate-600">Tax ID:</span> <span className="font-mono">{customer.taxId}</span></div>
                   <div><span className="text-slate-600">Contract Agreement:</span> <span className="font-bold">{title}</span></div>
-                  <div><span className="text-slate-600">Service Mode:</span> <span className="font-semibold text-blue-700">{serviceMode.replace(/_/g, ' ')}</span></div>
+                  <div><span className="text-slate-600">Contract Type:</span> <span className="font-semibold text-blue-700">{contractType.label}</span></div>
                 </div>
               </div>
 
@@ -1464,7 +1627,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 </span>
                 <div className="space-y-1">
                   <div><span className="text-slate-600">Final Contract Value:</span> <span className="font-bold text-emerald-700 text-sm">{formatVnd(finalTotal)}</span></div>
-                  <div><span className="text-slate-600">Payment Terms:</span> <span>{paymentTermsDays} • {paymentStructure}</span></div>
+                  <div><span className="text-slate-600">Payment Terms:</span> <span>{schedule.mode.replace(/_/g, ' ')}</span></div>
                   <div><span className="text-slate-600">Effective Dates:</span> <span>{effectiveDate} to {endDate}</span></div>
                   <div><span className="text-slate-600">Selected Clauses:</span> <span>{selectedClauses.length} clauses attached</span></div>
                 </div>
@@ -1496,8 +1659,28 @@ export const CreateContractWizardPage: React.FC = () => {
           {currentStep < 7 ? (
             <Button
               variant="primary"
-              onClick={() => setCurrentStep((s) => Math.min(7, s + 1))}
-              className="text-xs bg-[#244A70] hover:bg-[#244A70] text-white inline-flex items-center gap-1.5"
+              disabled={currentStep === 1 && resolvingOrganization}
+              onClick={() => {
+                if (currentStep === 1 && !validateCustomer()) return;
+                if (currentStep === 3) {
+                  const quotaErr = [
+                    validateNumericDraft(quotaDrafts.screensQuota, { required: true, integer: true, min: 1, label: 'Screen Conversion Quota' }),
+                    validateNumericDraft(quotaDrafts.programsQuota, { required: true, integer: true, min: 1, label: 'Programs Limit' }),
+                    validateNumericDraft(quotaDrafts.storageGb, { required: true, integer: true, min: 1, label: 'Storage Limit (GB)' }),
+                  ].find(Boolean);
+                  if (quotaErr) {
+                    setErrorMsg(quotaErr);
+                    return;
+                  }
+                }
+                if (currentStep === 4) {
+                  const validatedNumbers = validateQuotasAndCommercials();
+                  if (!validatedNumbers) return;
+                  if (!validateBillingTerms(validatedNumbers.subtotalVal, validatedNumbers.discountVal, validatedNumbers.vatVal)) return;
+                }
+                setCurrentStep((s) => Math.min(7, s + 1));
+              }}
+              className="text-xs bg-primary hover:bg-primary-hover text-white inline-flex items-center gap-1.5"
             >
               Continue
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1519,7 +1702,11 @@ export const CreateContractWizardPage: React.FC = () => {
                 className="text-xs px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center gap-2 shadow-xs"
               >
                 <Send className="w-3.5 h-3.5" />
-                {submitting ? 'Submitting...' : 'Submit for Commercial Approval'}
+                {submitting
+                  ? 'Submitting...'
+                  : isPlatformAdmin
+                    ? 'Create & Send to Customer'
+                    : 'Submit for Commercial Approval'}
               </Button>
             </>
           )}

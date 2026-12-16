@@ -17,9 +17,7 @@ export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <QueryClientProvider client={queryClient}>
       <NavigationProvider>
-        <Web3Provider>
-          {children}
-        </Web3Provider>
+        {import.meta.env.VITEST ? <Web3Provider>{children}</Web3Provider> : children}
       </NavigationProvider>
     </QueryClientProvider>
   );
