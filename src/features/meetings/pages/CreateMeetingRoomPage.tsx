@@ -452,7 +452,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
 
     try {
       let meetingUrl = '';
-      let meetingTitle = title.trim();
+      const meetingTitle = title.trim();
 
       if (isCrmLeadMeeting) {
         const demoRes = await crmApi.scheduleDemo(paramLeadId, {
@@ -468,24 +468,19 @@ export const CreateMeetingRoomPage: React.FC = () => {
         }
       }
 
-      try {
-        const result = await createMeeting({
-          title: meetingTitle,
-          description: description.trim(),
-          customMeetingUrl: mode === 'custom' ? customMeetingUrl.trim() : (meetingUrl || undefined),
-          projectId: projectId.trim() || myAssignedProjects[0]?.id || 'pre_sales_deal',
-          attendeeEmails,
-          scheduledStartTime: new Date(startTime).toISOString(),
-          scheduledEndTime: new Date(endTime).toISOString(),
-        });
-        if (result?.meetingUrl) {
-          meetingUrl = result.meetingUrl;
-        }
-      } catch {
-        if (!meetingUrl) {
-          const meetCode = `${Math.random().toString(36).substring(2, 5)}-${Math.random().toString(36).substring(2, 6)}-${Math.random().toString(36).substring(2, 5)}`;
-          meetingUrl = `https://meet.google.com/${meetCode}`;
-        }
+      const result = await createMeeting({
+        title: meetingTitle,
+        description: description.trim(),
+        customMeetingUrl: mode === 'custom' ? customMeetingUrl.trim() : (meetingUrl || undefined),
+        projectId: projectId.trim() || myAssignedProjects[0]?.id || 'pre_sales_deal',
+        attendeeEmails,
+        scheduledStartTime: new Date(startTime).toISOString(),
+        scheduledEndTime: new Date(endTime).toISOString(),
+      });
+      meetingUrl = result?.meetingUrl || meetingUrl;
+      if (!meetingUrl) {
+        setGlobalError('Meeting saved. Open the meeting record to add its link.');
+        return;
       }
 
       setSuccessMeeting({ meetingUrl, title: meetingTitle });
@@ -559,7 +554,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                   Conference Link
                 </p>
                 <div className="flex items-center gap-2 bg-white border border-[#DCE3EC] rounded-lg px-3.5 py-2.5 shadow-2xs">
-                  <Link className="w-4 h-4 text-[#244A70] shrink-0" />
+                  <Link className="w-4 h-4 text-link shrink-0" />
                   <span className="text-sm font-mono text-[#244A70] font-semibold flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
                     {successMeeting.meetingUrl}
                   </span>
@@ -594,7 +589,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/enterprise/meetings')}
-                className="text-[#244A70] hover:text-[#244A70] font-medium mt-1"
+                className="text-link hover:text-link-hover font-medium mt-1"
               >
                 View all team meetings →
               </Button>
@@ -614,11 +609,6 @@ export const CreateMeetingRoomPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#17263A]">
             {isCrmLeadMeeting ? `Schedule Meeting with ${paramCompany || 'Client'}` : 'Create Meeting Room'}
           </h1>
-          {isCrmLeadMeeting && (
-            <p className="text-xs text-[#8491A3] mt-0.5">
-              Dedicated enterprise meeting and Google Meet room for customer presentation and consultation.
-            </p>
-          )}
         </div>
         <div>
           <Button
@@ -656,7 +646,6 @@ export const CreateMeetingRoomPage: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-[#17263A]">Meeting Details</h2>
-                      <p className="text-xs text-slate-600">Basic topic and agenda</p>
                     </div>
                   </div>
                   <Badge variant="info">Required</Badge>
@@ -695,7 +684,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                     className={`w-full px-3.5 py-2.5 text-sm bg-white border ${
                       errors.description
                         ? 'border-rose-500 focus:ring-rose-500 focus:border-rose-500'
-                        : 'border-[#DCE3EC] focus:ring-[#244A70] focus:border-[#244A70]'
+                        : 'border-[#DCE3EC] focus:ring-focus focus:border-focus'
                     } rounded-lg text-[#17263A] placeholder-slate-500 shadow-2xs transition-all focus:outline-none focus:ring-2 resize-none`}
                   />
                   {errors.description && (
@@ -761,7 +750,6 @@ export const CreateMeetingRoomPage: React.FC = () => {
                       onChange={(e) => handleSelectProject(e.target.value)}
                       options={projectOptions}
                       error={errors.projectId}
-                      helperText="Select from dropdown or choose a project directly from the directory table below."
                     />
                   </div>
 
@@ -775,7 +763,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                         value={projectSearchTerm}
                         onChange={(e) => setProjectSearchTerm(e.target.value)}
                         placeholder="Search project by name, code, partner, or framework..."
-                        className="w-full h-9 pl-9 pr-8 text-xs bg-white border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70] text-[#17263A] placeholder-slate-500"
+                        className="w-full h-9 pl-9 pr-8 text-xs bg-white border border-[#DCE3EC] rounded-lg outline-none focus:border-focus text-[#17263A] placeholder-slate-500"
                       />
                       {projectSearchTerm && (
                         <button
@@ -884,7 +872,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                                 <th className="py-2.5 px-2">Partner Client</th>
                                 <th className="py-2.5 px-2">Conversion Target</th>
                                 <th className="py-2.5 px-2">Staff</th>
-                                <th className="py-2.5 px-3 text-right">Action</th>
+                                <th className="py-2.5 px-3 text-center">Action</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#DCE3EC]">
@@ -901,7 +889,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                                     onClick={() => handleSelectProject(p.id)}
                                     className={`cursor-pointer transition-colors ${
                                       isSelected
-                                        ? 'bg-blue-50/70 border-l-4 border-l-[#244A70]'
+                                        ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent'
                                         : 'hover:bg-slate-50'
                                     }`}
                                   >
@@ -944,7 +932,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                                     </td>
 
                                     {/* Action Button */}
-                                    <td className="py-2.5 px-3 text-right">
+                                    <td className="align-middle py-2.5 px-3 text-center">
                                       {isSelected ? (
                                         <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#244A70] text-white rounded text-xs font-semibold">
                                           <Check className="w-3 h-3 stroke-[3]" />
@@ -957,7 +945,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                                             e.stopPropagation();
                                             handleSelectProject(p.id);
                                           }}
-                                          className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-[#244A70] text-[#17263A] hover:text-[#244A70] rounded text-xs font-medium transition-colors cursor-pointer"
+                                          className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-brand-accent text-[#17263A] hover:text-link-hover rounded text-xs font-medium transition-colors cursor-pointer"
                                         >
                                           Select
                                         </button>
@@ -1092,7 +1080,6 @@ export const CreateMeetingRoomPage: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-[#17263A]">Schedule & Timing</h2>
-                      <p className="text-xs text-slate-600">Set start, finish time or quick durations</p>
                     </div>
                   </div>
                   {durationMins !== null && (
@@ -1111,7 +1098,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                       type="button"
                       id={`quick-duration-${mins}-btn`}
                       onClick={() => applyQuickDuration(mins)}
-                      className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-[#DCE3EC] text-[#244A70] hover:bg-[#EEF1F6] hover:border-[#244A70] transition-colors cursor-pointer shadow-2xs"
+                      className="px-3 py-1 text-xs font-semibold rounded-full bg-white border border-[#DCE3EC] text-link hover:bg-[#EEF1F6] hover:border-brand-accent transition-colors cursor-pointer shadow-2xs"
                     >
                       Now + {mins}m
                     </button>
@@ -1162,7 +1149,6 @@ export const CreateMeetingRoomPage: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-[#17263A]">Google Meet Configuration</h2>
-                      <p className="text-xs text-slate-600">Provisioning mode and link handling</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-medium border border-emerald-200/80">
@@ -1180,7 +1166,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                     className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                       mode === 'auto'
                         ? 'border-2 border-[#244A70] bg-[#F4F7FB] shadow-2xs'
-                        : 'border-[#DCE3EC] bg-white hover:border-[#244A70]/40 hover:bg-slate-50/50'
+                        : 'border-[#DCE3EC] bg-white hover:border-brand-accent/40 hover:bg-slate-50/50'
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-2">
@@ -1207,11 +1193,11 @@ export const CreateMeetingRoomPage: React.FC = () => {
                     className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                       mode === 'custom'
                         ? 'border-2 border-[#244A70] bg-[#F4F7FB] shadow-2xs'
-                        : 'border-[#DCE3EC] bg-white hover:border-[#244A70]/40 hover:bg-slate-50/50'
+                        : 'border-[#DCE3EC] bg-white hover:border-brand-accent/40 hover:bg-slate-50/50'
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-2">
-                      <Link className={`w-4 h-4 ${mode === 'custom' ? 'text-[#244A70]' : 'text-slate-500'}`} />
+                      <Link className={`w-4 h-4 ${mode === 'custom' ? 'text-link' : 'text-slate-500'}`} />
                       <span className={`text-sm font-bold ${mode === 'custom' ? 'text-[#244A70]' : 'text-[#17263A]'}`}>
                         Use existing link
                       </span>
@@ -1247,7 +1233,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                         type="button"
                         id="open-google-meet-new-btn"
                         onClick={() => window.open('https://meet.google.com/new', '_blank', 'noopener,noreferrer')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#244A70] text-white hover:bg-[#1e3d5c] transition-colors shadow-2xs shrink-0 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-[#1e3d5c] transition-colors shadow-2xs shrink-0 cursor-pointer"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         Launch New Google Meet
@@ -1309,7 +1295,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <Link className="w-4 h-4 text-[#244A70] shrink-0" />
+                    <Link className="w-4 h-4 text-link shrink-0" />
                     <span className="font-mono text-xs text-[#244A70] truncate flex-1">
                       {mode === 'custom' && customMeetingUrl.trim()
                         ? customMeetingUrl.trim()
@@ -1394,7 +1380,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                     id="add-attendee-btn"
                     variant="outline"
                     size="sm"
-                    className="self-start h-[38px] px-4 font-semibold text-[#17263A] border-[#DCE3EC] hover:border-[#244A70] hover:text-[#244A70]"
+                    className="self-start h-[38px] px-4 font-semibold text-[#17263A] border-[#DCE3EC] hover:border-brand-accent hover:text-link-hover"
                     onClick={addAttendee}
                   >
                     Add
@@ -1422,7 +1408,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                             type="button"
                             aria-label={`Remove ${email}`}
                             onClick={() => removeAttendee(email)}
-                            className="rounded-full hover:text-rose-600 transition-colors cursor-pointer text-[#244A70]"
+                            className="rounded-full hover:text-rose-600 transition-colors cursor-pointer text-link"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -1447,7 +1433,7 @@ export const CreateMeetingRoomPage: React.FC = () => {
                 size="lg"
                 isLoading={isPending}
                 disabled={isPending}
-                className="w-full gap-2 bg-[#244A70] hover:bg-[#1e3d5c] py-3 text-base font-semibold shadow-2xs cursor-pointer text-white"
+                className="w-full gap-2 bg-primary hover:bg-[#1e3d5c] py-3 text-base font-semibold shadow-2xs cursor-pointer text-white"
               >
                 <Video className="w-5 h-5 text-white" />
                 Create Meeting Room

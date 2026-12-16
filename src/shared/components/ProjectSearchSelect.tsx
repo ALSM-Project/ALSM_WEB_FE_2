@@ -90,7 +90,7 @@ export const ProjectSearchSelect: React.FC<ProjectSearchSelectProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               disabled={disabled}
               placeholder={placeholder}
-              className="w-full rounded-xl border border-[#DCE3EC] bg-white pl-10 pr-10 py-2.5 text-xs text-[#17263A] focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15 transition-all shadow-2xs disabled:bg-slate-50 disabled:text-slate-400"
+              className="w-full rounded-xl border border-[#DCE3EC] bg-white pl-10 pr-10 py-2.5 text-xs text-[#17263A] focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15 transition-all shadow-2xs disabled:bg-slate-50 disabled:text-slate-400"
             />
             {query && (
               <button
@@ -183,7 +183,7 @@ export const ProjectSearchSelect: React.FC<ProjectSearchSelectProps> = ({
                             e.stopPropagation();
                             handleSelect(p);
                           }}
-                          className="px-3 py-1.5 text-xs font-bold rounded-lg border border-[#DCE3EC] bg-white text-[#244A70] group-hover:bg-[#244A70] group-hover:text-white group-hover:border-[#244A70] transition-colors cursor-pointer"
+                          className="px-3 py-1.5 text-xs font-bold rounded-lg border border-[#DCE3EC] bg-white text-link group-hover:bg-primary-hover group-hover:text-white group-hover:border-brand-accent transition-colors cursor-pointer"
                         >
                           Select
                         </button>
@@ -222,7 +222,7 @@ export const ProjectSearchSelect: React.FC<ProjectSearchSelectProps> = ({
                         onClick={() => setCurrentPage(pageNum)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                           currentPage === pageNum
-                            ? 'bg-[#244A70] text-white'
+                            ? 'bg-primary text-white'
                             : 'bg-white border border-[#DCE3EC] text-[#42526E] hover:bg-slate-50'
                         }`}
                       >

@@ -1,3 +1,6 @@
+import { isAxiosError } from 'axios';
+import type { ApiErrorResponse } from '@/services/api/apiClient';
+
 export type ResilientFileStatus =
   | 'QUEUED'
   | 'UPLOADING'
@@ -22,6 +25,7 @@ export interface UploadSessionManifestItem {
 
 export interface UploadSessionState {
   sessionId: string;
+  maxFilesPerRequest?: number;
   status: 'INITIATED' | 'UPLOADING' | 'PROCESSING' | 'FINALIZED' | 'PARTIAL_FAILED' | 'CANCELLED';
   manifest: UploadSessionManifestItem[];
   batches: Array<{
@@ -45,10 +49,25 @@ export interface ResilientBatch<T extends UploadBatchItem> {
   totalBytes: number;
 }
 
-export const MAX_FILES_PER_BATCH = 10;
-export const MAX_BATCH_BYTES = 5 * 1024 * 1024;
-export const MAX_CONCURRENT_BATCHES = 2;
-export const MAX_TRANSIENT_RETRIES = 3;
+function readPositiveEnvNumber(raw: unknown, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+export const MAX_FILES_PER_BATCH = readPositiveEnvNumber(
+  import.meta.env.VITE_UPLOAD_MAX_FILES_PER_BATCH,
+  10,
+);
+export const MAX_BATCH_BYTES =
+  readPositiveEnvNumber(import.meta.env.VITE_UPLOAD_MAX_BATCH_MB, 5) * 1024 * 1024;
+export const MAX_CONCURRENT_BATCHES = readPositiveEnvNumber(
+  import.meta.env.VITE_UPLOAD_CONCURRENCY,
+  2,
+);
+export const MAX_TRANSIENT_RETRIES = readPositiveEnvNumber(
+  import.meta.env.VITE_UPLOAD_MAX_RETRIES,
+  3,
+);
 const BASE_BACKOFF_MS = [1000, 2000, 4000];
 
 export function newClientId(): string {
@@ -58,7 +77,10 @@ export function newClientId(): string {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function partitionIntoBatches<T extends UploadBatchItem>(items: T[]): ResilientBatch<T>[] {
+export function partitionIntoBatches<T extends UploadBatchItem>(
+  items: T[],
+  maxFilesPerBatch = MAX_FILES_PER_BATCH,
+): ResilientBatch<T>[] {
   const batches: ResilientBatch<T>[] = [];
   let current: T[] = [];
   let currentBytes = 0;
@@ -80,7 +102,7 @@ export function partitionIntoBatches<T extends UploadBatchItem>(items: T[]): Res
     const size = Math.max(0, item.file.size || 0);
     if (
       current.length > 0 &&
-      (current.length >= MAX_FILES_PER_BATCH || currentBytes + size > MAX_BATCH_BYTES)
+      (current.length >= maxFilesPerBatch || currentBytes + size > MAX_BATCH_BYTES)
     ) {
       flush();
     }
@@ -218,7 +240,30 @@ export async function runResilientBatchUpload<TItem extends UploadBatchItem, TRe
   firstError?: unknown;
 }> {
   const { items, signal } = hooks;
-  const batches = partitionIntoBatches(items);
+  let sessionId: string | undefined;
+  let maxFilesPerBatch = MAX_FILES_PER_BATCH;
+  if (hooks.createSession) {
+    try {
+      const session = await hooks.createSession(items);
+      if (session?.sessionId) {
+        sessionId = session.sessionId;
+        maxFilesPerBatch = Math.min(
+          MAX_FILES_PER_BATCH,
+          session.maxFilesPerRequest ?? MAX_FILES_PER_BATCH,
+        );
+      }
+    } catch (error) {
+      const response = isAxiosError<ApiErrorResponse>(error) ? error.response?.data : undefined;
+      if (response?.code === 'MAX_UPLOAD_FILES_PER_SESSION_EXCEEDED') {
+        const failedIds = items.map((item) => item.clientFileId);
+        hooks.onFileStateChange(failedIds, 'UPLOAD_FAILED', 0, response.message);
+        return { succeededIds: [], failedIds, cancelledIds: [], firstError: error };
+      }
+      // Older servers may only support direct multipart uploads.
+    }
+  }
+
+  const batches = partitionIntoBatches(items, maxFilesPerBatch);
   const totalBytes = Math.max(
     1,
     items.reduce((sum, item) => sum + Math.max(1, item.file.size || 1), 0),
@@ -234,16 +279,6 @@ export async function runResilientBatchUpload<TItem extends UploadBatchItem, TRe
     }
     hooks.onOverallProgress(Math.min(100, Math.round((loaded / totalBytes) * 100)));
   };
-
-  let sessionId: string | undefined;
-  if (hooks.createSession) {
-    try {
-      const session = await hooks.createSession(items);
-      if (session?.sessionId) sessionId = session.sessionId;
-    } catch {
-      // Optional session endpoint fallback
-    }
-  }
 
   const succeededIds: string[] = [];
   const failedIds: string[] = [];

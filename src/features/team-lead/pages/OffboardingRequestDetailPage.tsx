@@ -841,7 +841,7 @@ export const OffboardingRequestDetailPage: React.FC = () => {
             <select
               value={selectedSuccessorId}
               onChange={(e) => setSelectedSuccessorId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-focus focus:outline-none"
             >
               <option value="">-- Retain Current Proposed Successor ({req.transferToUserName || 'None'}) --</option>
               {(liveSummary?.eligibleSuccessors || liveSummary?.eligibleStaff || []).map((cand) => (
@@ -861,7 +861,7 @@ export const OffboardingRequestDetailPage: React.FC = () => {
               value={approvalNote}
               onChange={(e) => setApprovalNote(e.target.value)}
               placeholder="e.g. Verified project handovers completed with conversion team..."
-              className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-focus focus:outline-none"
             />
           </div>
 
@@ -870,7 +870,7 @@ export const OffboardingRequestDetailPage: React.FC = () => {
               type="checkbox"
               checked={approvalConfirmed}
               onChange={(e) => setApprovalConfirmed(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-focus"
             />
             <span className="text-xs text-slate-700 leading-normal">
               I confirm that I have reviewed the impact on active projects and authorize immediate deactivation and resource transfer for <strong>{req.targetUserName}</strong>.
@@ -925,7 +925,7 @@ export const OffboardingRequestDetailPage: React.FC = () => {
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="e.g. Critical project deadline on Cobol conversion pending; request rescheduled..."
               required
-              className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-focus focus:outline-none"
             />
           </div>
 
@@ -938,7 +938,7 @@ export const OffboardingRequestDetailPage: React.FC = () => {
               value={rejectionNote}
               onChange={(e) => setRejectionNote(e.target.value)}
               placeholder="Internal reviewer comments..."
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-focus focus:outline-none"
             />
           </div>
 
@@ -990,7 +990,7 @@ export const OffboardingRequestDetailPage: React.FC = () => {
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="e.g. Contract extension agreed; employee remaining in role..."
-              className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-800 focus:border-focus focus:outline-none"
             />
           </div>
 

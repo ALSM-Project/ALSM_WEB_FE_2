@@ -1,0 +1,129 @@
+/* ALSM Brand Foundation and semantic color roles. Mirrors must match across portals. */
+:root {
+  --brand-primary-rgb: 20 38 63;
+  --brand-hover-rgb: 28 53 82;
+  --brand-active-rgb: 37 69 99;
+  --brand-accent-rgb: 54 90 125;
+  --brand-muted-rgb: 100 128 153;
+  --brand-border-rgb: 213 223 232;
+  --brand-subtle-rgb: 232 238 244;
+  --brand-surface-rgb: 243 246 249;
+  --brand-foreground-rgb: 255 255 255;
+  --brand-light-rgb: 180 199 216;
+  --brand-deep-rgb: 13 26 43;
+
+  --brand-primary: rgb(var(--brand-primary-rgb));
+  --brand-hover: rgb(var(--brand-hover-rgb));
+  --brand-active: rgb(var(--brand-active-rgb));
+  --brand-accent: rgb(var(--brand-accent-rgb));
+  --brand-muted: rgb(var(--brand-muted-rgb));
+  --brand-border: rgb(var(--brand-border-rgb));
+  --brand-subtle: rgb(var(--brand-subtle-rgb));
+  --brand-surface: rgb(var(--brand-surface-rgb));
+  --brand-foreground: rgb(var(--brand-foreground-rgb));
+  --brand-light: rgb(var(--brand-light-rgb));
+  --brand-deep: rgb(var(--brand-deep-rgb));
+
+  --color-background-rgb: 248 250 252;
+  --color-surface-rgb: 255 255 255;
+  --color-text-primary-rgb: 23 38 58;
+  --color-text-secondary-rgb: 82 96 113;
+  --color-neutral-rgb: 71 85 105;
+  --color-success-rgb: 21 128 61;
+  --color-success-subtle-rgb: 240 253 244;
+  --color-success-border-rgb: 187 247 208;
+  --color-warning-rgb: 180 83 9;
+  --color-warning-subtle-rgb: 255 251 235;
+  --color-warning-border-rgb: 253 230 138;
+  --color-danger-rgb: 185 28 28;
+  --color-danger-subtle-rgb: 254 242 242;
+  --color-danger-border-rgb: 254 202 202;
+  --color-data-secondary-rgb: 119 85 140;
+  --color-data-tertiary-rgb: 48 118 111;
+  --color-primary-rgb: var(--brand-primary-rgb);
+  --color-primary-hover-rgb: var(--brand-hover-rgb);
+  --color-primary-active-rgb: var(--brand-active-rgb);
+  --color-primary-foreground-rgb: var(--brand-foreground-rgb);
+  --color-link-rgb: var(--brand-accent-rgb);
+  --color-link-hover-rgb: var(--brand-primary-rgb);
+  --color-focus-rgb: var(--brand-accent-rgb);
+  --color-selected-rgb: var(--brand-subtle-rgb);
+  --color-info-rgb: var(--brand-primary-rgb);
+  --color-info-subtle-rgb: var(--brand-subtle-rgb);
+  --color-info-border-rgb: var(--brand-border-rgb);
+  --color-border-rgb: var(--brand-border-rgb);
+  --color-control-border-rgb: var(--brand-muted-rgb);
+  --color-data-primary-rgb: var(--brand-accent-rgb);
+
+  --color-background: rgb(var(--color-background-rgb));
+  --color-surface: rgb(var(--color-surface-rgb));
+  --color-text-primary: rgb(var(--color-text-primary-rgb));
+  --color-text-secondary: rgb(var(--color-text-secondary-rgb));
+  --color-neutral: rgb(var(--color-neutral-rgb));
+  --color-success: rgb(var(--color-success-rgb));
+  --color-success-subtle: rgb(var(--color-success-subtle-rgb));
+  --color-success-border: rgb(var(--color-success-border-rgb));
+  --color-warning: rgb(var(--color-warning-rgb));
+  --color-warning-subtle: rgb(var(--color-warning-subtle-rgb));
+  --color-warning-border: rgb(var(--color-warning-border-rgb));
+  --color-danger: rgb(var(--color-danger-rgb));
+  --color-danger-subtle: rgb(var(--color-danger-subtle-rgb));
+  --color-danger-border: rgb(var(--color-danger-border-rgb));
+  --color-data-secondary: rgb(var(--color-data-secondary-rgb));
+  --color-data-tertiary: rgb(var(--color-data-tertiary-rgb));
+  --color-primary: rgb(var(--color-primary-rgb));
+  --color-primary-hover: rgb(var(--color-primary-hover-rgb));
+  --color-primary-active: rgb(var(--color-primary-active-rgb));
+  --color-primary-foreground: rgb(var(--color-primary-foreground-rgb));
+  --color-link: rgb(var(--color-link-rgb));
+  --color-link-hover: rgb(var(--color-link-hover-rgb));
+  --color-focus: rgb(var(--color-focus-rgb));
+  --color-selected: rgb(var(--color-selected-rgb));
+  --color-info: rgb(var(--color-info-rgb));
+  --color-info-subtle: rgb(var(--color-info-subtle-rgb));
+  --color-info-border: rgb(var(--color-info-border-rgb));
+  --color-border: rgb(var(--color-border-rgb));
+  --color-control-border: rgb(var(--color-control-border-rgb));
+  --color-data-primary: rgb(var(--color-data-primary-rgb));
+}
+
+:where(input[type='checkbox'], input[type='radio'], input[type='range'], progress) {
+  accent-color: var(--color-primary);
+}
+
+/* Keep critical brand utilities available while a running dev server refreshes Tailwind. */
+.bg-primary {
+  background-color: var(--color-primary);
+}
+
+.hover\:bg-primary-hover:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.active\:bg-primary-active:active {
+  background-color: var(--color-primary-active);
+}
+
+.text-primary-foreground {
+  color: var(--color-primary-foreground);
+}
+
+.text-link {
+  color: var(--color-link);
+}
+
+.border-primary {
+  border-color: var(--color-primary);
+}
+
+.focus\:ring-focus:focus,
+.focus-visible\:ring-focus:focus-visible,
+.focus-within\:ring-focus:focus-within {
+  --tw-ring-color: var(--color-focus);
+}
+
+.focus\:border-focus:focus,
+.focus-visible\:border-focus:focus-visible,
+.focus-within\:border-focus:focus-within {
+  border-color: var(--color-focus);
+}

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/services/api/apiClient';
 import { partnersApi, StudioFieldMapping } from '../../api/partners.api';
-import { Button, Input } from '@/shared/ui';
+import { Button, Input, NumericInput } from '@/shared/ui';
 
 type ConversionJobSummary = { id: string; status: string };
 type ResultFileEntry = { relativePath: string; content: string };
@@ -264,9 +264,6 @@ export const PartnerFieldMappingPage: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Automated Field Mapping</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Configure structural component mapping and field validation rules between legacy fields and target React props.
-          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -278,7 +275,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
             <Button
               onClick={handleSaveCode}
               isLoading={loading}
-              className="space-x-1.5 text-xs font-semibold bg-[#244A70] hover:bg-[#1B3856] text-white"
+              className="space-x-1.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-white"
             >
               <Save className="w-4 h-4" />
               <span>Save Code &amp; Return</span>
@@ -288,7 +285,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
               onClick={handleSave}
               isLoading={loading}
               disabled={mappingsLoading || validationErrors.length > 0}
-              className="space-x-1.5 text-xs font-semibold bg-[#244A70] hover:bg-[#1B3856] text-white"
+              className="space-x-1.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-white"
             >
               <Save className="w-4 h-4" />
               <span>Save &amp; Re-convert</span>
@@ -368,7 +365,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
                 size="sm"
                 onClick={handleSaveCode}
                 isLoading={loading}
-                className="text-xs font-semibold px-3 py-1 bg-[#244A70] hover:bg-[#1B3856] text-white space-x-1"
+                className="text-xs font-semibold px-3 py-1 bg-primary hover:bg-primary-hover text-white space-x-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save Code</span>
@@ -438,7 +435,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
                     placeholder="Search fields..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full h-8 pl-9 pr-3 py-0 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#244A70] shadow-xs"
+                    className="w-full h-8 pl-9 pr-3 py-0 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus shadow-xs"
                   />
                 </div>
 
@@ -451,7 +448,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
                         onClick={() => setSelectedId(item.id)}
                         className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                           isSelected
-                            ? 'bg-blue-50 border-[#244A70] shadow-xs'
+                            ? 'bg-brand-surface border-brand-accent shadow-xs'
                             : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                         }`}
                       >
@@ -485,7 +482,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
                       <select
                         value={selectedMapping.componentMapping.componentType}
                         onChange={(e) => handleUpdateCurrent('componentType', e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#244A70] shadow-xs font-mono font-medium"
+                        className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus shadow-xs font-mono font-medium"
                       >
                         <option value="Text Field">Text Field</option>
                         <option value="Password Input">Password Input</option>
@@ -533,7 +530,7 @@ export const PartnerFieldMappingPage: React.FC = () => {
                         id="required"
                         checked={Boolean(selectedMapping.componentMapping.isRequired ?? selectedMapping.componentMapping.required)}
                         onChange={(e) => handleUpdateCurrent('isRequired', e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-300 text-[#244A70] focus:ring-[#244A70]"
+                        className="w-4 h-4 rounded border-slate-300 text-[#244A70] focus:ring-focus"
                       />
                       <label htmlFor="required" className="text-xs font-semibold text-slate-700 cursor-pointer">
                         Required Field
@@ -541,17 +538,21 @@ export const PartnerFieldMappingPage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Input
+                      <NumericInput
                         label="Min Length"
-                        type="number"
-                        value={selectedMapping.componentMapping.minLength ?? 0}
-                        onChange={(e) => handleUpdateCurrent('minLength', parseInt(e.target.value, 10) || 0)}
+                        integer
+                        min={0}
+                        validateOnBlur
+                        value={selectedMapping.componentMapping.minLength ?? ''}
+                        onValueChange={(val) => handleUpdateCurrent('minLength', val === '' ? undefined : val)}
                       />
-                      <Input
+                      <NumericInput
                         label="Max Length"
-                        type="number"
-                        value={selectedMapping.componentMapping.maxLength ?? 0}
-                        onChange={(e) => handleUpdateCurrent('maxLength', parseInt(e.target.value, 10) || 0)}
+                        integer
+                        min={0}
+                        validateOnBlur
+                        value={selectedMapping.componentMapping.maxLength ?? ''}
+                        onValueChange={(val) => handleUpdateCurrent('maxLength', val === '' ? undefined : val)}
                       />
                     </div>
 

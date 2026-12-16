@@ -37,7 +37,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             disabled={disabled}
             className={twMerge(
               clsx(
-                'w-full bg-white border border-[#DCE3EC] rounded-md text-[#17263A] shadow-2xs transition-all focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70] disabled:bg-[#EEF1F6] disabled:text-[#8491A3] disabled:cursor-not-allowed appearance-none pr-8',
+                'w-full bg-white border border-[#DCE3EC] rounded-md text-[#17263A] shadow-2xs transition-all focus:outline-none focus:ring-1 focus:ring-focus focus:border-focus disabled:bg-[#EEF1F6] disabled:text-[#8491A3] disabled:cursor-not-allowed appearance-none pr-8',
                 sizeStyles[size],
                 error && 'border-rose-500 focus:ring-rose-500 focus:border-rose-500',
                 className

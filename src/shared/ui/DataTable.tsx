@@ -61,10 +61,10 @@ export function DataTable<T>({
   tableLayout = 'auto',
   className = '',
 }: DataTableProps<T>) {
-  const cellPad = density === 'compact' ? 'py-2.5 px-4' : 'py-3 px-4';
+  const cellPad = density === 'compact' ? 'py-2.5 px-2.5 xl:px-3.5' : 'py-3 px-3 xl:px-4';
 
   return (
-    <div className={`border border-[#DCE3EC] rounded-lg bg-white shadow-xs overflow-hidden ${className}`}>
+    <div className={`w-full min-w-0 max-w-full border border-[#DCE3EC] rounded-lg bg-white shadow-xs overflow-hidden ${className}`}>
       {mobileCardRender && (
         <div className="md:hidden divide-y divide-[#E8EDF4]">
           {isLoading ? (
@@ -107,7 +107,7 @@ export function DataTable<T>({
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC]">
               {columns.map((col) => {
-                const resolvedAlign = col.align ?? (col.numeric ? 'right' : 'left');
+                const resolvedAlign = col.align ?? (col.numeric ? 'right' : col.key.toLowerCase() === 'actions' || col.key.toLowerCase() === 'action' ? 'center' : 'left');
                 const stickyClass =
                   col.sticky === 'left'
                     ? 'sticky left-0 z-10 bg-[#F8FAFC]'
@@ -166,7 +166,7 @@ export function DataTable<T>({
                   >
                     {columns.map((col) => {
                       const cellValue = (item as Record<string, React.ReactNode>)[col.key];
-                      const resolvedAlign = col.align ?? (col.numeric ? 'right' : 'left');
+                      const resolvedAlign = col.align ?? (col.numeric ? 'right' : col.key.toLowerCase() === 'actions' || col.key.toLowerCase() === 'action' ? 'center' : 'left');
                       const vAlign = col.verticalAlign === 'top' ? 'align-top' : 'align-middle';
                       const stickyClass =
                         col.sticky === 'left'

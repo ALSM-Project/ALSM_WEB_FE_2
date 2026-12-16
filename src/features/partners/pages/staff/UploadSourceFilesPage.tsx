@@ -114,8 +114,8 @@ interface QueuedFile {
 }
 
 const CONVERSION_TYPE_LABEL: Record<PartnerProject['conversionType'], string> = {
-  BMS_DSPF_TO_FRONTEND: 'BMS / DSPF → React',
-  BMS_DSPF_TO_REACT: 'BMS / DSPF → React',
+  BMS_DSPF_TO_FRONTEND: 'BMS/DSPF → React',
+  BMS_DSPF_TO_REACT: 'BMS/DSPF → React',
   COBOL_TO_JAVA: 'COBOL → Java',
 };
 
@@ -468,7 +468,7 @@ export const UploadSourceFilesPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#17263A] tracking-tight">Upload Source Files</h1>
+          <h1 className="text-xl font-bold text-[#17263A] tracking-tight">Upload source files</h1>
           
         </div>
         <Button
@@ -477,14 +477,14 @@ export const UploadSourceFilesPage: React.FC = () => {
           onClick={() => navigate(`/partners/projects/${project.id}`)}
           className="text-xs self-start sm:self-auto shrink-0"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Project Overview
+          <ArrowLeft className="w-3.5 h-3.5" /> View project
         </Button>
       </div>
 
       {/* Project context */}
       <dl
         aria-label="Project details"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-[#DCE3EC] bg-white p-4 shadow-2xs text-xs"
+        className="grid grid-cols-2 lg:grid-cols-3 gap-3 rounded-xl border border-[#DCE3EC] bg-white p-4 shadow-2xs text-xs"
       >
         <div>
           <dt className="text-[10px] font-bold uppercase tracking-wider text-[#8491A3]">Project</dt>
@@ -504,16 +504,7 @@ export const UploadSourceFilesPage: React.FC = () => {
             Conversion type
           </dt>
           <dd className="mt-0.5 font-semibold text-[#17263A]">
-            {CONVERSION_TYPE_LABEL[project.conversionType] || 'BMS / DSPF → React'}
-            <span className="ml-1.5 font-mono text-[10px] font-normal text-[#8491A3]">
-              {project.conversionType || 'BMS_DSPF_TO_FRONTEND'}
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[10px] font-bold uppercase tracking-wider text-[#8491A3]">Accepted files</dt>
-          <dd className="mt-0.5 font-mono font-semibold text-[#17263A]">
-            {acceptedLabel(project.conversionType)}
+            {CONVERSION_TYPE_LABEL[project.conversionType] || 'BMS/DSPF → React'}
           </dd>
         </div>
       </dl>
@@ -553,11 +544,10 @@ export const UploadSourceFilesPage: React.FC = () => {
       >
         <UploadCloud className="w-12 h-12 text-[#244A70] mx-auto mb-3" />
         <h3 className="text-sm font-bold text-[#17263A]">
-          Drag and drop {project.conversionType === 'COBOL_TO_JAVA' ? 'COBOL programs, copybooks, or ZIP archives' : 'BMS / DSPF screen files or ZIP archives'} here
+          {project.conversionType === 'COBOL_TO_JAVA' ? 'COBOL sources' : 'Screen maps'}
         </h3>
         <p className="text-xs text-[#8491A3] max-w-md mx-auto mt-1 mb-4">
-          Accepted: {acceptedLabel(project.conversionType)}. Up to 50 MB per file; empty files are
-          rejected.
+          Drop files, a folder or a ZIP here.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -573,10 +563,10 @@ export const UploadSourceFilesPage: React.FC = () => {
                 // Allow picking the same file again after removing it.
                 e.target.value = '';
               }}
-              className="hidden"
+              className="sr-only peer"
             />
-            <span className="px-4 py-2 bg-[#244A70] hover:bg-[#1a3857] text-white rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors">
-              Browse Files from Disk
+            <span className="px-4 py-2 bg-[#244A70] hover:bg-[#1a3857] text-white rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-focus">
+              Select files
             </span>
           </label>
 
@@ -598,12 +588,15 @@ export const UploadSourceFilesPage: React.FC = () => {
             type="button"
             disabled={locked}
             onClick={() => folderInputRef.current?.click()}
-            className="px-4 py-2 bg-white hover:bg-slate-50 text-[#244A70] border border-[#244A70] rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            className="px-4 py-2 bg-white hover:bg-slate-50 text-link border border-[#244A70] rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
           >
             <FolderUp className="w-4 h-4 text-[#244A70]" />
-            <span>Select Entire Folder</span>
+            <span>Select folder</span>
           </button>
         </div>
+        <p className="mt-3 text-xs text-slate-600">
+          {acceptedLabel(project.conversionType)} · Max 50 MB per file · Empty files skipped
+        </p>
       </div>
 
       {/* Rejected files */}
@@ -808,7 +801,7 @@ export const UploadSourceFilesPage: React.FC = () => {
                 onClick={handleUploadAndProceed}
                 isLoading={uploading}
                 disabled={locked || !hasUploadable}
-                className="flex items-center gap-1.5 bg-[#244A70] hover:bg-[#244A70]"
+                className="flex items-center gap-1.5 bg-primary hover:bg-[#244A70]"
               >
                 <span>{submitError ? 'Retry Failed Files' : 'Upload & Open Workspace'}</span>
                 <ArrowRight className="w-4 h-4" />

@@ -4,7 +4,7 @@ import {
   Globe, Mail, Edit3, Cpu, CheckCircle2, Users, Receipt, BarChart3, Eye, AlertCircle, RefreshCw, FolderGit2, Trash2
 } from 'lucide-react';
 import { adminApi, OrganizationDto } from '../api/admin.api';
-import { Button, Input, Modal } from '@/shared/ui';
+import { Button, Input, Modal, NumericInput, type NumericDraft } from '@/shared/ui';
 import { SUPPORT_VIEW_UNAVAILABLE_MESSAGE } from '../context/SupportViewContext';
 import { formatVnd } from '@/shared/utils/currency';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -32,14 +32,14 @@ export const OrganizationDetailPage: React.FC = () => {
   const [engagementError, setEngagementError] = useState<string | null>(null);
 
   // Trial Limits (Section 3.13.4)
-  const [trialScreens, setTrialScreens] = useState<number>(15);
-  const [trialPrograms, setTrialPrograms] = useState<number>(8);
-  const [trialStorageGb, setTrialStorageGb] = useState<number>(5);
+  const [trialScreens, setTrialScreens] = useState<NumericDraft>(15);
+  const [trialPrograms, setTrialPrograms] = useState<NumericDraft>(8);
+  const [trialStorageGb, setTrialStorageGb] = useState<NumericDraft>(5);
 
   // Post-Upgrade Usage Limits (Section 3.13.4)
-  const [maxProjects, setMaxProjects] = useState<number>(10);
-  const [maxConversions, setMaxConversions] = useState<number>(100);
-  const [maxStorageGb, setMaxStorageGb] = useState<number>(50);
+  const [maxProjects, setMaxProjects] = useState<NumericDraft>(10);
+  const [maxConversions, setMaxConversions] = useState<NumericDraft>(100);
+  const [maxStorageGb, setMaxStorageGb] = useState<NumericDraft>(50);
   const [aiEnabled, setAiEnabled] = useState<boolean>(false);
   const [aiSuggestedFixEnabled, setAiSuggestedFixEnabled] = useState<boolean>(false);
   const [aiPrivacyPolicy, setAiPrivacyPolicy] = useState<'RULE_BASED_ONLY' | 'EXTERNAL_AI_ALLOWED'>(
@@ -122,9 +122,9 @@ export const OrganizationDetailPage: React.FC = () => {
       return;
     }
     if ([trialScreens, trialPrograms, maxProjects, maxConversions].some((value) =>
-      !Number.isInteger(value) || value < 1 || value > 1_000_000,
+      typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 1_000_000,
     ) || [trialStorageGb, maxStorageGb].some((value) =>
-      !Number.isFinite(value) || value < 0.1 || value > 1_000_000,
+      typeof value !== 'number' || !Number.isFinite(value) || value < 0.1 || value > 1_000_000,
     )) {
       setEngagementError('Enter positive limits within the supported range.');
       return;
@@ -136,14 +136,14 @@ export const OrganizationDetailPage: React.FC = () => {
       const effectiveValidation = aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED' && aiEnabled;
       const effectiveSuggestedFix = effectiveValidation && aiSuggestedFixEnabled;
       const updatedLimits = {
-        maxProjects,
-        maxConversionsPerMonth: maxConversions,
-        maxStorageGb,
+        maxProjects: maxProjects as number,
+        maxConversionsPerMonth: maxConversions as number,
+        maxStorageGb: maxStorageGb as number,
         aiValidationEnabled: effectiveValidation,
         aiSuggestedFixEnabled: effectiveSuggestedFix,
-        trialScreens,
-        trialPrograms,
-        trialStorageGb,
+        trialScreens: trialScreens as number,
+        trialPrograms: trialPrograms as number,
+        trialStorageGb: trialStorageGb as number,
       };
 
       const updated = await adminApi.updateEngagement(org.id, {
@@ -238,10 +238,10 @@ export const OrganizationDetailPage: React.FC = () => {
   }
 
   const usageStats = {
-    totalScreensConverted: org.usageStats?.totalScreensConverted ?? org.conversionJobCount ?? 0,
-    activeProjects: org.usageStats?.activeProjects ?? org.projectCount ?? 0,
-    storageUsedGb: org.usageStats?.storageUsedGb ?? 0,
-    conversionsThisMonth: org.usageStats?.conversionsThisMonth ?? org.conversionJobCount ?? 0,
+    totalScreensConverted: org.usageStats?.totalScreensConverted,
+    activeProjects: org.usageStats?.activeProjects,
+    storageUsedGb: org.usageStats?.storageUsedGb,
+    conversionsThisMonth: org.usageStats?.conversionsThisMonth,
   };
 
   const billingHistory = org.billingHistory || [];
@@ -299,7 +299,7 @@ export const OrganizationDetailPage: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={openEngagementEditor}
-                className="text-xs bg-[#244A70] hover:bg-[#244A70] text-white"
+                className="text-xs bg-primary hover:bg-primary-hover text-white"
               >
                 <Edit3 className="w-3.5 h-3.5 mr-1" />
                 Edit Engagement
@@ -439,7 +439,7 @@ export const OrganizationDetailPage: React.FC = () => {
             <div className="p-2 rounded-lg bg-blue-50/60 border border-blue-200">
               <span className="text-[10px] uppercase font-bold text-[#244A70] block">Post-Upgrade Production Quotas</span>
               <div className="text-[11px] text-[#17263A] mt-0.5 font-medium">
-                {org.limits?.maxProjects ?? 10} projects · {org.limits?.maxConversionsPerMonth ?? 100} conv/mo · {org.limits?.maxStorageGb ?? 50} GB
+                {org.limits?.maxProjects ?? '—'} projects · {org.limits?.maxConversionsPerMonth ?? '—'} conv/mo · {org.limits?.maxStorageGb != null ? `${org.limits.maxStorageGb} GB` : '—'}
               </div>
             </div>
           </div>
@@ -455,25 +455,25 @@ export const OrganizationDetailPage: React.FC = () => {
               Resource & Platform Usage Statistics
             </h3>
           </div>
-          <span className="text-[11px] text-[#8491A3]">Simulated Live Monitoring</span>
+          <span className="text-[11px] text-[#8491A3]">Reported usage</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3EC]">
             <span className="text-[10px] uppercase font-bold text-[#8491A3]">Total Screens Converted</span>
-            <div className="text-2xl font-bold text-[#17263A] mt-1">{usageStats.totalScreensConverted}</div>
+            <div className="text-2xl font-bold text-[#17263A] mt-1">{usageStats.totalScreensConverted ?? '—'}</div>
             <p className="text-[11px] text-emerald-700 mt-1">Across all modernizations</p>
           </div>
 
           <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3EC]">
             <span className="text-[10px] uppercase font-bold text-[#8491A3]">Active Projects</span>
             <div className="text-2xl font-bold text-[#17263A] mt-1">
-              {usageStats.activeProjects} <span className="text-xs font-normal text-[#8491A3]">/ {org.limits?.maxProjects ?? 10}</span>
+              {usageStats.activeProjects ?? '—'} <span className="text-xs font-normal text-[#8491A3]">/ {org.limits?.maxProjects ?? 10}</span>
             </div>
             <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
               <div
                 className="bg-[#244A70] h-full rounded-full"
-                style={{ width: `${Math.min(100, (usageStats.activeProjects / (org.limits?.maxProjects || 10)) * 100)}%` }}
+                style={{ width: `${usageStats.activeProjects != null && org.limits?.maxProjects ? Math.min(100, (usageStats.activeProjects / org.limits.maxProjects) * 100) : 0}%` }}
               />
             </div>
           </div>
@@ -481,12 +481,12 @@ export const OrganizationDetailPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3EC]">
             <span className="text-[10px] uppercase font-bold text-[#8491A3]">Conversions This Month</span>
             <div className="text-2xl font-bold text-[#17263A] mt-1">
-              {usageStats.conversionsThisMonth} <span className="text-xs font-normal text-[#8491A3]">/ {org.limits?.maxConversionsPerMonth ?? 100}</span>
+              {usageStats.conversionsThisMonth ?? '—'} <span className="text-xs font-normal text-[#8491A3]">/ {org.limits?.maxConversionsPerMonth ?? 100}</span>
             </div>
             <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
               <div
                 className="bg-emerald-600 h-full rounded-full"
-                style={{ width: `${Math.min(100, (usageStats.conversionsThisMonth / (org.limits?.maxConversionsPerMonth || 100)) * 100)}%` }}
+                style={{ width: `${usageStats.conversionsThisMonth != null && org.limits?.maxConversionsPerMonth ? Math.min(100, (usageStats.conversionsThisMonth / org.limits.maxConversionsPerMonth) * 100) : 0}%` }}
               />
             </div>
           </div>
@@ -494,12 +494,12 @@ export const OrganizationDetailPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#DCE3EC]">
             <span className="text-[10px] uppercase font-bold text-[#8491A3]">Storage Consumed</span>
             <div className="text-2xl font-bold text-[#17263A] mt-1">
-              {usageStats.storageUsedGb} GB <span className="text-xs font-normal text-[#8491A3]">/ {org.limits?.maxStorageGb ?? 50} GB</span>
+              {usageStats.storageUsedGb != null ? `${usageStats.storageUsedGb} GB` : '—'} <span className="text-xs font-normal text-[#8491A3]">/ {org.limits?.maxStorageGb ?? 50} GB</span>
             </div>
             <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
               <div
                 className="bg-purple-600 h-full rounded-full"
-                style={{ width: `${Math.min(100, (usageStats.storageUsedGb / (org.limits?.maxStorageGb || 50)) * 100)}%` }}
+                style={{ width: `${usageStats.storageUsedGb != null && org.limits?.maxStorageGb ? Math.min(100, (usageStats.storageUsedGb / org.limits.maxStorageGb) * 100) : 0}%` }}
               />
             </div>
           </div>
@@ -699,7 +699,7 @@ export const OrganizationDetailPage: React.FC = () => {
               <label htmlFor="engagement-status" className="block text-xs font-semibold text-[#17263A] mb-1">Status</label>
               <select
                 id="engagement-status"
-                className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={editStatus}
                 disabled={submitting}
                 onChange={(e) => setEditStatus(e.target.value as 'ACTIVE' | 'TRIAL' | 'SUSPENDED')}
@@ -713,7 +713,7 @@ export const OrganizationDetailPage: React.FC = () => {
               <label htmlFor="engagement-type" className="block text-xs font-semibold text-[#17263A] mb-1">Engagement Type</label>
               <select
                 id="engagement-type"
-                className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={editEngagement}
                 onChange={(e) => setEditEngagement(e.target.value)}
                 disabled={submitting}
@@ -752,40 +752,45 @@ export const OrganizationDetailPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label htmlFor="trial-screens-limit" className="block text-[11px] font-medium text-amber-900 mb-1">Trial Screen Limit</label>
-                <Input
+                <NumericInput
                   id="trial-screens-limit"
-                  type="number"
+                  integer
                   min={1}
                   max={1_000_000}
+                  required
+                  validateOnBlur
                   value={trialScreens}
-                  onChange={(e) => setTrialScreens(parseInt(e.target.value) || 1)}
+                  onValueChange={setTrialScreens}
                   disabled={submitting}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="trial-programs-limit" className="block text-[11px] font-medium text-amber-900 mb-1">Trial Program Limit</label>
-                <Input
+                <NumericInput
                   id="trial-programs-limit"
-                  type="number"
+                  integer
                   min={1}
                   max={1_000_000}
+                  required
+                  validateOnBlur
                   value={trialPrograms}
-                  onChange={(e) => setTrialPrograms(parseInt(e.target.value) || 1)}
+                  onValueChange={setTrialPrograms}
                   disabled={submitting}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="trial-storage-limit" className="block text-[11px] font-medium text-amber-900 mb-1">Trial Storage (GB)</label>
-                <Input
+                <NumericInput
                   id="trial-storage-limit"
-                  type="number"
+                  allowDecimal
                   min={0.1}
                   max={1_000_000}
-                  step={0.1}
+                  required
+                  validateOnBlur
                   value={trialStorageGb}
-                  onChange={(e) => setTrialStorageGb(parseFloat(e.target.value) || 0.1)}
+                  onValueChange={setTrialStorageGb}
                   disabled={submitting}
                   className="text-xs bg-white"
                 />
@@ -804,40 +809,45 @@ export const OrganizationDetailPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label htmlFor="projects-limit" className="block text-[11px] font-medium text-[#17263A] mb-1">Max Projects</label>
-                <Input
+                <NumericInput
                   id="projects-limit"
-                  type="number"
+                  integer
                   min={1}
                   max={1_000_000}
+                  required
+                  validateOnBlur
                   value={maxProjects}
-                  onChange={(e) => setMaxProjects(parseInt(e.target.value) || 1)}
+                  onValueChange={setMaxProjects}
                   disabled={submitting}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="conversions-limit" className="block text-[11px] font-medium text-[#17263A] mb-1">Max Conv/Month</label>
-                <Input
+                <NumericInput
                   id="conversions-limit"
-                  type="number"
+                  integer
                   min={1}
                   max={1_000_000}
+                  required
+                  validateOnBlur
                   value={maxConversions}
-                  onChange={(e) => setMaxConversions(parseInt(e.target.value) || 1)}
+                  onValueChange={setMaxConversions}
                   disabled={submitting}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="storage-quota-limit" className="block text-[11px] font-medium text-[#17263A] mb-1">Storage Quota (GB)</label>
-                <Input
+                <NumericInput
                   id="storage-quota-limit"
-                  type="number"
+                  allowDecimal
                   min={0.1}
                   max={1_000_000}
-                  step={0.1}
+                  required
+                  validateOnBlur
                   value={maxStorageGb}
-                  onChange={(e) => setMaxStorageGb(parseFloat(e.target.value) || 0.1)}
+                  onValueChange={setMaxStorageGb}
                   disabled={submitting}
                   className="text-xs bg-white"
                 />
@@ -861,7 +871,7 @@ export const OrganizationDetailPage: React.FC = () => {
                     }
                   }}
                   disabled={submitting}
-                  className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                  className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 >
                   <option value="RULE_BASED_ONLY">RULE_BASED_ONLY (Zero external AI transmission)</option>
                   <option value="EXTERNAL_AI_ALLOWED">EXTERNAL_AI_ALLOWED (Sanitized & policy-gated)</option>
@@ -874,7 +884,7 @@ export const OrganizationDetailPage: React.FC = () => {
                   checked={aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED' && aiEnabled}
                   onChange={(e) => setAiEnabled(e.target.checked)}
                   disabled={submitting || aiPrivacyPolicy === 'RULE_BASED_ONLY'}
-                  className="rounded text-[#244A70] focus:ring-[#244A70]"
+                  className="rounded text-[#244A70] focus:ring-focus"
                 />
                 <label htmlFor="aiCheck" className="text-xs font-semibold text-[#17263A] cursor-pointer">
                   Enable External AI Validation (COBOL & BMS/DSPF Semantic Review)
@@ -887,7 +897,7 @@ export const OrganizationDetailPage: React.FC = () => {
                   checked={aiPrivacyPolicy === 'EXTERNAL_AI_ALLOWED' && aiEnabled && aiSuggestedFixEnabled}
                   onChange={(e) => setAiSuggestedFixEnabled(e.target.checked)}
                   disabled={submitting || aiPrivacyPolicy === 'RULE_BASED_ONLY' || !aiEnabled}
-                  className="rounded text-[#244A70] focus:ring-[#244A70]"
+                  className="rounded text-[#244A70] focus:ring-focus"
                 />
                 <label htmlFor="aiSuggestedFixCheck" className="text-xs font-semibold text-[#17263A] cursor-pointer">
                   Enable Human-Approved AI Suggested Fix (Diff Preview + Build Gate)
@@ -911,7 +921,7 @@ export const OrganizationDetailPage: React.FC = () => {
               variant="primary"
               size="sm"
               disabled={submitting}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
               {submitting ? 'Saving...' : 'Save Engagement Changes'}
@@ -962,7 +972,7 @@ export const OrganizationDetailPage: React.FC = () => {
               variant="primary"
               size="sm"
               disabled={submitting}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               {submitting ? 'Creating...' : 'Create Demo Project'}
             </Button>

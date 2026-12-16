@@ -117,7 +117,7 @@ export const ManageStageModal: React.FC<ManageStageModalProps> = ({
                   value={st.key}
                   checked={selectedStage === st.key}
                   onChange={() => setSelectedStage(st.key)}
-                  className="mt-0.5 text-[#244A70] focus:ring-[#244A70]"
+                  className="mt-0.5 text-[#244A70] focus:ring-focus"
                 />
                 <div className="flex-1">
                   <div className="font-semibold text-slate-900">{st.label}</div>
@@ -147,7 +147,7 @@ export const ManageStageModal: React.FC<ManageStageModalProps> = ({
                         onClose();
                         onOpenActivation();
                       }}
-                      className="inline-flex items-center gap-1.5 text-[#244A70] hover:text-[#1B3856] font-semibold text-xs"
+                      className="inline-flex items-center gap-1.5 text-link hover:text-link-hover font-semibold text-xs"
                     >
                       <ArrowRight className="w-3.5 h-3.5" />
                       {hasProviderVerifiedContract ? 'Execute Customer Activation' : 'Review Activation Requirements'}
@@ -169,7 +169,7 @@ export const ManageStageModal: React.FC<ManageStageModalProps> = ({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Add context for this stage change (logged to stage audit history)..."
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-focus"
             required={selectedStage !== lead.stage}
           />
         </div>
@@ -193,7 +193,7 @@ export const ManageStageModal: React.FC<ManageStageModalProps> = ({
             variant="primary"
             size="sm"
             disabled={submitting}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white"
+            className="bg-primary hover:bg-primary-hover text-white"
           >
             {submitting ? 'Updating...' : 'Save Stage Update'}
           </Button>

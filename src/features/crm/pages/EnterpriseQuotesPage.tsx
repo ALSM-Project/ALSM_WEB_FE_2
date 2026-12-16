@@ -498,7 +498,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               variant="outline"
               size="sm"
               onClick={() => setShowWizard(true)}
-              className="inline-flex items-center gap-1.5 text-xs bg-white text-[#244A70] border-[#244A70]/40 hover:bg-blue-50"
+              className="inline-flex items-center gap-1.5 text-xs bg-white text-link border-[#244A70]/40 hover:bg-blue-50"
             >
               <Plus className="w-3.5 h-3.5" />
               Create Quote
@@ -510,7 +510,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               variant="primary"
               size="sm"
               onClick={() => navigate('/sales/contracts/launch')}
-              className="inline-flex items-center gap-1.5 text-xs bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs"
+              className="inline-flex items-center gap-1.5 text-xs bg-primary hover:bg-primary-hover text-white shadow-xs"
             >
               <FileCheck className="w-3.5 h-3.5" />
               Create Contract
@@ -545,8 +545,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
         {/* 1. Total Quotes */}
         <div
           onClick={() => setActiveTab('QUOTES')}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${
-            activeTab === 'QUOTES' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-brand-accent ${
+            activeTab === 'QUOTES' ? 'border-brand-accent ring-2 ring-focus/20' : 'border-slate-200'
           }`}
         >
           <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">
@@ -594,8 +594,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
             setActiveTab('CONTRACTS');
             setContractSignatureFilter('ALL');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${
-            activeTab === 'CONTRACTS' && contractSignatureFilter === 'ALL' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-brand-accent ${
+            activeTab === 'CONTRACTS' && contractSignatureFilter === 'ALL' ? 'border-brand-accent ring-2 ring-focus/20' : 'border-slate-200'
           }`}
         >
           <span className="text-xs font-semibold text-[#244A70] uppercase tracking-wider block">
@@ -688,7 +688,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                 aria-label="Select Quotes & Contracts view"
                 value={activeTab}
                 onChange={(e) => handleTabSelect(e.target.value as MainTab)}
-                className="w-full h-9 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] cursor-pointer"
+                className="w-full h-9 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus cursor-pointer"
               >
                 {tabItems.map((tab) => (
                   <option key={tab.id} value={tab.id}>
@@ -713,7 +713,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                   onClick={() => handleTabSelect(tab.id)}
                   className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                     activeTab === tab.id
-                      ? 'border-[#244A70] text-[#244A70] font-bold'
+                      ? 'border-brand-accent text-link font-bold'
                       : 'border-transparent text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -722,7 +722,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                         activeTab === tab.id
-                          ? 'bg-blue-100 text-[#244A70]'
+                          ? 'bg-blue-100 text-link'
                           : 'bg-slate-100 text-slate-700'
                       }`}
                     >
@@ -766,7 +766,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     2. Awaiting Signature
                   </span>
                   <div className="text-xl font-bold text-amber-950">{pendingSignatureContracts} contracts</div>
-                  <span className="text-xs text-amber-800 font-medium block">Awaiting customer countersign</span>
+                  <span className="text-xs text-amber-800 font-medium block">Customer signature required</span>
                 </div>
 
                 <div className="md:pl-5 space-y-1.5">
@@ -779,14 +779,11 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               </div>
 
               <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <span className="text-slate-600 font-medium">
-                  Quick Actions: Start a new proposal for an existing CRM lead or jump straight to contract management.
-                </span>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Button variant="secondary" size="sm" onClick={() => setActiveTab('QUOTES')} className="text-xs px-3 shadow-2xs">
                     Browse Quotes
                   </Button>
-                  <Button variant="primary" size="sm" onClick={() => setActiveTab('CONTRACTS')} className="text-xs px-3 bg-[#244A70] shadow-2xs">
+                  <Button variant="primary" size="sm" onClick={() => setActiveTab('CONTRACTS')} className="text-xs px-3 bg-primary shadow-2xs">
                     Browse Contracts
                   </Button>
                 </div>
@@ -867,23 +864,23 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                   <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                     <th className="py-3 px-4 text-left whitespace-nowrap">Customer / Organization</th>
                     <th className="py-3 px-4 text-left whitespace-nowrap">Contract Number</th>
-                    <th className="hidden lg:table-cell py-3 px-4 text-left whitespace-nowrap">Plan & Service Model</th>
+                    <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Plan & Service Model</th>
                     <th className="py-3 px-4 text-right whitespace-nowrap">Contract Value</th>
                     <th className="hidden sm:table-cell py-3 px-4 text-center whitespace-nowrap">Signature Status</th>
                     <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Created Date</th>
-                    <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {contractsLoading && contracts.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
                         Loading contracts in signature routing...
                       </td>
                     </tr>
                   ) : pendingSignatureList.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-10 text-center text-slate-500">
                         <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
                         <p className="font-semibold text-slate-800">All customers have executed their contracts!</p>
                         <p className="text-xs text-slate-500 mt-1">There are no contracts currently pending customer signature.</p>
@@ -918,7 +915,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* Plan & Service */}
-                        <td className="hidden lg:table-cell py-3 px-4 align-middle text-left">
+                        <td className="hidden xl:table-cell py-3 px-4 align-middle text-left">
                           <div className="font-semibold text-slate-800 whitespace-nowrap">{c.plan || 'Enterprise Modernization'}</div>
                           <span className="text-xs text-slate-600 whitespace-nowrap">
                             {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Services' : 'Self-Service'}
@@ -941,8 +938,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -967,7 +964,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                               variant="primary"
                               size="sm"
                               onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="bg-[#244A70] hover:bg-[#244A70] text-white text-xs px-3"
+                              className="bg-primary hover:bg-primary-hover text-white text-xs px-3"
                             >
                               <PenTool className="w-3.5 h-3.5 shrink-0" />
                               <span>Review & Sign</span>
@@ -1034,23 +1031,23 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider">
                     <th className="py-3.5 px-4 sm:px-5">Customer / Organization</th>
                     <th className="py-3.5 px-4 sm:px-5">Contract Number</th>
-                    <th className="hidden lg:table-cell py-3.5 px-4 sm:px-5">Plan & Quota</th>
+                    <th className="hidden xl:table-cell py-3.5 px-4 sm:px-5">Plan & Quota</th>
                     <th className="py-3.5 px-4 sm:px-5">Contract Value</th>
                     <th className="hidden sm:table-cell py-3.5 px-4 sm:px-5">Signature Verification</th>
                     <th className="hidden xl:table-cell py-3.5 px-4 sm:px-5">Term & Validity</th>
-                    <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+                    <th className="py-3.5 px-4 sm:px-5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {contractsLoading && contracts.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
                         Loading executed contracts...
                       </td>
                     </tr>
                   ) : activeContractsList.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-10 text-center text-slate-500">
                         No active executed contracts found.
                       </td>
                     </tr>
@@ -1083,7 +1080,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* Plan */}
-                        <td className="hidden lg:table-cell py-4 px-4 sm:px-5">
+                        <td className="hidden xl:table-cell py-4 px-4 sm:px-5">
                           <div className="font-semibold text-slate-800">{c.plan || 'Enterprise Modernization'}</div>
                           <span className="text-xs font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold inline-block mt-0.5">
                             {c.scope?.screensQuota || c.screensQuota || 100} screens
@@ -1112,8 +1109,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* Actions */}
-                        <td className="py-4 px-5 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="align-middle py-4 px-5 text-center">
+                          <div className="flex items-center justify-center gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -1129,7 +1126,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                               variant="outline"
                               size="sm"
                               onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="text-xs px-3 text-[#244A70] border-[#244A70]/40 hover:bg-blue-50"
+                              className="text-xs px-3 text-link border-[#244A70]/40 hover:bg-blue-50"
                             >
                               Details
                             </Button>
@@ -1169,7 +1166,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search quote number, customer, organization, email..."
-                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </form>
 
@@ -1177,7 +1174,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               <select
                 value={serviceTypeFilter}
                 onChange={(e) => setServiceTypeFilter(e.target.value)}
-                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Service Plans</option>
                 <option value="SELF_SERVICE">Platform-Based Modernization</option>
@@ -1188,7 +1185,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="DRAFT">Draft</option>
@@ -1216,19 +1213,19 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     <th className="py-3.5 px-4 min-w-[110px]">Valid Until</th>
                     <th className="py-3.5 px-4 min-w-[150px]">Sales Representative</th>
                     <th className="py-3.5 px-4 min-w-[130px]">Status</th>
-                    <th className="py-3.5 px-4 text-right min-w-[140px]">Actions</th>
+                    <th className="py-3.5 px-4 text-center min-w-[140px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loading && quotes.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-slate-500">
+                      <td colSpan={10} className="align-middle py-8 text-center text-slate-500">
                         Loading commercial quotations...
                       </td>
                     </tr>
                   ) : quotesList.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-slate-500">
+                      <td colSpan={10} className="align-middle py-8 text-center text-slate-500">
                         No quotes found matching criteria.
                       </td>
                     </tr>
@@ -1287,8 +1284,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* 10. Actions */}
-                        <td className="py-4 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="align-middle py-4 px-4 text-center">
+                          <div className="flex items-center justify-center gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -1306,7 +1303,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                                 onClick={() => handleConvertToContractWizard(q)}
                                 disabled={q.status === 'PENDING_APPROVAL'}
                                 title={q.status === 'PENDING_APPROVAL' ? 'Discount requires approval' : 'Convert quote to enterprise contract'}
-                                className="bg-[#244A70] hover:bg-[#244A70] text-white text-xs px-3 py-1"
+                                className="bg-primary hover:bg-primary-hover text-white text-xs px-3 py-1"
                               >
                                 Convert to Contract
                               </Button>
@@ -1350,7 +1347,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search contract number, title, customer legal entity..."
-                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -1401,7 +1398,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                 variant="primary"
                 size="sm"
                 onClick={() => navigate('/sales/contracts/launch')}
-                className="h-8 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-3 inline-flex items-center gap-1.5 shadow-xs"
+                className="h-8 bg-primary hover:bg-primary-hover text-white text-xs px-3 inline-flex items-center gap-1.5 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Create Contract</span>
@@ -1427,19 +1424,19 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     <th className="py-3.5 px-4 min-w-[120px]">Expiration Date</th>
                     <th className="py-3.5 px-4 min-w-[170px]">Signature Status</th>
                     <th className="py-3.5 px-4 min-w-[120px]">Contract Status</th>
-                    <th className="py-3.5 px-4 text-right min-w-[130px]">Actions</th>
+                    <th className="py-3.5 px-4 text-center min-w-[130px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {contractsLoading && contracts.length === 0 ? (
                     <tr>
-                      <td colSpan={13} className="py-8 text-center text-slate-500">
+                      <td colSpan={13} className="align-middle py-8 text-center text-slate-500">
                         Loading legal enterprise contracts...
                       </td>
                     </tr>
                   ) : tableContracts.length === 0 ? (
                     <tr>
-                      <td colSpan={13} className="py-8 text-center text-slate-500">
+                      <td colSpan={13} className="align-middle py-8 text-center text-slate-500">
                         No contracts found in this category.
                       </td>
                     </tr>
@@ -1525,8 +1522,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* 13. Actions */}
-                        <td className="py-4 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="align-middle py-4 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-center gap-1.5">
                             {isContractPendingCustomerSign(c) && (
                               <Button
                                 variant="outline"

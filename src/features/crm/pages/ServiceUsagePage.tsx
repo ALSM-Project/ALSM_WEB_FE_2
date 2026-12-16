@@ -154,7 +154,7 @@ export const ServiceUsagePage: React.FC = () => {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           label="Active Customer Organizations"
           value={summary.totalOrganizations}
@@ -190,7 +190,7 @@ export const ServiceUsagePage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search organization name, domain, or contract..."
-            className="w-full h-8 pl-9 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-[#244A70] focus:bg-white"
+            className="w-full h-8 pl-9 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-focus focus:bg-white"
           />
         </form>
 
@@ -199,7 +199,7 @@ export const ServiceUsagePage: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 px-2.5 text-xs border border-slate-200 rounded-md bg-white outline-none focus:border-[#244A70]"
+            className="h-8 px-2.5 text-xs border border-slate-200 rounded-md bg-white outline-none focus:border-focus"
           >
             <option value="ALL">All Organizations</option>
             <option value="ACTIVE">Normal Capacity</option>
@@ -222,20 +222,20 @@ export const ServiceUsagePage: React.FC = () => {
                 <th className="py-3 px-4 text-right whitespace-nowrap">Programs & Projects</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap">Seats & Storage</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">Quota Status</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {loading && items.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="align-middle py-12 text-center text-slate-400">
                     <RefreshCw className="w-5 h-5 mx-auto animate-spin mb-2 text-[#244A70]" />
                     Loading contracted capacity and usage data...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="align-middle py-12 text-center text-slate-400">
                     No customer organizations found.
                   </td>
                 </tr>
@@ -320,7 +320,7 @@ export const ServiceUsagePage: React.FC = () => {
                         {getCapacityStatusBadge(org.usageStatus, pct)}
                       </td>
 
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         <TableActions
                           actions={[
                             {
@@ -403,7 +403,7 @@ export const ServiceUsagePage: React.FC = () => {
                       onClick={() => setCurrentPage(item)}
                       className={`min-w-[28px] h-7 px-2 text-xs rounded border transition-colors ${
                         safeCurrentPage === item
-                          ? 'bg-[#244A70] text-white border-[#244A70] font-bold'
+                          ? 'bg-primary text-white border-[#244A70] font-bold'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >

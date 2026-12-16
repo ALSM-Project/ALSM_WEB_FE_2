@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { formatDate } from '@/shared/utils/date';
+import { NumericInput, type NumericDraft } from '@/shared/ui/NumericInput';
 
 export type Mode = 'ONE_TIME' | 'INSTALLMENT' | 'MILESTONE';
 type Trigger = 'SIGNED' | 'FIXED_DATE' | 'RELATIVE_DATE' | 'MILESTONE_ACCEPTED' | 'FINAL_ACCEPTANCE';
@@ -9,7 +10,7 @@ export interface StageDraft {
   description: string;
   value: string;
   trigger: Trigger;
-  days: number;
+  days: NumericDraft;
   paymentDate: string;
   milestone: number;
   activation: boolean;
@@ -19,7 +20,7 @@ export interface ScheduleDraft {
   mode: Mode;
   basis: 'PERCENT' | 'AMOUNT';
   stages: StageDraft[];
-  graceDays: number;
+  graceDays: NumericDraft;
   reminders: string;
   restrictions: string[];
 }
@@ -92,6 +93,14 @@ export function schedulePayload(draft: ScheduleDraft, totalVnd: number, term: Co
     shares.reduce((sum, item) => sum + BigInt(item), 0n) !== BigInt(draft.basis === 'PERCENT' ? 10000 : totalVnd)) {
     throw new Error('Payment stages must allocate the full contract value.');
   }
+  if (typeof draft.graceDays !== 'number' || !Number.isInteger(draft.graceDays) || draft.graceDays < 0) {
+    throw new Error('Grace period (days) must be a whole number >= 0.');
+  }
+  for (const [index, stage] of draft.stages.entries()) {
+    if (stage.trigger !== 'FIXED_DATE' && (typeof stage.days !== 'number' || !Number.isInteger(stage.days) || stage.days < 0)) {
+      throw new Error(`Stage ${index + 1}: Days from condition must be a whole number >= 0.`);
+    }
+  }
   return {
     mode: draft.mode, graceDays: draft.graceDays,
     reminderDays: draft.reminders.trim() ? draft.reminders.split(',').map(item => Number(item.trim())) : [],
@@ -100,7 +109,7 @@ export function schedulePayload(draft: ScheduleDraft, totalVnd: number, term: Co
     deliveryStages: draft.stages.flatMap((stage, index) => stage.delivery ? [index + 1] : []),
     stages: draft.stages.map((stage, index) => ({
       sequence: index + 1, name: stage.name.trim(), description: stage.description, trigger: stage.trigger,
-      days: stage.trigger === 'FIXED_DATE' ? 0 : stage.days,
+      days: stage.trigger === 'FIXED_DATE' ? 0 : (stage.days as number),
       ...(draft.basis === 'PERCENT' ? { basisPoints: shares[index] } : { amountVnd: shares[index] }),
       ...(stage.trigger === 'FIXED_DATE' ? { paymentDate: stage.paymentDate } : {}),
       ...(stage.trigger.includes('ACCEPTANCE') || stage.trigger === 'MILESTONE_ACCEPTED' ? { milestone: stage.milestone } : {}),
@@ -186,7 +195,7 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones, 
         min={term.effectiveDate} max={term.endDate} disabled={!hasValidTerm(term)} required
         aria-describedby={`${group}-term`} aria-invalid={Boolean(stage.paymentDate && !isInContractTerm(stage.paymentDate, term))}
         onChange={event => patch(index, { paymentDate: event.target.value })} /></label> :
-        <label>Days from condition<input className={inputClass} type="number" min={0} value={stage.days} onChange={event => patch(index, { days: Number(event.target.value) })} /></label>}
+        <NumericInput label="Days from condition" className={inputClass} integer min={0} required validateOnBlur value={stage.days} onValueChange={days => patch(index, { days })} />}
       {['MILESTONE_ACCEPTED', 'FINAL_ACCEPTANCE'].includes(stage.trigger) && <label>Milestone<select className={inputClass} value={stage.milestone} onChange={event => patch(index, { milestone: Number(event.target.value) })}>
         {milestones.map((milestone, row) => <option key={row} value={row + 1}>{milestone.title}</option>)}
       </select></label>}
@@ -200,10 +209,10 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones, 
       </div>}
     </fieldset>;
     })}
-    {draft.mode !== 'ONE_TIME' && <button type="button" className="text-sm font-semibold text-[#244A70]" onClick={() => onChange({ ...draft, stages: [...draft.stages, emptyStage()] })}>Add payment stage</button>}
+    {draft.mode !== 'ONE_TIME' && <button type="button" className="text-sm font-semibold text-link" onClick={() => onChange({ ...draft, stages: [...draft.stages, emptyStage()] })}>Add payment stage</button>}
     <p className="text-sm">Contract {total.toLocaleString()} VND · Allocated {distributed.toLocaleString()} VND · Unallocated {(total - distributed).toLocaleString()} VND</p>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label>Grace period (days)<input className={inputClass} type="number" min={0} value={draft.graceDays} onChange={event => onChange({ ...draft, graceDays: Number(event.target.value) })} /></label>
+      <NumericInput label="Grace period (days)" className={inputClass} integer min={0} required validateOnBlur value={draft.graceDays} onValueChange={graceDays => onChange({ ...draft, graceDays })} />
       <label>Reminder days before due date<input className={inputClass} placeholder="7, 3, 0" value={draft.reminders} onChange={event => onChange({ ...draft, reminders: event.target.value })} /></label>
     </div>
     <fieldset className="flex flex-wrap gap-3 text-sm" aria-describedby={group}>

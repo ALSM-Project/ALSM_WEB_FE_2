@@ -65,7 +65,7 @@ export const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => 
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-lg bg-[#244A70] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1c3a58]"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-[#1c3a58]"
           >
             Retry
           </button>

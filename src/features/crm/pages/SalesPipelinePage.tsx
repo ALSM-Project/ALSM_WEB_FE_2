@@ -156,7 +156,7 @@ export const SalesPipelinePage: React.FC = () => {
                 placeholder="Search by company, contact, source, or salesperson..."
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full h-9 rounded-xl border border-[#DCE3EC] bg-white pl-9 pr-4 text-xs font-medium text-slate-800 outline-none focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20"
+                className="w-full h-9 rounded-xl border border-[#DCE3EC] bg-white pl-9 pr-4 text-xs font-medium text-slate-800 outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
               />
             </label>
             <p className="text-xs font-medium text-slate-600" aria-live="polite">
@@ -185,7 +185,7 @@ export const SalesPipelinePage: React.FC = () => {
             <button
               type="button"
               onClick={() => void loadPipeline()}
-              className="mt-4 rounded-xl bg-[#244A70] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d3c5c] shadow-2xs cursor-pointer"
+              className="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d3c5c] shadow-2xs cursor-pointer"
             >
               Try again
             </button>
@@ -200,7 +200,7 @@ export const SalesPipelinePage: React.FC = () => {
         <div className="rounded-2xl border border-dashed border-[#DCE3EC] bg-white px-6 py-16 text-center" role="status">
           <h2 className="font-semibold text-[#17263A]">No matching opportunities</h2>
           <p className="mt-2 text-xs text-slate-500 font-medium">Try another search term or clear the search.</p>
-          <button type="button" onClick={() => setSearchTerm('')} className="mt-3 text-xs font-semibold text-[#244A70] hover:underline cursor-pointer">
+          <button type="button" onClick={() => setSearchTerm('')} className="mt-3 text-xs font-semibold text-link hover:underline cursor-pointer">
             Clear search
           </button>
         </div>
@@ -250,7 +250,7 @@ const PipelineLeadCard = ({ lead, onOpen }: { lead: SalesPipelineLeadDto; onOpen
     type="button"
     onClick={onOpen}
     aria-label={`View ${lead.company} lead details`}
-    className="block w-full rounded-xl border border-[#DCE3EC] bg-white p-3.5 text-left text-xs shadow-2xs transition-all hover:border-[#244A70] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70] cursor-pointer group"
+    className="block w-full rounded-xl border border-[#DCE3EC] bg-white p-3.5 text-left text-xs shadow-2xs transition-all hover:border-brand-accent hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer group"
   >
     <div className="flex items-start justify-between gap-2">
       <span className="line-clamp-2 font-bold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors">{lead.company}</span>

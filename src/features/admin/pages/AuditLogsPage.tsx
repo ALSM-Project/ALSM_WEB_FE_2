@@ -200,7 +200,7 @@ export const AuditLogsPage: React.FC = () => {
           <button
             disabled={exportingCsv}
             onClick={handleExportCsv}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-[#244A70] text-[#244A70] rounded-xl text-xs font-semibold hover:bg-[#EEF1F6] transition-colors shadow-xs cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-[#244A70] text-link rounded-xl text-xs font-semibold hover:bg-[#EEF1F6] transition-colors shadow-xs cursor-pointer"
             title="Download filtered audit records in CSV format"
           >
             <Download className="w-3.5 h-3.5" />
@@ -268,9 +268,9 @@ export const AuditLogsPage: React.FC = () => {
 
       {/* Filter / Search Bar (Requirement H) */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] p-4 shadow-xs space-y-3">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-3">
+        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
           {/* Search */}
-          <div className="relative w-full lg:w-80">
+          <div className="relative w-full xl:w-80">
             <input
               type="text"
               placeholder="Search by actor, action, IP or target..."
@@ -279,7 +279,7 @@ export const AuditLogsPage: React.FC = () => {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
             />
             <FileSearch className="w-4 h-4 text-[#526071] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
           </div>
@@ -294,7 +294,7 @@ export const AuditLogsPage: React.FC = () => {
                   setDateRangeFilter(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
               >
                 <option value="ALL">All Time</option>
                 <option value="TODAY">Today (24h)</option>
@@ -307,7 +307,7 @@ export const AuditLogsPage: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Action:</span>
               <select
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={actionFilter}
                 onChange={(e) => {
                   setActionFilter(e.target.value);
@@ -332,7 +332,7 @@ export const AuditLogsPage: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Target:</span>
               <select
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={resourceFilter}
                 onChange={(e) => {
                   setResourceFilter(e.target.value);
@@ -356,7 +356,7 @@ export const AuditLogsPage: React.FC = () => {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
               >
                 <option value="date_desc">Newest First</option>
                 <option value="date_asc">Oldest First</option>
@@ -458,7 +458,7 @@ export const AuditLogsPage: React.FC = () => {
                             e.stopPropagation();
                             setSelectedLog(log);
                           }}
-                          className="shrink-0 text-[#244A70] hover:text-[#1B3856] hover:bg-blue-100/70 p-1 rounded-md transition-colors cursor-pointer opacity-70 group-hover:opacity-100"
+                          className="shrink-0 text-link hover:text-link-hover hover:bg-blue-100/70 p-1 rounded-md transition-colors cursor-pointer opacity-70 group-hover:opacity-100"
                           title="View audit details"
                           aria-label="View audit details"
                         >

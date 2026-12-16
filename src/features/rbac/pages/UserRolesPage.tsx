@@ -175,7 +175,7 @@ export const UserRolesPage: React.FC = () => {
         </div>
         <button
           onClick={() => navigate('/admin/users/onboard')}
-          className="flex items-center gap-2 px-4 py-2 bg-[#244A70] hover:bg-[#1B3856] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
         >
           <UserPlus className="w-4 h-4" />
           Onboard User
@@ -208,7 +208,7 @@ export const UserRolesPage: React.FC = () => {
             placeholder="Search staff users by name or email..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-            className="w-full h-8 pl-10 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+            className="w-full h-8 pl-10 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
           />
         </div>
       </div>
@@ -222,13 +222,13 @@ export const UserRolesPage: React.FC = () => {
               <th className="py-3 px-4 text-left whitespace-nowrap">User</th>
               <th className="py-3 px-4 text-center whitespace-nowrap">Status & Security</th>
               <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Roles</th>
-              <th className="py-3 px-4 text-right whitespace-nowrap">Lifecycle Actions</th>
+              <th className="py-3 px-4 text-center whitespace-nowrap">Lifecycle Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE3EC]">
             {filteredUsers.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-8 text-center text-sm text-[#526071]">
+                <td colSpan={4} className="align-middle py-8 text-center text-sm text-[#526071]">
                   No registered users match your search query in MongoDB.
                 </td>
               </tr>
@@ -303,15 +303,15 @@ export const UserRolesPage: React.FC = () => {
                       })}
                     </div>
                   </td>
-                  <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/admin/users/${user.id}`);
                         }}
-                        className="px-2.5 py-1 bg-[#EEF1F6] text-[#244A70] hover:bg-[#244A70] hover:text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1 bg-[#EEF1F6] text-link hover:bg-primary-hover hover:text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
                         title="View member profile and manage roles"
                       >
                         <span>Details</span>
@@ -324,7 +324,7 @@ export const UserRolesPage: React.FC = () => {
                           e.stopPropagation();
                           setSelectedUser(user);
                         }}
-                        className="px-2.5 py-1 bg-white border border-[#DCE3EC] rounded-lg text-xs font-semibold text-[#17263A] hover:bg-[#EEF1F6] hover:text-[#244A70] transition-colors cursor-pointer"
+                        className="px-2.5 py-1 bg-white border border-[#DCE3EC] rounded-lg text-xs font-semibold text-[#17263A] hover:bg-[#EEF1F6] hover:text-link-hover transition-colors cursor-pointer"
                       >
                         Roles
                       </button>
@@ -383,7 +383,7 @@ export const UserRolesPage: React.FC = () => {
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white border border-[#DCE3EC] rounded px-2 py-1 text-xs font-semibold text-[#17263A] focus:outline-none focus:border-[#244A70] cursor-pointer shadow-2xs"
+                className="bg-white border border-[#DCE3EC] rounded px-2 py-1 text-xs font-semibold text-[#17263A] focus:outline-none focus:border-focus cursor-pointer shadow-2xs"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -460,7 +460,7 @@ export const UserRolesPage: React.FC = () => {
             <select
               value={lockDuration}
               onChange={(e) => setLockDuration(e.target.value)}
-              className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             >
               <option value="24_HOURS">24 Hours (Temporary Hold)</option>
               <option value="7_DAYS">7 Days (Security Audit)</option>
@@ -536,7 +536,7 @@ export const UserRolesPage: React.FC = () => {
                         type="checkbox"
                         checked={isAssigned}
                         onChange={() => handleToggleUserRole(selectedUser.id, role.id)}
-                        className="rounded text-[#244A70] focus:ring-[#244A70]"
+                        className="rounded text-[#244A70] focus:ring-focus"
                       />
                       <div>
                         <span className="font-bold text-[#17263A]">{role.name}</span>
@@ -556,7 +556,7 @@ export const UserRolesPage: React.FC = () => {
               </span>
               <button
                 onClick={() => setSelectedUser(null)}
-                className="px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70]"
+                className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover"
               >
                 Done
               </button>

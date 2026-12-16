@@ -9,6 +9,17 @@ import type {
   MeetingRequestStatus,
 } from '../types/meeting-request';
 
+type MeetingRequestResponse = Omit<MeetingRequest, 'id'> & { id?: string };
+
+function normalizeMeeting(meeting: MeetingRequestResponse): MeetingRequest {
+  return { ...meeting, id: meeting.id || meeting._id || meeting.requestId };
+}
+
+function meetingPath(id: string) {
+  if (!id) throw new Error('Meeting request ID is missing. Refresh the list and try again.');
+  return `/meeting-requests/${encodeURIComponent(id)}`;
+}
+
 export const meetingRequestsApi = {
   listMeetingRequests: (params?: {
     search?: string;
@@ -36,14 +47,16 @@ export const meetingRequestsApi = {
     if (params?.sortBy) qs.append('sortBy', params.sortBy);
     if (params?.sortOrder) qs.append('sortOrder', params.sortOrder);
     const query = qs.toString();
-    return apiClient.get<ListMeetingRequestsResponse>(`/meeting-requests${query ? `?${query}` : ''}`);
+    return apiClient
+      .get<Omit<ListMeetingRequestsResponse, 'items'> & { items: MeetingRequestResponse[] }>(`/meeting-requests${query ? `?${query}` : ''}`)
+      .then(response => ({ ...response, items: response.items.map(normalizeMeeting) }));
   },
 
   getMeetingRequest: (id: string): Promise<MeetingRequest> =>
-    apiClient.get<MeetingRequest>(`/meeting-requests/${id}`),
+    apiClient.get<MeetingRequestResponse>(meetingPath(id)).then(normalizeMeeting),
 
   createMeetingRequest: (payload: CreateMeetingRequestPayload): Promise<MeetingRequest> =>
-    apiClient.post<MeetingRequest>('/meeting-requests', payload),
+    apiClient.post<MeetingRequestResponse>('/meeting-requests', payload).then(normalizeMeeting),
 
   getConsultationTypes: (): Promise<ConsultationTypeConfig[]> =>
     apiClient.get<ConsultationTypeConfig[]>('/meeting-requests/consultation-types'),
@@ -55,13 +68,13 @@ export const meetingRequestsApi = {
     id: string,
     payload: { salesUserId: string; salesName?: string; salesEmail?: string; note?: string }
   ): Promise<MeetingRequest> =>
-    apiClient.patch<MeetingRequest>(`/meeting-requests/${id}/assign`, payload),
+    apiClient.patch<MeetingRequestResponse>(`${meetingPath(id)}/assign`, payload).then(normalizeMeeting),
 
   proposeMeetingSlots: (
     id: string,
     payload: { slots: Array<{ startTime: string; endTime: string }>; message?: string }
   ): Promise<MeetingRequest> =>
-    apiClient.post<MeetingRequest>(`/meeting-requests/${id}/propose-slots`, payload),
+    apiClient.post<MeetingRequestResponse>(`${meetingPath(id)}/propose-slots`, payload).then(normalizeMeeting),
 
   confirmMeeting: (
     id: string,
@@ -73,34 +86,34 @@ export const meetingRequestsApi = {
       createGoogleMeet?: boolean;
     }
   ): Promise<MeetingRequest> =>
-    apiClient.post<MeetingRequest>(`/meeting-requests/${id}/confirm`, payload),
+    apiClient.post<MeetingRequestResponse>(`${meetingPath(id)}/confirm`, payload).then(normalizeMeeting),
 
   rescheduleMeeting: (
     id: string,
     payload: { scheduledStartTime: string; scheduledEndTime: string; reason: string }
   ): Promise<MeetingRequest> =>
-    apiClient.post<MeetingRequest>(`/meeting-requests/${id}/reschedule`, payload),
+    apiClient.post<MeetingRequestResponse>(`${meetingPath(id)}/reschedule`, payload).then(normalizeMeeting),
 
   cancelMeeting: (id: string, reason: string): Promise<MeetingRequest> =>
-    apiClient.post<MeetingRequest>(`/meeting-requests/${id}/cancel`, { reason }),
+    apiClient.post<MeetingRequestResponse>(`${meetingPath(id)}/cancel`, { reason }).then(normalizeMeeting),
 
   addInternalNote: (id: string, content: string): Promise<MeetingRequest> =>
-    apiClient.post<MeetingRequest>(`/meeting-requests/${id}/notes`, { content }),
+    apiClient.post<MeetingRequestResponse>(`${meetingPath(id)}/notes`, { content }).then(normalizeMeeting),
 
   recordOutcome: (
     id: string,
     payload: { summary: string; qualificationScore?: number; nextSteps?: string }
   ): Promise<MeetingRequest> =>
-    apiClient.post<MeetingRequest>(`/meeting-requests/${id}/record-outcome`, payload),
+    apiClient.post<MeetingRequestResponse>(`${meetingPath(id)}/record-outcome`, payload).then(normalizeMeeting),
 
   convertToOpportunity: (
     id: string,
     payload: { title?: string; estimatedValue?: number; notes?: string }
   ): Promise<{ meeting: MeetingRequest; leadId: string }> =>
-    apiClient.post<{ meeting: MeetingRequest; leadId: string }>(
-      `/meeting-requests/${id}/convert-to-opportunity`,
+    apiClient.post<{ meeting: MeetingRequestResponse; leadId: string }>(
+      `${meetingPath(id)}/convert-to-opportunity`,
       payload
-    ),
+    ).then(response => ({ ...response, meeting: normalizeMeeting(response.meeting) })),
 
   createEnterpriseQuote: (
     id: string,
@@ -112,8 +125,8 @@ export const meetingRequestsApi = {
       projectScope?: string;
     }
   ): Promise<{ meeting: MeetingRequest; quoteId: string; quoteNumber: string }> =>
-    apiClient.post<{ meeting: MeetingRequest; quoteId: string; quoteNumber: string }>(
-      `/meeting-requests/${id}/create-quote`,
+    apiClient.post<{ meeting: MeetingRequestResponse; quoteId: string; quoteNumber: string }>(
+      `${meetingPath(id)}/create-quote`,
       payload
-    ),
+    ).then(response => ({ ...response, meeting: normalizeMeeting(response.meeting) })),
 };

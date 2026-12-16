@@ -170,7 +170,7 @@ export const PartnerMethodMappingPage: React.FC = () => {
               onClick={handleSave}
               isLoading={saving}
               disabled={loading || !hasGeneratedCode || invalidNames.length > 0}
-              className="space-x-1.5 text-xs font-bold bg-[#244A70] hover:bg-[#1B3856] text-white shadow-2xs"
+              className="space-x-1.5 text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-2xs"
             >
               <Save className="w-4 h-4" />
               <span>Save Mapping</span>
@@ -229,7 +229,7 @@ export const PartnerMethodMappingPage: React.FC = () => {
             placeholder="Search symbols or files..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full h-8 pl-9 pr-3 py-0 text-xs bg-[#F7F9FC] border border-[#D9E2EC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#244A70] text-[#091E42]"
+            className="w-full h-8 pl-9 pr-3 py-0 text-xs bg-[#F7F9FC] border border-[#D9E2EC] rounded-lg focus:outline-none focus:ring-2 focus:ring-focus text-[#091E42]"
           />
         </div>
 
@@ -240,7 +240,7 @@ export const PartnerMethodMappingPage: React.FC = () => {
               type="button"
               onClick={() => setKindFilter('ALL')}
               className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
-                kindFilter === 'ALL' ? 'bg-white text-[#244A70] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                kindFilter === 'ALL' ? 'bg-white text-link shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               All ({entries.length})
@@ -258,7 +258,7 @@ export const PartnerMethodMappingPage: React.FC = () => {
               type="button"
               onClick={() => setKindFilter('METHOD')}
               className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
-                kindFilter === 'METHOD' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                kindFilter === 'METHOD' ? 'bg-white text-link shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Methods ({methodCount})
@@ -292,7 +292,7 @@ export const PartnerMethodMappingPage: React.FC = () => {
           </p>
           <Button
             onClick={() => navigate(reviewPath)}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold px-4 py-2 mt-2"
+            className="bg-primary hover:bg-primary-hover text-white text-xs font-bold px-4 py-2 mt-2"
           >
             Back to Run Conversion
           </Button>
@@ -352,8 +352,8 @@ export const PartnerMethodMappingPage: React.FC = () => {
                               isInvalid
                                 ? 'border-rose-400 bg-rose-50 text-rose-800 focus:ring-rose-400'
                                 : isModified
-                                  ? 'border-emerald-300 bg-emerald-50/50 text-[#244A70] focus:ring-blue-500'
-                                  : 'border-[#D9E2EC] bg-white text-[#091E42] focus:ring-[#244A70]'
+                                  ? 'border-emerald-300 bg-emerald-50/50 text-[#244A70] focus:ring-focus'
+                                  : 'border-[#D9E2EC] bg-white text-[#091E42] focus:ring-focus'
                             } focus:outline-none focus:ring-2`}
                             placeholder="Enter Java identifier"
                           />

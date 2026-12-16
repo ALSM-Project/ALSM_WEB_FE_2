@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Calendar, Clock, Globe, Video, X } from 'lucide-react';
-import { Button, Badge } from '@/shared/ui';
+import { useState, type FormEvent } from 'react';
+import { isAxiosError } from 'axios';
+import { Button, Modal } from '@/shared/ui';
 import type { MeetingFormat, MeetingRequest } from '../types/meeting-request';
 
 interface ConfirmMeetingModalProps {
@@ -18,184 +18,105 @@ interface ConfirmMeetingModalProps {
   calendarConnected: boolean;
 }
 
-export const ConfirmMeetingModal: React.FC<ConfirmMeetingModalProps> = ({
-  meeting,
-  isOpen,
-  onClose,
-  onSubmit,
-  isSubmitting,
-  calendarConnected,
-}) => {
-  const defaultDate = meeting.scheduling.requestedDate || new Date().toISOString().slice(0, 10);
-  const [date, setDate] = useState(defaultDate);
-  const [startTime, setStartTime] = useState(meeting.scheduling.requestedTime || '10:00');
-  const [endTime, setEndTime] = useState('10:45');
-  const [format, setFormat] = useState<MeetingFormat>('GOOGLE_MEET');
-  const [createGoogleMeet, setCreateGoogleMeet] = useState(calendarConnected);
-  const [customMeetingUrl, setCustomMeetingUrl] = useState('');
+const fieldClass = 'mt-1.5 block w-full rounded-md border border-[#DCE3EC] bg-white px-3 py-2 text-sm text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/25';
 
-  if (!isOpen) return null;
+function localInputDateTime(date: Date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const startIso = new Date(`${date}T${startTime}:00`).toISOString();
-    const endIso = new Date(`${date}T${endTime}:00`).toISOString();
+export function ConfirmMeetingModal({
+  meeting, isOpen, onClose, onSubmit, isSubmitting, calendarConnected,
+}: ConfirmMeetingModalProps) {
+  const schedule = meeting.scheduling;
+  const dateForRequest = schedule.requestedDate?.slice(0, 10) || localInputDateTime(new Date()).slice(0, 10);
+  const requestedStart = (schedule.requestedTime || '10:00').slice(0, 5);
+  const initialStart = new Date(schedule.scheduledStartTime || (dateForRequest + 'T' + requestedStart));
+  const validStart = Number.isFinite(initialStart.getTime()) ? initialStart : new Date();
+  const scheduledEnd = new Date(schedule.scheduledEndTime || '');
+  const initialEnd = Number.isFinite(scheduledEnd.getTime()) ? scheduledEnd
+    : new Date(validStart.getTime() + (schedule.durationMinutes || 45) * 60_000);
+  const [date, setDate] = useState(() => localInputDateTime(validStart).slice(0, 10));
+  const [startTime, setStartTime] = useState(() => localInputDateTime(validStart).slice(11));
+  const [endTime, setEndTime] = useState(() => localInputDateTime(initialEnd).slice(11));
+  const [format, setFormat] = useState<MeetingFormat>(schedule.format || 'GOOGLE_MEET');
+  const [createGoogleMeet, setCreateGoogleMeet] = useState(calendarConnected && !schedule.meetingUrl);
+  const [customMeetingUrl, setCustomMeetingUrl] = useState(schedule.meetingUrl || '');
+  const [error, setError] = useState('');
 
-    await onSubmit({
-      scheduledStartTime: startIso,
-      scheduledEndTime: endIso,
-      format,
-      customMeetingUrl: customMeetingUrl.trim() || undefined,
-      createGoogleMeet,
-    });
-    onClose();
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError('');
+    const start = new Date(date + 'T' + startTime);
+    const end = new Date(date + 'T' + endTime);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
+      setError('End time must be after start time.');
+      return;
+    }
+    const link = customMeetingUrl.trim();
+    if (link && !/^https?:\/\/\S+$/i.test(link)) {
+      setError('Enter a meeting URL starting with https:// or http://.');
+      return;
+    }
+
+    try {
+      await onSubmit({
+        scheduledStartTime: start.toISOString(),
+        scheduledEndTime: end.toISOString(),
+        format,
+        customMeetingUrl: link || undefined,
+        createGoogleMeet: format === 'GOOGLE_MEET' && calendarConnected && createGoogleMeet && !link,
+      });
+      onClose();
+    } catch (error) {
+      setError(isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message || 'Could not confirm the meeting. Try again.'
+        : error instanceof Error ? error.message : 'Could not confirm the meeting. Try again.');
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Confirm & Schedule Meeting</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Lock in appointment for {meeting.customer.companyName} ({meeting.requestId})
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-200 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <Modal isOpen={isOpen} onClose={() => { if (!isSubmitting) onClose(); }} title="Confirm meeting" maxWidth="lg">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <p className="text-sm text-slate-600">
+          {meeting.customer.companyName} <span className="ml-1 text-slate-500">· {meeting.requestId}</span>
+        </p>
+        <div className="grid grid-cols-2 gap-3 text-sm font-medium text-[#17263A]">
+          <label className="col-span-2">Meeting date
+            <input type="date" value={date} onChange={event => setDate(event.target.value)} className={fieldClass} required />
+          </label>
+          <label>Start time
+            <input type="time" value={startTime} onChange={event => setStartTime(event.target.value)} className={fieldClass} required />
+          </label>
+          <label>End time
+            <input type="time" value={endTime} onChange={event => setEndTime(event.target.value)} className={fieldClass} required />
+          </label>
         </div>
-
-        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Meeting Date
-              </label>
-              <div className="relative">
-                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Start Time
-              </label>
-              <div className="relative">
-                <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-                <input
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                End Time
-              </label>
-              <div className="relative">
-                <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-                <input
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-                  required
-                />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Meeting Format & Platform
-            </label>
-            <select
-              value={format}
-              onChange={(e) => setFormat(e.target.value as MeetingFormat)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-            >
-              <option value="GOOGLE_MEET">Google Meet</option>
-              <option value="TEAMS">Microsoft Teams</option>
-              <option value="ZOOM">Zoom Video</option>
-              <option value="PHONE">Phone Conference</option>
-              <option value="IN_PERSON">In-Person Meeting</option>
-            </select>
-          </div>
-
-          {format === 'GOOGLE_MEET' && (
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                  <Video className="w-3.5 h-3.5 text-[#244A70]" />
-                  Google Calendar API
-                </span>
-                <Badge variant={calendarConnected ? 'success' : 'secondary'}>
-                  {calendarConnected ? 'Integration Active' : 'Unconfigured (Manual URL)'}
-                </Badge>
-              </div>
-
-              {calendarConnected ? (
-                <label className="flex items-center gap-2 cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={createGoogleMeet}
-                    onChange={(e) => setCreateGoogleMeet(e.target.checked)}
-                    className="rounded text-[#244A70] focus:ring-[#244A70]"
-                  />
-                  <span className="text-xs text-slate-600">
-                    Automatically create calendar event with live Meet link
-                  </span>
-                </label>
-              ) : (
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Google Calendar service account is not configured in backend environment. Enter a manual Google Meet link below, or create room via internal conference tool.
-                </p>
-              )}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Custom / External Meeting URL (Optional)
-            </label>
-            <div className="relative">
-              <Globe className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-              <input
-                type="url"
-                value={customMeetingUrl}
-                onChange={(e) => setCustomMeetingUrl(e.target.value)}
-                placeholder="https://meet.google.com/xxx-yyyy-zzz or Teams/Zoom link"
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-            <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={isSubmitting} className="bg-[#244A70]">
-              {isSubmitting ? 'Confirming...' : 'Confirm Meeting'}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <label className="block text-sm font-medium text-[#17263A]">Meeting platform
+          <select value={format} onChange={event => setFormat(event.target.value as MeetingFormat)} className={fieldClass}>
+            <option value="GOOGLE_MEET">Google Meet</option>
+            <option value="TEAMS">Microsoft Teams</option>
+            <option value="ZOOM">Zoom</option>
+            <option value="PHONE">Phone conference</option>
+            <option value="IN_PERSON">In person</option>
+          </select>
+        </label>
+        {format === 'GOOGLE_MEET' && (calendarConnected ? (
+          <label className="flex items-center gap-2 text-sm text-[#17263A]">
+            <input type="checkbox" checked={createGoogleMeet} disabled={Boolean(customMeetingUrl.trim())}
+              onChange={event => setCreateGoogleMeet(event.target.checked)} />
+            Create a Google Meet link automatically
+          </label>
+        ) : <p className="text-sm text-slate-600">Add an existing Google Meet link below.</p>)}
+        <label className="block text-sm font-medium text-[#17263A]">Meeting link <span className="font-normal text-slate-500">(optional)</span>
+          <input type="url" value={customMeetingUrl} onChange={event => setCustomMeetingUrl(event.target.value)}
+            placeholder="https://" className={fieldClass} />
+        </label>
+        {error && <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[#DCE3EC] pt-4">
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={isSubmitting} isLoading={isSubmitting}>Confirm meeting</Button>
+        </div>
+      </form>
+    </Modal>
   );
-};
+}

@@ -184,9 +184,23 @@ describe('ConversionQueuePage - Enterprise System Operations Monitoring', () => 
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'View job job-c2' }));
 
-    expect(await screen.findByText('Operational Job Detail')).toBeInTheDocument();
-    expect(await screen.findByText(/Infrastructure Failure · ALSM Operations/i)).toBeInTheDocument();
+    expect(await screen.findByText('Job details')).toBeInTheDocument();
+    expect(await screen.findByText('ALSM Operations')).toBeInTheDocument();
     expect(screen.getByText('Redis connection timed out')).toBeInTheDocument();
+    expect(screen.getByText('Technical details')).toBeInTheDocument();
+  });
+
+  it('uses readable labels for the status filter and summarizes a page of matching jobs', async () => {
+    listResponse = {
+      ...listResponse,
+      items: [jobC1, { ...jobC2Failed, status: 'COMPLETED', errorCode: undefined, errorMessage: undefined }],
+    };
+    show();
+
+    expect(await screen.findByText('2 jobs on this page · Completed')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Completed' })).toHaveValue('COMPLETED');
+    expect(screen.getByRole('option', { name: 'Dead-lettered' })).toHaveValue('DEAD');
+    expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
   });
 
   it('requires confirmation and submits optional operational reason on safe retry', async () => {
@@ -194,9 +208,9 @@ describe('ConversionQueuePage - Enterprise System Operations Monitoring', () => 
     const retryBtn = await screen.findByRole('button', { name: 'Retry' });
     fireEvent.click(retryBtn);
 
-    const reasonInput = await screen.findByLabelText('Operational Retry Reason (optional)');
+    const reasonInput = await screen.findByLabelText('Retry reason (optional)');
     fireEvent.change(reasonInput, { target: { value: 'Redis recovered' } });
-    fireEvent.click(screen.getByRole('button', { name: /Confirm & Re-Queue Job/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Retry job/i }));
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenCalledWith(

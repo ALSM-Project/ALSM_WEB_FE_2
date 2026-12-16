@@ -16,7 +16,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full flex flex-col space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-xs font-semibold text-[#17263A] tracking-tight">
+          <label htmlFor={inputId} className="text-xs font-semibold text-text-primary tracking-tight">
             {label}
           </label>
         )}
@@ -26,7 +26,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           disabled={disabled}
           className={twMerge(
             clsx(
-              'w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md text-[#17263A] placeholder-[#8491A3] shadow-2xs transition-all focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70] disabled:bg-[#EEF1F6] disabled:text-[#8491A3] disabled:cursor-not-allowed',
+              'w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md text-[#17263A] placeholder-[#8491A3] shadow-2xs transition-all focus:outline-none focus:ring-1 focus:ring-focus focus:border-focus disabled:bg-[#EEF1F6] disabled:text-[#8491A3] disabled:cursor-not-allowed',
               error && 'border-rose-500 focus:ring-rose-500 focus:border-rose-500',
               className
             )

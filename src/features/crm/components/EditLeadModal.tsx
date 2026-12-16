@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, User, AlertCircle } from 'lucide-react';
-import { Modal, Button } from '@/shared/ui';
+import { Modal, Button, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import { crmApi, LeadDto } from '../api/crm.api';
 
 interface EditLeadModalProps {
@@ -25,9 +25,9 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
   const [contactName, setContactName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
-  const [dealValue, setDealValue] = useState<number>(1000000);
-  const [estimatedScreens, setEstimatedScreens] = useState<number>(20);
-  const [estimatedPrograms, setEstimatedPrograms] = useState<number>(5);
+  const [dealValue, setDealValue] = useState<NumericDraft>(1000000);
+  const [estimatedScreens, setEstimatedScreens] = useState<NumericDraft>(20);
+  const [estimatedPrograms, setEstimatedPrograms] = useState<NumericDraft>(5);
   const [notes, setNotes] = useState<string>('');
 
   const [saving, setSaving] = useState<boolean>(false);
@@ -60,6 +60,16 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
     }
     if (!contactName.trim()) {
       setErrorMsg('Primary Contact Name cannot be blank.');
+      return;
+    }
+
+    const numErr = [
+      validateNumericDraft(dealValue, { required: true, min: 0, label: 'Estimated Deal Value' }),
+      validateNumericDraft(estimatedScreens, { required: true, integer: true, min: 0, label: 'Est. Screens' }),
+      validateNumericDraft(estimatedPrograms, { required: true, integer: true, min: 0, label: 'Est. Backend Programs' }),
+    ].find(Boolean);
+    if (numErr || typeof dealValue !== 'number' || typeof estimatedScreens !== 'number' || typeof estimatedPrograms !== 'number') {
+      setErrorMsg(numErr || 'Please enter valid numeric values.');
       return;
     }
 
@@ -126,7 +136,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder="e.g. FPT Software Co., Ltd"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -140,7 +150,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={taxId}
                 onChange={(e) => setTaxId(e.target.value)}
                 placeholder="e.g. 0108849201"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -153,7 +163,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={representativeName}
                 onChange={(e) => setRepresentativeName(e.target.value)}
                 placeholder="e.g. Nguyen Van Hoang"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -166,7 +176,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={representativeTitle}
                 onChange={(e) => setRepresentativeTitle(e.target.value)}
                 placeholder="e.g. Managing Director / CEO"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -179,7 +189,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={signatoryEmail}
                 onChange={(e) => setSignatoryEmail(e.target.value)}
                 placeholder="e.g. legal@fpt.com"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
 
@@ -192,7 +202,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="e.g. Keangnam Landmark 72, Hanoi"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
           </div>
@@ -217,7 +227,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder="e.g. Hoang Nguyen"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -231,7 +241,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="e.g. hoang@fpt.edu.vn"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -245,43 +255,47 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. +84 988 888 888"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Estimated Deal Value (VND)
-              </label>
-              <input
-                type="number"
+              <NumericInput
+                label="Estimated Deal Value (VND)"
+                integer
+                min={0}
+                required
+                validateOnBlur
+                formatThousandsOnBlur
                 value={dealValue}
-                onChange={(e) => setDealValue(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                onValueChange={setDealValue}
+                className="rounded-lg text-slate-800"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Est. Screens
-              </label>
-              <input
-                type="number"
+              <NumericInput
+                label="Est. Screens"
+                integer
+                min={0}
+                required
+                validateOnBlur
                 value={estimatedScreens}
-                onChange={(e) => setEstimatedScreens(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                onValueChange={setEstimatedScreens}
+                className="rounded-lg text-slate-800"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Est. Backend Programs
-              </label>
-              <input
-                type="number"
+              <NumericInput
+                label="Est. Backend Programs"
+                integer
+                min={0}
+                required
+                validateOnBlur
                 value={estimatedPrograms}
-                onChange={(e) => setEstimatedPrograms(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                onValueChange={setEstimatedPrograms}
+                className="rounded-lg text-slate-800"
               />
             </div>
           </div>
@@ -295,7 +309,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
               placeholder="Notes on meeting progress, discounts requested, modernization timeline..."
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70] resize-none"
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus resize-none"
             />
           </div>
         </div>

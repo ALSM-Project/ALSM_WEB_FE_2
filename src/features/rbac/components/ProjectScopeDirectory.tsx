@@ -224,7 +224,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search project by name, ID, client, or stack..."
             aria-label="Search projects"
-            className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-50"
+            className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
           />
           {search && (
             <button
@@ -244,7 +244,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
             disabled={disabled}
             value={frameworkFilter}
             onChange={(e) => setFrameworkFilter(e.target.value)}
-            className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-50"
+            className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
           >
             <option value="ALL">All Target Stacks</option>
             {frameworkOptions.map((fw) => (
@@ -261,7 +261,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
             disabled={disabled}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-50"
+            className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
           >
             <option value="ALL">All Statuses</option>
             {statusOptions.map((st) => (
@@ -279,7 +279,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
               disabled={disabled}
               value={assignmentFilter}
               onChange={(e) => setAssignmentFilter(e.target.value as 'ALL' | 'ASSIGNED')}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] disabled:bg-slate-50"
+              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
             >
               <option value="ALL">All Projects</option>
               <option value="ASSIGNED">Assigned to Me</option>
@@ -299,7 +299,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#244A70] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-link hover:underline cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset
@@ -331,7 +331,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
                   {!compact && <th className="py-2.5 px-2">Partner / Client</th>}
                   <th className="py-2.5 px-2">Target Stack</th>
                   <th className="py-2.5 px-2">Status</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
+                  <th className="py-2.5 px-3 text-center">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DCE3EC]">
@@ -348,7 +348,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
                         disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                       } ${
                         isSelected
-                          ? 'bg-blue-50/70 border-l-4 border-l-[#244A70]'
+                          ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent'
                           : 'hover:bg-slate-50'
                       }`}
                     >
@@ -406,7 +406,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
                         </Badge>
                       </td>
 
-                      <td className="py-2.5 px-3 text-right">
+                      <td className="align-middle py-2.5 px-3 text-center">
                         {isSelected ? (
                           <button
                             type="button"
@@ -417,7 +417,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
                               if (!disabled) onSelectProject('');
                             }}
                             title="Click to clear selection and return to Global scope"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#244A70] text-white rounded text-xs font-semibold cursor-pointer hover:bg-[#1c3957] disabled:opacity-60"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary text-white rounded text-xs font-semibold cursor-pointer hover:bg-[#1c3957] disabled:opacity-60"
                           >
                             <Check className="w-3 h-3" />
                             Selected
@@ -430,7 +430,7 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
                               e.stopPropagation();
                               if (!disabled) onSelectProject(project.id);
                             }}
-                            className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-[#244A70] text-[#17263A] hover:text-[#244A70] rounded text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
+                            className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-brand-accent text-[#17263A] hover:text-link-hover rounded text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
                           >
                             Select
                           </button>

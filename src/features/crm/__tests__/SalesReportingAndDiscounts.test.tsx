@@ -36,6 +36,7 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
       'sales.discounts.reject',
     ];
     vi.spyOn(crmApi, 'getReports').mockImplementation(async (filters) => crmStore.getReports(filters));
+    vi.spyOn(crmApi, 'getTeamPerformance').mockImplementation(async (filters) => crmStore.getTeamPerformance(filters));
     vi.spyOn(crmApi, 'getPendingDiscounts').mockImplementation(async () => crmStore.getPendingDiscounts());
     vi.spyOn(crmApi, 'reviewDiscount').mockImplementation(async (request) => {
       crmStore.reviewDiscount({
@@ -438,7 +439,7 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
 
       // Modal should be visible
       await waitFor(() => {
-        expect(screen.getByRole('heading', { level: 2, name: /commercial discount request/i })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Request discount' })).toBeInTheDocument();
       });
 
       // Fill in discount reason

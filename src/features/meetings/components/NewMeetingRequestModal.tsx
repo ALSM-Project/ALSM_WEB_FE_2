@@ -96,7 +96,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Tran Van A"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     required
                   />
                 </div>
@@ -113,7 +113,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="e.g. Vietcombank Core"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     required
                   />
                 </div>
@@ -130,7 +130,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="contact@company.com"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     required
                   />
                 </div>
@@ -147,7 +147,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+84..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                   />
                 </div>
               </div>
@@ -159,7 +159,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <select
                   value={customerType}
                   onChange={(e) => setCustomerType(e.target.value as CustomerType)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="PROSPECT">New Prospect (Lead Qualification)</option>
                   <option value="EXISTING_CUSTOMER">Existing Enterprise Customer</option>
@@ -183,7 +183,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. Modernization feasibility study for Core Banking screens"
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -196,7 +196,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <select
                   value={consultationType}
                   onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="SALES_SERVICE">Sales & Service Consultation</option>
                   <option value="LEGACY_MODERNIZATION">Legacy System Modernization Consultation</option>
@@ -214,7 +214,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as MeetingPriority)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="LOW">Low</option>
                   <option value="MEDIUM">Medium</option>
@@ -238,7 +238,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <select
                   value={legacySystemType}
                   onChange={(e) => setLegacySystemType(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="IBM 3270 BMS">IBM 3270 BMS</option>
                   <option value="AS/400 DSPF">AS/400 DSPF</option>
@@ -257,7 +257,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                   min={0}
                   value={estimatedScreens}
                   onChange={(e) => setEstimatedScreens(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -270,7 +270,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                   value={expectedTimeline}
                   onChange={(e) => setExpectedTimeline(e.target.value)}
                   placeholder="e.g. Q1 2027"
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>
@@ -284,7 +284,7 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 onChange={(e) => setBusinessRequirements(e.target.value)}
                 placeholder="Key expectations, existing pain points, mainframe green-screen modernization objectives..."
                 rows={3}
-                className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
           </div>

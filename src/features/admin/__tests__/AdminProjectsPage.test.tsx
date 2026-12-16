@@ -187,7 +187,7 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
     const newProjectBtn = screen.getByRole('button', { name: /New Enterprise Project/i });
     fireEvent.click(newProjectBtn);
 
-    expect(await screen.findByText('Create New Enterprise Modernization Project')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Create enterprise project' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/CoreBanking-BMS-Migration/i)).toBeInTheDocument();
 
     // Close create modal

@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Search, Plus, Filter, Phone, Mail, Building, 
+  Search, Plus, Phone, Mail, Building, 
   ArrowRight, TrendingUp, Users, ArrowUpDown, UserCheck,
   ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { crmApi, LeadDto } from '../api/crm.api';
 import { Button } from '@/shared/ui';
+import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { formatVnd } from '@/shared/utils/currency';
 import { AddLeadModal } from '../components/AddLeadModal';
 
@@ -121,62 +122,71 @@ export const LeadListPage: React.FC = () => {
           </button>
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70] transition-colors shadow-xs cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover transition-colors shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Add New Lead
+          Add lead
           </button>
         </div>
       </div>
 
-      {/* Filter / Search Bar */}
-      <div className="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <form noValidate onSubmit={handleSearchSubmit} className="relative w-full sm:w-72 shrink-0">
-            <input
-              type="text"
-              placeholder="Search by company, contact, or email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
-            />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-          </form>
-
-          <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-            <span className="text-xs font-bold text-slate-600 inline-flex items-center gap-1.5 mr-1 shrink-0">
-              <Filter className="w-3.5 h-3.5 shrink-0" />
-              <span>Stage:</span>
-            </span>
-            {['ALL', 'NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'].map((st) => (
-              <button
-                key={st}
-                onClick={() => { setStageFilter(st); setCurrentPage(1); }}
-                className={`h-8 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center transition-all cursor-pointer whitespace-nowrap ${
-                  stageFilter === st
-                    ? 'bg-[#244A70] text-white shadow-2xs'
-                    : 'bg-[#F8FAFC] text-slate-700 hover:bg-[#DCE3EC]'
-                }`}
-              >
-                {st.charAt(0) + st.slice(1).toLowerCase()}
-              </button>
-            ))}
-          </div>
-
-          <div className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs shrink-0 ml-auto">
+      {/* Filter / Search Bar (Container-Aware: Segmented buttons on wide screens, Dropdown on narrow) */}
+      <FilterToolbar
+        compactBelow={1120}
+        hasActiveFilters={Boolean(searchTerm || stageFilter !== 'ALL' || sortOption !== 'date_desc')}
+        onResetFilters={() => {
+          setSearchTerm('');
+          setStageFilter('ALL');
+          setSortOption('date_desc');
+          setCurrentPage(1);
+        }}
+        actions={
+          <div className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-[#DCE3EC] bg-white text-slate-700 shadow-2xs shrink-0">
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
             <select
               aria-label="Sort leads"
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value as LeadSortOption)}
-              className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1"
+              className="bg-transparent text-xs font-semibold text-[#17263A] focus:outline-none cursor-pointer"
             >
               <option value="date_desc">Date: Newest First</option>
               <option value="date_asc">Date: Oldest First</option>
             </select>
           </div>
-        </div>
-      </div>
+        }
+      >
+        <form noValidate onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[220px]">
+          <input
+            type="text"
+            placeholder="Search by company, contact, or email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
+          />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
+        </form>
+
+        <ResponsiveOptionFilter
+          label="Stage"
+          ariaLabel="Stage filter"
+          collapseBelow={1120}
+          value={stageFilter}
+          onChange={(st) => {
+            setStageFilter(st);
+            setCurrentPage(1);
+          }}
+          options={[
+            { value: 'ALL', label: 'All', dropdownLabel: 'All stages' },
+            { value: 'NEW', label: 'New' },
+            { value: 'CONTACTED', label: 'Contacted' },
+            { value: 'QUALIFIED', label: 'Qualified' },
+            { value: 'PROPOSAL', label: 'Proposal' },
+            { value: 'NEGOTIATION', label: 'Negotiation' },
+            { value: 'WON', label: 'Won' },
+            { value: 'LOST', label: 'Lost' },
+          ]}
+        />
+      </FilterToolbar>
 
       {/* Leads Table */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-2xs">
@@ -190,13 +200,13 @@ export const LeadListPage: React.FC = () => {
                 <th className="py-3 px-4 text-center whitespace-nowrap">Stage</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Rep</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap">Last Activity</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC] text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td colSpan={8} className="align-middle py-12 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Loading ...</span>
@@ -205,7 +215,7 @@ export const LeadListPage: React.FC = () => {
                 </tr>
               ) : sortedLeads.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td colSpan={8} className="align-middle py-12 text-center text-slate-500">
                     <Users className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                     No leads found matching your criteria.
                   </td>
@@ -256,12 +266,12 @@ export const LeadListPage: React.FC = () => {
                         ? new Date(lead.lastContactAt).toLocaleDateString()
                         : 'No activity'}
                     </td>
-                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
                         <Button
                           variant="secondary"
                           size="sm"
-                          className="text-xs h-8 px-3 border border-[#DCE3EC] text-[#244A70] hover:bg-[#F8FAFC]"
+                          className="text-xs h-8 px-3 border border-[#DCE3EC] text-link hover:bg-[#F8FAFC]"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/sales/leads/${lead.id}`);
@@ -290,7 +300,7 @@ export const LeadListPage: React.FC = () => {
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#244A70] cursor-pointer shadow-2xs"
+                className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:border-focus cursor-pointer shadow-2xs"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>

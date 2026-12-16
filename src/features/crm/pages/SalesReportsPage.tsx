@@ -125,7 +125,7 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
           <button
             disabled={exporting}
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#244A70] bg-[#244A70] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1d3c5c] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#244A70] bg-primary px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1d3c5c] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
@@ -141,7 +141,7 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
           onClick={() => handleTabChange('overview')}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
             activeTab === 'overview'
-              ? 'border-[#244A70] text-[#244A70]'
+              ? 'border-brand-accent text-link'
               : 'border-transparent text-slate-500 hover:text-[#17263A]'
           }`}
         >
@@ -154,7 +154,7 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
             onClick={() => handleTabChange('team')}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
               activeTab === 'team'
-                ? 'border-[#244A70] text-[#244A70]'
+                ? 'border-brand-accent text-link'
                 : 'border-transparent text-slate-500 hover:text-[#17263A]'
             }`}
           >
@@ -182,7 +182,7 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
                   aria-label="Date Range Filter"
                   value={dateRange}
                   onChange={(e) => setDateRange(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-semibold text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] cursor-pointer shadow-2xs"
+                  className="px-3 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-semibold text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus cursor-pointer shadow-2xs"
                 >
                   <option value="ALL">All Time</option>
                   <option value="30D">Last 30 Days</option>
@@ -207,7 +207,7 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
           ) : (
             <>
               {/* KPI Stat Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="rounded-2xl border border-[#DCE3EC] bg-white p-5 shadow-2xs">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Sent / Accepted Quote Value</span>

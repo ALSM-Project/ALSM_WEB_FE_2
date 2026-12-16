@@ -259,7 +259,7 @@ export const GlobalConfirmHost: React.FC = () => {
             className={`w-full px-3.5 py-2 text-sm bg-white border rounded-lg outline-none transition-colors ${
               promptError
                 ? 'border-rose-500 focus:ring-2 focus:ring-rose-500/20'
-                : 'border-slate-300 focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20'
+                : 'border-slate-300 focus:border-focus focus:ring-2 focus:ring-focus/20'
             }`}
           />
           {promptError && (

@@ -262,7 +262,7 @@ export const GlobalToaster: React.FC = () => {
                     item.action?.onClick();
                     notify.dismiss(item.id);
                   }}
-                  className="mt-2 inline-flex items-center text-xs font-semibold text-[#244A70] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70] rounded"
+                  className="mt-2 inline-flex items-center text-xs font-semibold text-link hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded"
                 >
                   {item.action.label}
                 </button>
@@ -272,7 +272,7 @@ export const GlobalToaster: React.FC = () => {
             <button
               type="button"
               onClick={() => notify.dismiss(item.id)}
-              className="p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 -mr-1 -mt-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70]"
+              className="p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 -mr-1 -mt-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               aria-label="Close notification"
             >
               <X className="w-4 h-4" aria-hidden="true" />

@@ -374,7 +374,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               type="button"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
                 step === 1
-                  ? 'bg-[#244A70] text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
               onClick={() => setStep(1)}
@@ -391,7 +391,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               type="button"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
                 step === 2
-                  ? 'bg-[#244A70] text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-xs'
                   : selectedStaff && !existingActiveElevation
                   ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   : 'bg-slate-50 text-slate-400 opacity-60'
@@ -412,7 +412,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               type="button"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all ${
                 step === 3
-                  ? 'bg-[#244A70] text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-xs'
                   : selectedStaff && !existingActiveElevation && justification.trim().length >= 10
                   ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   : 'bg-slate-50 text-slate-400 opacity-60'
@@ -478,7 +478,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
           </label>
           <select
             required
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             value={targetUserId}
             onChange={(e) => {
               const uId = e.target.value;
@@ -525,7 +525,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search staff by name, email, or employee ID..."
-                  className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus focus:ring-1 focus:ring-focus"
                 />
                 {search && (
                   <button
@@ -545,7 +545,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                     setDepartmentFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -563,7 +563,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                     setRoleFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Roles</option>
                   {roleOptions.map((r) => (
@@ -581,7 +581,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                     setAccountStatusFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
@@ -597,7 +597,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                     setEligibilityFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Eligibility</option>
                   <option value="ELIGIBLE">Eligible Only</option>
@@ -639,7 +639,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                         <th className="py-2.5 px-3">Baseline Roles</th>
                         <th className="py-2.5 px-3">Status</th>
                         <th className="py-2.5 px-3">PAM Eligibility</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
+                        <th className="py-2.5 px-3 text-center">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -651,7 +651,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                             onClick={() => handleSelectStaff(staff)}
                             className={`transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-blue-50/70'
+                                ? 'bg-brand-surface/70'
                                 : 'hover:bg-slate-50/80'
                             }`}
                           >
@@ -731,12 +731,12 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                               )}
                             </td>
 
-                            <td className="py-2.5 px-3 text-right">
+                            <td className="align-middle py-2.5 px-3 text-center">
                               <button
                                 type="button"
                                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
                                   isSelected
-                                    ? 'bg-[#244A70] text-white shadow-2xs'
+                                    ? 'bg-primary text-white shadow-2xs'
                                     : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                                 }`}
                               >
@@ -836,7 +836,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                 Elevation Role *
               </label>
               <select
-                className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={selectedRoleCode}
                 onChange={(e) => setSelectedRoleCode(e.target.value)}
               >
@@ -869,7 +869,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                     onClick={() => setDurationHours(hrs)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                       durationHours === hrs
-                        ? 'bg-[#244A70] text-white'
+                        ? 'bg-primary text-white'
                         : 'bg-white border border-[#DCE3EC] text-[#17263A] hover:bg-slate-50'
                     }`}
                   >
@@ -926,7 +926,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
             value={justification}
             onChange={(e) => setJustification(e.target.value)}
             placeholder="Explain the operational rationale for granting temporary elevation..."
-            className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+            className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
           />
         </div>
 
@@ -971,7 +971,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               type="checkbox"
               checked={confirmCheckbox}
               onChange={(e) => setConfirmCheckbox(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-[#244A70]"
+              className="mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-focus"
             />
             <span className="text-xs text-[#17263A] font-semibold leading-relaxed">
               I confirm granting this temporary role elevation with immediate privilege delegation. The action is logged to the immutable audit trail.

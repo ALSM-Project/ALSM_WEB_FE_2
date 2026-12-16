@@ -84,12 +84,12 @@ describe('CreateOffboardingRequestPage - Staff Allocation Style User Selection',
     // Combobox & Table entries after staff loads
     expect(await screen.findByText('David Chen')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Target Internal Staff User \*/i })).toBeInTheDocument();
-    expect(screen.getByText('Eligible Internal Staff Roster')).toBeInTheDocument();
+    expect(screen.getByText(/Eligible Staff \(/i)).toBeInTheDocument();
     expect(screen.getAllByText('Alex Mercer').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Elena Rostova').length).toBeGreaterThan(0);
 
-    // Initial empty state for profile
-    expect(screen.getByText('No staff member selected')).toBeInTheDocument();
+    // In narrow/stacked container mode (jsdom), empty profile panel is hidden until staff is selected
+    expect(screen.queryByRole('button', { name: /View Profile/i })).not.toBeInTheDocument();
   });
 
   it('selects an employee from table, loads live offboarding summary, and submits request', async () => {

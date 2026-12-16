@@ -160,7 +160,7 @@ export const NotificationsPage: React.FC = () => {
               type="button"
               onClick={() => setReadFilter(tab)}
               className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                readFilter === tab ? 'bg-white text-[#244A70] shadow-2xs' : 'text-slate-600 hover:text-[#17263A]'
+                readFilter === tab ? 'bg-white text-link shadow-2xs' : 'text-slate-600 hover:text-[#17263A]'
               }`}
             >
               {tab === 'ALL' ? 'All' : tab === 'UNREAD' ? `Unread (${unreadCount})` : 'Read'}

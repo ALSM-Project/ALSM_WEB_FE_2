@@ -75,7 +75,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
               onClick={() => setActiveTab('details')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 activeTab === 'details'
-                  ? 'bg-white text-[#244A70] shadow-xs border border-slate-200'
+                  ? 'bg-white text-link shadow-xs border border-slate-200'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -85,7 +85,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({
               onClick={() => setActiveTab('json')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'json'
-                  ? 'bg-white text-[#244A70] shadow-xs border border-slate-200'
+                  ? 'bg-white text-link shadow-xs border border-slate-200'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >

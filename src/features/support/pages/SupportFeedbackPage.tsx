@@ -245,7 +245,7 @@ export const SupportFeedbackPage: React.FC = () => {
               if (e.key === 'Enter') void fetchFeedback();
             }}
             placeholder="Search by customer, email, or feedback text..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:border-[#244A70] focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:border-focus focus:outline-none"
           />
         </div>
 
@@ -349,7 +349,7 @@ export const SupportFeedbackPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => startReview(item)}
-                          className="px-3 py-1.5 rounded-lg border border-[#DCE3EC] bg-white hover:bg-slate-50 text-xs font-semibold text-[#244A70] cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-[#DCE3EC] bg-white hover:bg-slate-50 text-xs font-semibold text-link cursor-pointer"
                         >
                           Manage Status
                         </button>
@@ -369,7 +369,7 @@ export const SupportFeedbackPage: React.FC = () => {
                           href={resolveAttachmentUrl(att.url)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-[#244A70] hover:underline"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-link hover:underline"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>{att.name}</span>
@@ -429,7 +429,7 @@ export const SupportFeedbackPage: React.FC = () => {
                           type="button"
                           onClick={() => void saveReview(item.id)}
                           disabled={savingId === item.id}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#244A70] hover:bg-[#1b3855] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-[#1b3855] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
                           {savingId === item.id ? 'Saving...' : 'Save Changes'}
                         </button>

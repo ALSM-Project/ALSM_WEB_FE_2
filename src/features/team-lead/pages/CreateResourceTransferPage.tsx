@@ -390,7 +390,7 @@ export const CreateResourceTransferPage: React.FC = () => {
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting || !selectedProject || !selectedStaff}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white text-xs h-9 px-4 shadow-xs font-semibold cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white text-xs h-9 px-4 shadow-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>{isSubmitting ? 'Submitting Request...' : 'Submit Transfer Request'}</span>
@@ -418,9 +418,9 @@ export const CreateResourceTransferPage: React.FC = () => {
       {/* ──────────────────────────────────────────────────────────── */}
       {/* Main Full-Width Form Grid                                    */}
       {/* ──────────────────────────────────────────────────────────── */}
-      <form noValidate onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
+      <form noValidate onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-12 gap-6 w-full">
         {/* Left Column (Inputs & Detailed Context) */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+        <div className="xl:col-span-8 space-y-6 min-w-0">
           {/* Card 1: Searchable Project Selection */}
           <div className="p-6 bg-white border border-[#DCE3EC] rounded-2xl shadow-2xs space-y-4 relative z-40">
             <div className="flex items-center gap-2 pb-3 border-b border-[#DCE3EC]">
@@ -443,7 +443,7 @@ export const CreateResourceTransferPage: React.FC = () => {
               required
               label="Modernization Project"
               placeholder="Search by project name, ID, partner, or pipeline..."
-              helperText="Only displaying eligible modernization projects under Managed Modernization Services contracts. Select directly from the paginated list or type to filter."
+              helperText="Only eligible Managed Services projects are shown."
             />
           </div>
 
@@ -489,7 +489,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedStaff(null)}
-                  className="self-start sm:self-center px-3 py-1.5 text-xs font-semibold text-[#244A70] bg-white border border-[#DCE3EC] rounded-lg hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+                  className="self-start sm:self-center px-3 py-1.5 text-xs font-semibold text-link bg-white border border-[#DCE3EC] rounded-lg hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
                 >
                   Change Employee
                 </button>
@@ -506,7 +506,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                   value={staffSearchTerm}
                   onChange={(e) => setStaffSearchTerm(e.target.value)}
                   placeholder="Search internal staff by name, email, employee code, or department..."
-                  className="w-full pl-8 pr-7 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A] placeholder:text-slate-400"
+                  className="w-full pl-8 pr-7 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] placeholder:text-slate-400"
                 />
                 {staffSearchTerm && (
                   <button
@@ -526,7 +526,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                   aria-label="Filter by department"
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -543,7 +543,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                   aria-label="Filter by specialization"
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   <option value="BMS">BMS / DSPF → React</option>
@@ -558,7 +558,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e) => setWorkloadFilter(e.target.value as any)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Light load ({workloadStats.light})</option>
@@ -598,7 +598,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                         <th className="py-2.5 px-2">Department</th>
                         <th className="py-2.5 px-2">Specialization</th>
                         <th className="py-2.5 px-2">Status &amp; Workload</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
+                        <th className="py-2.5 px-3 text-center">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DCE3EC]">
@@ -619,7 +619,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                               isCurrentOwner
                                 ? 'bg-slate-50/70 opacity-65 cursor-not-allowed'
                                 : isSelected
-                                  ? 'bg-blue-50/70 border-l-4 border-l-[#244A70] cursor-pointer'
+                                  ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent cursor-pointer'
                                   : 'hover:bg-slate-50 cursor-pointer'
                             }`}
                           >
@@ -676,7 +676,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                               </span>
                             </td>
 
-                            <td className="py-2.5 px-3 text-right">
+                            <td className="align-middle py-2.5 px-3 text-center">
                               {isCurrentOwner ? (
                                 <span className="inline-flex items-center px-2 py-1 rounded text-[11px] font-medium text-slate-500 bg-slate-100">
                                   Assigned
@@ -693,7 +693,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                                     e.stopPropagation();
                                     setSelectedStaff(staff);
                                   }}
-                                  className="px-2.5 py-1 text-[11px] font-semibold text-[#17263A] bg-white border border-slate-200 rounded hover:border-[#244A70] hover:text-[#244A70] transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-[#17263A] bg-white border border-slate-200 rounded hover:border-brand-accent hover:text-link-hover transition-colors cursor-pointer"
                                 >
                                   Select
                                 </button>
@@ -775,7 +775,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="e.g. Specify high-priority screen conversion queues, open PRs, sprint milestone commitments, and handover instructions for the successor..."
-                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-focus/15"
               />
               <p className="text-xs text-slate-600 mt-1.5 max-w-prose leading-relaxed">
                 Provide clear instructions so the successor can pick up ongoing modernization tasks immediately.
@@ -785,7 +785,7 @@ export const CreateResourceTransferPage: React.FC = () => {
         </div>
 
         {/* Right Column (Reason, Preview & Policies) */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-6">
+        <div className="xl:col-span-4 space-y-6 min-w-0">
           {/* Card 4: Transfer Classification */}
           <div className="p-6 bg-white border border-[#DCE3EC] rounded-2xl shadow-2xs space-y-4">
             <div className="flex items-center gap-2 pb-3 border-b border-[#DCE3EC]">
@@ -804,7 +804,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] outline-none focus:ring-2 focus:ring-focus/15"
               >
                 <option value="Workload Balancing">Workload Balancing</option>
                 <option value="Offboarding">Offboarding</option>
@@ -893,7 +893,7 @@ export const CreateResourceTransferPage: React.FC = () => {
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting || !selectedProject || !selectedStaff}
-              className="w-full bg-[#244A70] hover:bg-[#1B3856] text-white text-sm h-10 shadow-xs font-semibold cursor-pointer"
+              className="w-full bg-primary hover:bg-primary-hover text-white text-sm h-10 shadow-xs font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>{isSubmitting ? 'Submitting Request...' : 'Submit Transfer Request'}</span>

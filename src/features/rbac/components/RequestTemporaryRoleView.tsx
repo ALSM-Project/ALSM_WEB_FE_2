@@ -428,7 +428,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
                     <button
                       type="button"
                       onClick={() => setTargetProjectId('')}
-                      className="text-[11px] font-semibold text-[#244A70] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-link hover:underline cursor-pointer"
                     >
                       Clear to Global Queue
                     </button>
@@ -479,7 +479,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
                   onChange={(e) => setTargetWorkflow(e.target.value)}
                   disabled={!!myActiveRole || userHasPendingRequest}
                   placeholder="e.g. Core Banking Modernization AST Inspection"
-                  className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+                  className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
                 />
                 <p className="text-xs text-slate-600 mt-1.5 max-w-prose leading-relaxed">
                   Confirm the modernization project, pipeline queue, or operational task that requires elevated privileges.
@@ -540,7 +540,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
               value={selectedRoleCode}
               onChange={(e) => setSelectedRoleCode(e.target.value.toLowerCase())}
               disabled={!!myActiveRole || userHasPendingRequest}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             >
               {safeCatalog.map((r) => (
                 <option key={r.id} value={r.code.toLowerCase()}>
@@ -565,7 +565,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
                     }}
                     className={`p-3.5 rounded-lg border-l-4 transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-blue-50/70 border-l-[#244A70]'
+                        ? 'bg-brand-surface/70 border-l-brand-accent'
                         : 'bg-[#F8FAFC] border-l-slate-300 hover:bg-slate-100/70'
                     } ${myActiveRole || userHasPendingRequest ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
@@ -617,7 +617,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
                     onClick={() => setDurationHours(hrs)}
                     className={`p-3 rounded-xl border text-center font-bold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#244A70] text-white border-[#244A70] shadow-xs'
+                        ? 'bg-primary text-white border-brand-accent shadow-xs'
                         : 'bg-[#F8FAFC] text-[#17263A] border-[#DCE3EC] hover:bg-slate-100'
                     } ${myActiveRole || userHasPendingRequest ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
@@ -670,7 +670,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
               onChange={(e) => setJustification(e.target.value)}
               disabled={!!myActiveRole || userHasPendingRequest}
               placeholder="Explain why temporary elevated permissions are necessary for this task..."
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             />
           </div>
         </div>
@@ -733,7 +733,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
               id="confirm-elevation-checkbox"
               checked={confirmCheckbox}
               onChange={(e) => setConfirmCheckbox(e.target.checked)}
-              className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-[#244A70] cursor-pointer"
+              className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-focus cursor-pointer"
             />
             <label
               htmlFor="confirm-elevation-checkbox"
@@ -759,7 +759,7 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
               variant="primary"
               size="md"
               disabled={isSubmitDisabled}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white flex items-center gap-2 font-bold px-6 py-2.5 shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2 font-bold px-6 py-2.5 shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
             >
               <KeyRound className="w-4 h-4" />
               <span>{isSubmitting ? 'Submitting Request...' : 'Submit Elevation Request'}</span>

@@ -180,7 +180,7 @@ export const MeetingDetailModal: React.FC<MeetingDetailModalProps> = ({
               variant="primary"
               size="sm"
               onClick={handleJoinMeet}
-              className="gap-1.5 text-xs bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs"
+              className="gap-1.5 text-xs bg-primary hover:bg-primary-hover text-white shadow-xs"
             >
               <Video className="w-3.5 h-3.5" />
               Join Room
@@ -293,7 +293,7 @@ export const MeetingDetailModal: React.FC<MeetingDetailModalProps> = ({
                 size="sm"
                 disabled={isUpdatingStatus}
                 onClick={() => onStatusChange(meeting, 'COMPLETED')}
-                className="gap-1.5 text-xs text-blue-700 border-blue-300 hover:bg-blue-50"
+                className="gap-1.5 text-xs text-link border-blue-300 hover:bg-blue-50"
               >
                 <Check className="w-3 h-3" />
                 Mark Completed

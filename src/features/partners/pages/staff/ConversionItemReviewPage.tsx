@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Play,
@@ -29,7 +29,7 @@ import { CobolTransformationView } from '../../components/CobolTransformationVie
 import { pickDefaultGeneratedFileIndex } from '../../utils/codeComparison';
 import { EditMappingModal } from '../../components/EditMappingModal';
 import { AiSuggestedFixModal } from '../../components/AiSuggestedFixModal';
-import { aiSuggestedFixApi } from '../../api/aiSuggestedFix.api';
+import { aiSuggestedFixApi, type ValidationRunSummary } from '../../api/aiSuggestedFix.api';
 import {
   generateScreenBundle,
   parseConvertedTsx,
@@ -85,6 +85,8 @@ export const ConversionItemReviewPage: React.FC = () => {
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [isValidationActive, setIsValidationActive] = useState(false);
   const [isValidationCompleted, setIsValidationCompleted] = useState(false);
+  const [pendingValidation, setPendingValidation] = useState<ValidationRunSummary>();
+  const submittingValidation = useRef(false);
   const [latestValidationRunId, setLatestValidationRunId] = useState<string | undefined>(undefined);
   const [validationErrorMsg, setValidationErrorMsg] = useState<string | null>(null);
   const [findings, setFindings] = useState<ValidationFinding[]>([]);
@@ -212,16 +214,27 @@ export const ConversionItemReviewPage: React.FC = () => {
           if (Array.isArray(runs) && runs.length > 0) {
             const latestRun = runs[0];
             setLatestValidationRunId(latestRun.id);
-            if (latestRun.status === 'FAILED' && latestRun.failureMessage) {
+            if (latestRun.stale) {
+              setLatestValidationRunId(undefined);
+              setValidationErrorMsg('Validation result is outdated. Run validation on the current code.');
+              loadedBackendFindings = true;
+            } else if (latestRun.status === 'QUEUED' || latestRun.status === 'PROCESSING') {
+              setPendingValidation(latestRun);
+              setIsValidationCompleted(false);
+              loadedBackendFindings = true;
+            } else if (latestRun.status === 'FAILED' && latestRun.failureMessage) {
               setValidationErrorMsg(latestRun.failureMessage);
             } else {
               setValidationErrorMsg(null);
             }
-            if (latestRun.status === 'COMPLETED') {
+            if (latestRun.status === 'COMPLETED' && !latestRun.stale) {
               const serverFindings = await aiSuggestedFixApi.listFindings(projectId, latestRun.id);
               if (Array.isArray(serverFindings)) {
                 setFindings(serverFindings);
-                setIsValidationCompleted(true);
+                setIsValidationCompleted(!latestRun.executionOutcome || latestRun.executionOutcome === 'AI_COMPLETED');
+                if (latestRun.executionOutcome && latestRun.executionOutcome !== 'AI_COMPLETED') {
+                  setValidationErrorMsg('Rules completed. AI review was unavailable.');
+                }
                 loadedBackendFindings = true;
               }
             }
@@ -423,6 +436,8 @@ export const ConversionItemReviewPage: React.FC = () => {
 
   // Run Semantic Validation (through backend security gateway when conversion job exists)
   const triggerSemanticValidation = async () => {
+    if (submittingValidation.current || pendingValidation) return;
+    submittingValidation.current = true;
     setIsValidationActive(true);
     setValidationErrorMsg(null);
     try {
@@ -435,32 +450,27 @@ export const ConversionItemReviewPage: React.FC = () => {
               ? rel
               : undefined;
 
-          let run = await aiSuggestedFixApi.triggerValidationRun(
+          const run = await aiSuggestedFixApi.triggerValidationRun(
             projectId,
             latestJob.id,
             targetFilePath,
           );
           if (run?.id) {
             setLatestValidationRunId(run.id);
-            const maxPolls = 45;
-            for (
-              let attempt = 0;
-              attempt < maxPolls && (run.status === 'QUEUED' || run.status === 'PROCESSING');
-              attempt++
-            ) {
-              await new Promise((resolve) => setTimeout(resolve, 2000));
-              const latest = await aiSuggestedFixApi.getValidationRun(projectId, run.id);
-              if (latest) run = latest;
+            if (run.status === 'QUEUED' || run.status === 'PROCESSING') {
+              setPendingValidation(run);
+              setIsValidationCompleted(false);
+              return;
             }
             if (run.status === 'FAILED') {
               setValidationErrorMsg(run.failureMessage || 'AI semantic validation failed.');
-              setIsValidationCompleted(true);
+              setIsValidationCompleted(false);
               return;
             }
             const refreshedBackend = await aiSuggestedFixApi.listFindings(projectId, run.id);
             if (Array.isArray(refreshedBackend)) {
               setFindings(refreshedBackend);
-              setIsValidationCompleted(true);
+              setIsValidationCompleted(!run.executionOutcome || run.executionOutcome === 'AI_COMPLETED');
               return;
             }
           }
@@ -483,9 +493,47 @@ export const ConversionItemReviewPage: React.FC = () => {
       setFindings(refreshed as any);
       setIsValidationCompleted(true);
     } finally {
+      submittingValidation.current = false;
       setIsValidationActive(false);
     }
   };
+
+  const pendingValidationId = pendingValidation?.id;
+  useEffect(() => {
+    if (!pendingValidationId) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const latest = await aiSuggestedFixApi.getValidationRun(projectId, pendingValidationId);
+        if (stopped) return;
+        if (!latest.stale && (latest.status === 'QUEUED' || latest.status === 'PROCESSING')) {
+          setPendingValidation(latest);
+        } else {
+          if (latest.stale) {
+            setLatestValidationRunId(undefined);
+            setValidationErrorMsg('Validation result is outdated. Run validation on the current code.');
+          } else if (latest.status === 'FAILED') {
+            setValidationErrorMsg(latest.failureMessage || 'AI validation failed.');
+          } else {
+            const updated = await aiSuggestedFixApi.listFindings(projectId, latest.id);
+            if (stopped) return;
+            setFindings(updated);
+            const semantic = !latest.executionOutcome || latest.executionOutcome === 'AI_COMPLETED';
+            setIsValidationCompleted(semantic);
+            setValidationErrorMsg(semantic ? null : 'Rules completed. AI review was unavailable.');
+          }
+          setPendingValidation(undefined);
+          return;
+        }
+      } catch {
+        // A transient read failure does not change the persisted job status.
+      }
+      if (!stopped) timer = setTimeout(() => void poll(), 3000);
+    };
+    timer = setTimeout(() => void poll(), 3000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [pendingValidationId, projectId]);
 
   // Finding Resolution
   const pendingFindings = useMemo(
@@ -604,18 +652,18 @@ export const ConversionItemReviewPage: React.FC = () => {
           <Button
             variant="outline"
             onClick={() => setIsEditModalOpen(true)}
-            className="space-x-1.5 text-xs font-semibold text-[#244A70] border-slate-200"
+            className="space-x-1.5 text-xs font-semibold text-link border-slate-200"
           >
             <Sliders className="w-4 h-4 text-[#244A70]" />
-            <span>{isCobol ? 'Edit Method Mapping' : 'Edit Mapping & Correct'}</span>
+            <span>{isCobol ? 'Adjust methods' : 'Adjust fields'}</span>
           </Button>
           <Button
             onClick={handleRunConverter}
             isLoading={isRunning}
-            className="space-x-2 text-xs font-semibold bg-[#244A70] hover:bg-[#244A70] text-white"
+            className="space-x-2 text-xs font-semibold bg-primary hover:bg-primary-hover text-white"
           >
             <Play className="w-4 h-4" />
-            <span>Run Conversion Algorithm</span>
+            <span>Run conversion</span>
           </Button>
         </div>
       </div>
@@ -651,7 +699,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                   setActiveTab('findings');
                 }}
                 isLoading={isValidationActive}
-                disabled={isValidationActive}
+                disabled={isValidationActive || Boolean(pendingValidation)}
                 className="text-xs font-semibold px-3 py-1.5 border-slate-300 text-slate-700 hover:bg-slate-50"
               >
                 {isValidationActive
@@ -662,7 +710,7 @@ export const ConversionItemReviewPage: React.FC = () => {
               </Button>
               <Button
                 onClick={() => navigate(`/partners/projects/${projectId}/workspace`)}
-                className="text-xs font-semibold px-3.5 py-1.5 bg-[#244A70] hover:bg-[#244A70] text-white"
+                className="text-xs font-semibold px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white"
               >
                 Inspect Results &rarr;
               </Button>
@@ -693,7 +741,7 @@ export const ConversionItemReviewPage: React.FC = () => {
       ) : (
         <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-700 text-xs font-medium flex items-center justify-between">
           <span>
-            Source map loaded. Click <strong>"Run Conversion Algorithm"</strong> above to generate target React TSX code.
+            Run conversion to generate React code.
           </span>
         </div>
       )}
@@ -771,7 +819,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewLayout(previewLayout === 'screen' ? 'split' : 'screen')}
-                  className="text-xs text-[#244A70] font-semibold hover:underline pl-1 cursor-pointer"
+                  className="text-xs text-link font-semibold hover:underline pl-1 cursor-pointer"
                 >
                   Open Preview Studio
                 </button>
@@ -811,7 +859,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                             onClick={() => handleSaveCode(true)}
                             isLoading={saveLoading || isValidationActive}
                             disabled={saveLoading || isValidationActive}
-                            className="text-[11px] font-semibold px-2.5 h-7 bg-[#244A70] hover:bg-[#1B3856] text-white"
+                            className="text-[11px] font-semibold px-2.5 h-7 bg-primary hover:bg-primary-hover text-white"
                           >
                             Save &amp; Validate
                           </Button>
@@ -865,7 +913,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPreviewLayout('split')}
-                      className="text-xs text-[#244A70] hover:text-[#244A70] font-semibold bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition-colors cursor-pointer"
+                      className="text-xs text-link hover:text-link-hover font-semibold bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition-colors cursor-pointer"
                     >
                       Open Split Code Editor &rarr;
                     </button>
@@ -879,25 +927,17 @@ export const ConversionItemReviewPage: React.FC = () => {
                 </div>
               )
             ) : (
-              /* Pending State before user clicks Run Conversion Algorithm */
+              /* Preview before conversion */
               <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm my-auto mx-auto">
                 <div className="w-14 h-14 rounded-2xl bg-[#EEF1F6] text-[#244A70] mx-auto flex items-center justify-center">
                   <Play className="w-7 h-7 ml-1" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Conversion Algorithm Pending</h3>
+                  <h3 className="text-base font-bold text-slate-900">{isRunning ? 'Conversion in progress' : 'Preview unavailable'}</h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Source file uploaded & screen registered. Click <strong>"Run Conversion Algorithm"</strong> to parse legacy AST, apply mapping rules, and render the UI Preview & generated React code.
+                    {isRunning ? 'The preview appears when conversion finishes.' : 'Run conversion to generate the preview and React code.'}
                   </p>
                 </div>
-                <Button
-                  onClick={handleRunConverter}
-                  isLoading={isRunning}
-                  className="w-full bg-[#244A70] hover:bg-[#244A70] text-white font-bold text-xs py-2.5 space-x-2 shadow-sm"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>Run Conversion Algorithm Now</span>
-                </Button>
               </div>
             )}
           </div>
@@ -948,7 +988,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                   onClick={() => handleSaveCode(true)}
                   isLoading={saveLoading || isValidationActive}
                   disabled={saveLoading || isValidationActive}
-                  className="text-xs font-semibold px-3 py-1.5 bg-[#244A70] hover:bg-[#244A70] text-white"
+                  className="text-xs font-semibold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white"
                 >
                   Save & Run AI Validation &rarr;
                 </Button>
@@ -1046,15 +1086,15 @@ export const ConversionItemReviewPage: React.FC = () => {
       {currentTab === 'mapping' && isCobol && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-sm">
           <div className="flex justify-between items-center">
-            <h3 className="text-sm font-bold text-slate-900">Method Mapping</h3>
+            <h3 className="text-sm font-bold text-slate-900">Method mapping</h3>
             <Button
               variant="outline"
               size="sm"
               onClick={() => navigate(`/partners/projects/${projectId}/items/${itemId}/method-mapping`)}
-              className="text-xs text-[#244A70] border-slate-200 flex items-center space-x-1 font-semibold"
+              className="text-xs text-link border-slate-200 flex items-center space-x-1 font-semibold"
             >
               <Sliders className="w-4 h-4 text-[#244A70]" />
-              <span>Open Method Editor</span>
+              <span>Edit methods</span>
             </Button>
           </div>
           {methodMappings.length > 0 ? (
@@ -1063,9 +1103,9 @@ export const ConversionItemReviewPage: React.FC = () => {
                 <thead className="bg-[#F8FAFC] text-[#8491A3] font-bold uppercase text-[11px] border-b border-[#DCE3EC]">
                   <tr>
                     <th className="py-3 px-4">Kind</th>
-                    <th className="py-3 px-4">Original COBOL Paragraph</th>
-                    <th className="py-3 px-4">Modernized Java Identifier</th>
-                    <th className="py-3 px-4">Target File Path</th>
+                    <th className="py-3 px-4">COBOL name</th>
+                    <th className="py-3 px-4">Java name</th>
+                    <th className="py-3 px-4">Target file</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC] font-mono">
@@ -1073,7 +1113,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                     <tr key={`${entry.relativePath}-${entry.kind}-${entry.originalName}-${idx}`} className="hover:bg-blue-50/30">
                       <td className="py-2.5 px-4">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${entry.kind === 'CLASS' ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
-                          {entry.kind}
+                          {entry.kind === 'CLASS' ? 'Class' : 'Method'}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 font-semibold">{entry.originalName}</td>
@@ -1087,8 +1127,8 @@ export const ConversionItemReviewPage: React.FC = () => {
           ) : (
             <p className="text-xs text-slate-500">
               {isCompleted
-                ? 'This COBOL program has real generated Java class/method names. Open the Method Editor to rename them.'
-                : 'Run the converter first to detect the real Java class/method names generated from this program.'}
+                ? 'Open the editor to review generated Java names.'
+                : 'Run conversion to detect Java names.'}
             </p>
           )}
         </div>
@@ -1098,16 +1138,16 @@ export const ConversionItemReviewPage: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-sm">
           <div className="flex justify-between items-center">
             <h3 className="text-sm font-bold text-slate-900">
-              {studioMappings.length > 0 || mappings.length > 0 ? 'Saved Field Mappings' : 'Auto-Detected Field Mappings'}
+              {studioMappings.length > 0 || mappings.length > 0 ? 'Saved field mappings' : 'Field mappings'}
             </h3>
             <Button
               variant="outline"
               size="sm"
               onClick={() => navigate(`/partners/projects/${projectId}/items/${itemId}/field-mapping`)}
-              className="text-xs text-[#244A70] border-slate-200 flex items-center space-x-1 font-semibold"
+              className="text-xs text-link border-slate-200 flex items-center space-x-1 font-semibold"
             >
               <Sliders className="w-4 h-4 text-[#244A70]" />
-              <span>Open Field Editor</span>
+              <span>Edit fields</span>
             </Button>
           </div>
 
@@ -1141,7 +1181,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                 {mappings.length === 0 && detectedFields.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-[#8491A3] font-sans">
-                      No custom field mappings configured. Using standard deterministic AST naming.
+                      Default names are used until you save a mapping.
                     </td>
                   </tr>
                 ) : mappings.length > 0 ? (
@@ -1214,7 +1254,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                 size="sm"
                 onClick={triggerSemanticValidation}
                 isLoading={isValidationActive}
-                disabled={!isCompleted || isValidationActive}
+                disabled={!isCompleted || isValidationActive || Boolean(pendingValidation)}
                 className="text-xs font-medium px-3 py-1.5 border-slate-300 text-slate-700 hover:bg-slate-50"
               >
                 {isValidationActive ? 'Validating...' : 'Re-run Validation'}
@@ -1223,7 +1263,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => navigate(`/partners/projects/${projectId}/workspace?tab=deliverables`)}
-                  className="text-xs font-semibold px-3 py-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white"
+                  className="text-xs font-semibold px-3 py-1.5 bg-primary hover:bg-primary-hover text-white"
                 >
                   Proceed to Export &rarr;
                 </Button>
@@ -1231,6 +1271,12 @@ export const ConversionItemReviewPage: React.FC = () => {
             </div>
           </div>
 
+          {pendingValidation && (
+            <p role="status" className="px-4 py-2 text-sm text-slate-700">
+              {pendingValidation.waitReason === 'AI_QUOTA' ? 'Waiting for AI quota' :
+                pendingValidation.status === 'QUEUED' ? 'AI validation queued' : 'AI validation running'}
+            </p>
+          )}
           {validationErrorMsg && (
             <div
               role="alert"
@@ -1403,7 +1449,7 @@ export const ConversionItemReviewPage: React.FC = () => {
                             setActiveTab('preview');
                             setPreviewLayout('split');
                           }}
-                          className="font-medium text-[#244A70] hover:text-[#244A70] hover:underline cursor-pointer"
+                          className="font-medium text-link hover:text-link-hover hover:underline cursor-pointer"
                         >
                           Fix in Code Editor &rarr;
                         </button>

@@ -204,7 +204,7 @@ Direct Line: (+84) 24 3795 8888 | Email: contracts@alsm.io | Web: https://alsm.i
               onClick={() => setViewMode('edit')}
               className={`flex items-center gap-1 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'edit'
-                  ? 'bg-white text-[#14263F] shadow-xs'
+                  ? 'bg-white text-link shadow-xs'
                   : 'text-[#8491A3] hover:text-[#17263A]'
               }`}
             >
@@ -216,7 +216,7 @@ Direct Line: (+84) 24 3795 8888 | Email: contracts@alsm.io | Web: https://alsm.i
               onClick={() => setViewMode('preview')}
               className={`flex items-center gap-1 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 viewMode === 'preview'
-                  ? 'bg-white text-[#244A70] shadow-xs font-bold'
+                  ? 'bg-white text-link shadow-xs font-bold'
                   : 'text-[#8491A3] hover:text-[#17263A]'
               }`}
             >
@@ -252,7 +252,7 @@ Direct Line: (+84) 24 3795 8888 | Email: contracts@alsm.io | Web: https://alsm.i
               <button
                 type="button"
                 onClick={() => setIsEditing(!isEditing)}
-                className="text-xs text-[#244A70] hover:text-[#1B3856] font-semibold flex items-center gap-1 cursor-pointer"
+                className="text-xs text-link hover:text-link-hover font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <Edit2 className="w-3 h-3" />
                 <span>{isEditing ? 'Lock Template' : 'Edit Template Content'}</span>
@@ -390,7 +390,7 @@ Direct Line: (+84) 24 3795 8888 | Email: contracts@alsm.io | Web: https://alsm.i
             <button
               onClick={handleSendSystemEmail}
               disabled={sendingSystemEmail}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#244A70] hover:bg-[#1B3856] text-white rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-primary hover:bg-primary-hover text-white rounded-lg text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
               title="Dispatch secure email via ALSM SMTP server and automatically log to Activity Timeline"
             >
               <Send className="w-3.5 h-3.5" />
@@ -450,7 +450,7 @@ Direct Line: (+84) 24 3795 8888 | Email: contracts@alsm.io | Web: https://alsm.i
               onClose();
               onOpenEditModal();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#EEF1F6] hover:bg-[#DCE3EC] text-[#14263F] border border-[#DCE3EC] rounded-lg text-xs font-bold transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#EEF1F6] hover:bg-[#DCE3EC] text-link border border-[#DCE3EC] rounded-lg text-xs font-bold transition-all cursor-pointer"
           >
             <Building2 className="w-3.5 h-3.5 text-[#244A70]" />
             <span>Fill Legal Entity Details</span>

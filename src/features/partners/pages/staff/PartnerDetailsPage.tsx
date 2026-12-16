@@ -114,7 +114,7 @@ export const PartnerDetailsPage: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => setIsCreateProjectModalOpen(true)}
-                className="text-xs flex items-center gap-1.5 bg-[#244A70] hover:bg-[#244A70]"
+                className="text-xs flex items-center gap-1.5 bg-primary hover:bg-[#244A70]"
               >
                 <Plus className="w-4 h-4" /> Create Project
               </Button>
@@ -128,7 +128,7 @@ export const PartnerDetailsPage: React.FC = () => {
           onClick={() => setActiveTab('projects')}
           className={`pb-3 relative transition-colors ${
             activeTab === 'projects'
-              ? 'text-[#244A70] border-b-2 border-[#244A70]'
+              ? 'text-link border-b-2 border-brand-accent'
               : 'text-[#8491A3] hover:text-[#17263A]'
           }`}
         >
@@ -138,7 +138,7 @@ export const PartnerDetailsPage: React.FC = () => {
           onClick={() => setActiveTab('sla')}
           className={`pb-3 relative transition-colors ${
             activeTab === 'sla'
-              ? 'text-[#244A70] border-b-2 border-[#244A70]'
+              ? 'text-link border-b-2 border-brand-accent'
               : 'text-[#8491A3] hover:text-[#17263A]'
           }`}
         >
@@ -148,7 +148,7 @@ export const PartnerDetailsPage: React.FC = () => {
           onClick={() => setActiveTab('exports')}
           className={`pb-3 relative transition-colors ${
             activeTab === 'exports'
-              ? 'text-[#244A70] border-b-2 border-[#244A70]'
+              ? 'text-link border-b-2 border-brand-accent'
               : 'text-[#8491A3] hover:text-[#17263A]'
           }`}
         >
@@ -170,7 +170,7 @@ export const PartnerDetailsPage: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => setIsCreateProjectModalOpen(true)}
-                className="mt-4 bg-[#244A70] hover:bg-[#244A70]"
+                className="mt-4 bg-primary hover:bg-[#244A70]"
               >
                 Create First Project
               </Button>
@@ -181,7 +181,7 @@ export const PartnerDetailsPage: React.FC = () => {
                 <div
                   key={project.id}
                   onClick={() => navigate(`/partners/projects/${project.id}`)}
-                  className="p-5 rounded-xl border border-[#DCE3EC] bg-white shadow-2xs hover:border-[#244A70] hover:shadow-md transition-all space-y-4 flex flex-col justify-between cursor-pointer group"
+                  className="p-5 rounded-xl border border-[#DCE3EC] bg-white shadow-2xs hover:border-brand-accent hover:shadow-md transition-all space-y-4 flex flex-col justify-between cursor-pointer group"
                   title="Click to view project details & team allocation"
                 >
                   <div className="space-y-2">
@@ -220,7 +220,7 @@ export const PartnerDetailsPage: React.FC = () => {
                           e.stopPropagation();
                           navigate(`/partners/projects/${project.id}/workspace?tab=files`);
                         }}
-                        className="text-xs text-blue-700 bg-blue-50/70 border-blue-200 hover:bg-blue-100 flex items-center gap-1"
+                        className="text-xs text-link bg-blue-50/70 border-blue-200 hover:bg-blue-100 flex items-center gap-1"
                         title="View all legacy source files and specifications submitted by Web3 customer"
                       >
                         <FolderDown className="w-3.5 h-3.5 text-blue-600" />
@@ -256,7 +256,7 @@ export const PartnerDetailsPage: React.FC = () => {
                           e.stopPropagation();
                           navigate(`/partners/projects/${project.id}/workspace`);
                         }}
-                        className="text-xs bg-[#244A70] hover:bg-[#244A70]"
+                        className="text-xs bg-primary hover:bg-[#244A70]"
                       >
                         Workspace
                       </Button>
@@ -343,7 +343,7 @@ export const PartnerDetailsPage: React.FC = () => {
                     <th className="py-3 px-4 text-center">Items Included</th>
                     <th className="py-3 px-4">Exported Date</th>
                     <th className="py-3 px-4">Partner Notification</th>
-                    <th className="py-3 px-4 text-right">Action</th>
+                    <th className="py-3 px-4 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
@@ -370,7 +370,7 @@ export const PartnerDetailsPage: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <PartnerStatusBadge status={bundle.notificationStatus} type="partner" />
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="align-middle py-3.5 px-4 text-center">
                         <Button
                           variant="outline"
                           size="sm"
@@ -378,7 +378,7 @@ export const PartnerDetailsPage: React.FC = () => {
                             e.stopPropagation();
                             navigate(`/partners/projects/${bundle.projectId}/workspace`);
                           }}
-                          className="text-xs text-[#244A70] hover:bg-blue-50"
+                          className="text-xs text-link hover:bg-blue-50"
                         >
                           Open Workspace
                         </Button>

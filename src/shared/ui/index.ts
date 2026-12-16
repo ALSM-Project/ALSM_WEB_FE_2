@@ -15,6 +15,7 @@ export * from './ErrorState';
 export * from './ErrorBoundary';
 export * from './error';
 export * from './Input';
+export * from './NumericInput';
 export * from './Select';
 export * from './Toggle';
 export * from './Tooltip';

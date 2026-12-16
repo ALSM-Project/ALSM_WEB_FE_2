@@ -249,7 +249,7 @@ export const NotificationsBell: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="p-1.5 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors relative cursor-pointer"
+        className="p-1.5 text-[#475569] hover:text-link-hover hover:bg-[#F1F5F9] rounded-md transition-colors relative cursor-pointer"
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -259,7 +259,7 @@ export const NotificationsBell: React.FC = () => {
         {unreadCount > 0 && (
           <span
             data-testid="notification-unread-badge"
-            className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#244A70] text-white text-[9px] leading-4 font-bold text-center ring-2 ring-white"
+            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#244A70] text-white text-[11px] leading-[18px] font-bold text-center ring-2 ring-white"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -291,7 +291,7 @@ export const NotificationsBell: React.FC = () => {
                   type="button"
                   disabled={unreadCount === 0 || markingAll}
                   onClick={() => void handleMarkAllRead()}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0652CC] hover:underline disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-link hover:underline disabled:opacity-40 cursor-pointer disabled:cursor-default"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   <span>{markingAll ? 'Updating...' : 'Mark all as read'}</span>
@@ -327,7 +327,7 @@ export const NotificationsBell: React.FC = () => {
                   onClick={() => setReadFilter('UNREAD')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
                     readFilter === 'UNREAD'
-                      ? 'bg-white text-[#244A70] shadow-2xs'
+                      ? 'bg-white text-link shadow-2xs'
                       : 'text-[#64748B] hover:text-[#0F172A]'
                   }`}
                 >
@@ -342,7 +342,7 @@ export const NotificationsBell: React.FC = () => {
                   onChange={(e) =>
                     setCategoryFilter(e.target.value as 'ALL' | NotificationCategory)
                   }
-                  className="appearance-none h-7 pl-2.5 pr-7 text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-[#244A70] cursor-pointer"
+                  className="appearance-none h-7 pl-2.5 pr-7 text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-focus cursor-pointer"
                 >
                   {CATEGORY_FILTERS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -367,7 +367,7 @@ export const NotificationsBell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void fetchNotifications({ append: false })}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#244A70] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-link cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Retry</span>
@@ -470,7 +470,7 @@ export const NotificationsBell: React.FC = () => {
                         type="button"
                         disabled={loadingMore}
                         onClick={() => void fetchNotifications({ append: true, cursor: nextCursor })}
-                        className="w-full py-1.5 px-3 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-xs font-semibold text-[#244A70] disabled:opacity-60 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-1.5 px-3 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-xs font-semibold text-link disabled:opacity-60 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {loadingMore && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                         <span>{loadingMore ? 'Loading more...' : 'Load more notifications'}</span>

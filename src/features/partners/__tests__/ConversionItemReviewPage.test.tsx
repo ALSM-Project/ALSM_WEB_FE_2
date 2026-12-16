@@ -68,7 +68,7 @@ describe('ConversionItemReviewPage (Full-Width Workspace)', () => {
     expect(screen.getByText(/Target: React 19 \+ TypeScript/i)).toBeInTheDocument();
     // No generated files are loaded for the item, so no made-up size/line metrics are shown.
     expect(screen.queryByText('Deterministic Generation Metrics')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Run Conversion Algorithm/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Run conversion/i })).toBeInTheDocument();
   });
 
   it('renders full-width tabs and toggles between Preview, Code, Mappings, and Validation', async () => {
@@ -105,7 +105,7 @@ describe('ConversionItemReviewPage (Full-Width Workspace)', () => {
     expect(await screen.findByText('Semantic & AST Validation Findings')).toBeInTheDocument();
   });
 
-  it('opens EditMappingModal when clicking Edit Mapping & Correct', async () => {
+  it('opens EditMappingModal when clicking Adjust fields', async () => {
     render(
       <Routes>
         <Route
@@ -118,7 +118,7 @@ describe('ConversionItemReviewPage (Full-Width Workspace)', () => {
 
     await screen.findByRole('heading', { name: /CUSTINQ/i });
 
-    const editBtn = screen.getByText('Edit Mapping & Correct');
+    const editBtn = screen.getByText('Adjust fields');
     fireEvent.click(editBtn);
 
     expect(await screen.findByText(/Edit Field Mappings: CUSTINQ/i)).toBeInTheDocument();

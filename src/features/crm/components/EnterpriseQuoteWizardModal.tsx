@@ -8,14 +8,13 @@ import {
   Layers,
   ShieldAlert,
   Sliders,
-  Sparkles,
   Calendar,
   CreditCard,
   Wrench,
   AlertCircle,
   FileCheck2,
 } from 'lucide-react';
-import { Modal, Button, Badge } from '@/shared/ui';
+import { Modal, Button, Badge, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import { formatVnd } from '@/shared/utils/currency';
 import { crmApi, LeadDto } from '../api/crm.api';
 
@@ -60,12 +59,12 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
   const [servicePackage, setServicePackage] = useState<string>('Enterprise');
 
   // Step 4: Capacity Configuration
-  const [screenCapacity, setScreenCapacity] = useState<number>(50);
-  const [programCapacity, setProgramCapacity] = useState<number>(20);
-  const [projectCapacity, setProjectCapacity] = useState<number>(5);
-  const [userSeats, setUserSeats] = useState<number>(10);
-  const [concurrentLimit, setConcurrentLimit] = useState<number>(3);
-  const [storageGb, setStorageGb] = useState<number>(20);
+  const [screenCapacity, setScreenCapacity] = useState<NumericDraft>(50);
+  const [programCapacity, setProgramCapacity] = useState<NumericDraft>(20);
+  const [projectCapacity, setProjectCapacity] = useState<NumericDraft>(5);
+  const [userSeats, setUserSeats] = useState<NumericDraft>(10);
+  const [concurrentLimit, setConcurrentLimit] = useState<NumericDraft>(3);
+  const [storageGb, setStorageGb] = useState<NumericDraft>(20);
   const [selectedLegacyTypes, setSelectedLegacyTypes] = useState<string[]>(['AS400', 'COBOL']);
 
   // Step 5: Duration
@@ -74,12 +73,12 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
   const [autoRenewal, setAutoRenewal] = useState<boolean>(true);
 
   // Step 6: Pricing (VND)
-  const [baseFee, setBaseFee] = useState<number>(150000000);
-  const [capacityFee, setCapacityFee] = useState<number>(25000000);
-  const [setupFee, setSetupFee] = useState<number>(15000000);
-  const [discountPercent, setDiscountPercent] = useState<number>(10);
+  const [baseFee, setBaseFee] = useState<NumericDraft>(150000000);
+  const [capacityFee, setCapacityFee] = useState<NumericDraft>(25000000);
+  const [setupFee, setSetupFee] = useState<NumericDraft>(15000000);
+  const [discountPercent, setDiscountPercent] = useState<NumericDraft>(10);
   const [discountReason, setDiscountReason] = useState<string>('');
-  const [taxRatePercent, setTaxRatePercent] = useState<number>(10);
+  const [taxRatePercent, setTaxRatePercent] = useState<NumericDraft>(10);
 
   // Step 7: Payment Terms
   const [paymentTerms, setPaymentTerms] = useState<string>('DEPOSIT_REMAINDER');
@@ -102,14 +101,19 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
     }
   };
 
-  // Calculations
-  const subtotal = baseFee + capacityFee + setupFee;
-  const discountAmount = Math.round(subtotal * (discountPercent / 100));
+  // Calculations (safe when any numeric input is temporarily empty)
+  const numBaseFee = typeof baseFee === 'number' ? baseFee : 0;
+  const numCapacityFee = typeof capacityFee === 'number' ? capacityFee : 0;
+  const numSetupFee = typeof setupFee === 'number' ? setupFee : 0;
+  const numDiscountPercent = typeof discountPercent === 'number' ? discountPercent : 0;
+  const numTaxRatePercent = typeof taxRatePercent === 'number' ? taxRatePercent : 0;
+  const subtotal = numBaseFee + numCapacityFee + numSetupFee;
+  const discountAmount = Math.round(subtotal * (numDiscountPercent / 100));
   const afterDiscount = subtotal - discountAmount;
-  const taxAmount = Math.round(afterDiscount * (taxRatePercent / 100));
+  const taxAmount = Math.round(afterDiscount * (numTaxRatePercent / 100));
   const totalAmount = afterDiscount + taxAmount;
-  const requiresApproval = discountPercent >= 15;
-  const requiresExecutive = discountPercent >= 30;
+  const requiresApproval = numDiscountPercent >= 15;
+  const requiresExecutive = numDiscountPercent >= 30;
 
   const toggleLegacyType = (type: string) => {
     setSelectedLegacyTypes((prev) =>
@@ -131,7 +135,32 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
         return;
       }
     }
+    if (step === 4) {
+      const capErr = [
+        validateNumericDraft(screenCapacity, { required: true, integer: true, min: 1, label: 'Screen Quota' }),
+        validateNumericDraft(programCapacity, { required: true, integer: true, min: 1, label: 'Programs Limit' }),
+        validateNumericDraft(projectCapacity, { required: true, integer: true, min: 1, label: 'Projects Limit' }),
+        validateNumericDraft(userSeats, { required: true, integer: true, min: 1, label: 'User Seats' }),
+        validateNumericDraft(concurrentLimit, { required: true, integer: true, min: 1, label: 'Concurrent Jobs' }),
+        validateNumericDraft(storageGb, { required: true, integer: true, min: 1, label: 'Storage (GB)' }),
+      ].find(Boolean);
+      if (capErr) {
+        setErrorMsg(capErr);
+        return;
+      }
+    }
     if (step === 6) {
+      const priceErr = [
+        validateNumericDraft(baseFee, { required: true, min: 0, label: 'Base Package Fee' }),
+        validateNumericDraft(capacityFee, { required: true, min: 0, label: 'Capacity Fee' }),
+        validateNumericDraft(setupFee, { required: true, min: 0, label: 'Setup / Onboarding Fee' }),
+        validateNumericDraft(discountPercent, { required: true, min: 0, max: 50, label: 'Special Commercial Discount (%)' }),
+        validateNumericDraft(taxRatePercent, { required: true, min: 0, max: 20, label: 'Tax Rate (VAT %)' }),
+      ].find(Boolean);
+      if (priceErr) {
+        setErrorMsg(priceErr);
+        return;
+      }
       if (requiresApproval && !discountReason.trim()) {
         setErrorMsg('Discounts of 15% or higher require an approval justification reason.');
         return;
@@ -149,6 +178,24 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
     try {
       setSubmitting(true);
       setErrorMsg(null);
+
+      if (
+        typeof screenCapacity !== 'number' ||
+        typeof programCapacity !== 'number' ||
+        typeof projectCapacity !== 'number' ||
+        typeof userSeats !== 'number' ||
+        typeof concurrentLimit !== 'number' ||
+        typeof storageGb !== 'number' ||
+        typeof baseFee !== 'number' ||
+        typeof capacityFee !== 'number' ||
+        typeof setupFee !== 'number' ||
+        typeof discountPercent !== 'number' ||
+        typeof taxRatePercent !== 'number'
+      ) {
+        setErrorMsg('Please complete all required numeric capacity and pricing fields.');
+        setSubmitting(false);
+        return;
+      }
 
       const payload = {
         leadId: leadId || undefined,
@@ -247,7 +294,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                 <select
                   value={leadId}
                   onChange={(e) => handleSelectLead(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 >
                   <option value="">-- Start fresh or choose existing lead --</option>
                   {leads.map((l) => (
@@ -270,7 +317,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="e.g. Tran Minh Tuan"
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 />
               </div>
 
@@ -284,7 +331,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   placeholder="e.g. tuan.tran@vietbank.vn"
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 />
               </div>
 
@@ -298,7 +345,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="e.g. VietBank Financial Services"
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 />
               </div>
 
@@ -311,7 +358,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="e.g. +84 901 234 567"
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 />
               </div>
             </div>
@@ -324,9 +371,6 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
             <h3 className="text-sm font-bold text-[#17263A] flex items-center gap-2">
               <Layers className="w-4 h-4 text-[#244A70]" /> Select Service Engagement Scenario
             </h3>
-            <p className="text-xs text-slate-500">
-              ALSM separates managed operational engagements from customer platform-based modernization workspaces.
-            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div
@@ -384,7 +428,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
         {step === 3 && (
           <div className="space-y-4">
             <h3 className="text-sm font-bold text-[#17263A] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#244A70]" /> Select Service Package
+              <Layers className="w-4 h-4 text-[#244A70]" /> Select Service Package
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -448,69 +492,27 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Screen Quota</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={screenCapacity}
-                  onChange={(e) => setScreenCapacity(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Screen Quota" integer min={1} required validateOnBlur value={screenCapacity} onValueChange={setScreenCapacity} className="text-xs" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Programs Limit</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={programCapacity}
-                  onChange={(e) => setProgramCapacity(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Programs Limit" integer min={1} required validateOnBlur value={programCapacity} onValueChange={setProgramCapacity} className="text-xs" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Projects Limit</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={projectCapacity}
-                  onChange={(e) => setProjectCapacity(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Projects Limit" integer min={1} required validateOnBlur value={projectCapacity} onValueChange={setProjectCapacity} className="text-xs" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">User Seats</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={userSeats}
-                  onChange={(e) => setUserSeats(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="User Seats" integer min={1} required validateOnBlur value={userSeats} onValueChange={setUserSeats} className="text-xs" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Concurrent Jobs</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={concurrentLimit}
-                  onChange={(e) => setConcurrentLimit(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Concurrent Jobs" integer min={1} required validateOnBlur value={concurrentLimit} onValueChange={setConcurrentLimit} className="text-xs" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Storage (GB)</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={storageGb}
-                  onChange={(e) => setStorageGb(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Storage (GB)" integer min={1} required validateOnBlur value={storageGb} onValueChange={setStorageGb} className="text-xs" />
               </div>
             </div>
 
@@ -524,7 +526,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                     onClick={() => toggleLegacyType(t)}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
                       selectedLegacyTypes.includes(t)
-                        ? 'bg-[#244A70] text-white border-[#244A70]'
+                        ? 'bg-primary text-white border-[#244A70]'
                         : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -551,7 +553,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                 <select
                   value={durationMonths}
                   onChange={(e) => setDurationMonths(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 >
                   <option value={3}>3 Months (Quarterly Pilot)</option>
                   <option value={6}>6 Months (Modernization Phase 1)</option>
@@ -568,7 +570,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 />
               </div>
             </div>
@@ -597,55 +599,31 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Base Package Fee (VND)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000000}
-                  value={baseFee}
-                  onChange={(e) => setBaseFee(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Base Package Fee (VND)" integer min={0} required validateOnBlur formatThousandsOnBlur value={baseFee} onValueChange={setBaseFee} className="text-xs" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Capacity Fee (VND)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000000}
-                  value={capacityFee}
-                  onChange={(e) => setCapacityFee(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Capacity Fee (VND)" integer min={0} required validateOnBlur formatThousandsOnBlur value={capacityFee} onValueChange={setCapacityFee} className="text-xs" />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Setup / Onboarding Fee (VND)</label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000000}
-                  value={setupFee}
-                  onChange={(e) => setSetupFee(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
-                />
+                <NumericInput label="Setup / Onboarding Fee (VND)" integer min={0} required validateOnBlur formatThousandsOnBlur value={setupFee} onValueChange={setSetupFee} className="text-xs" />
               </div>
             </div>
 
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Special Commercial Discount (%)
-                  </label>
-                  <input
-                    type="number"
+                  <NumericInput
+                    label="Special Commercial Discount (%)"
+                    allowDecimal
                     min={0}
                     max={50}
+                    required
+                    validateOnBlur
                     value={discountPercent}
-                    onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs font-bold border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                    onValueChange={setDiscountPercent}
+                    className="text-xs font-bold"
                   />
                   {requiresApproval && (
                     <p className="text-[11px] text-amber-700 font-semibold mt-1 flex items-center gap-1">
@@ -656,14 +634,16 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Tax Rate (VAT %)</label>
-                  <input
-                    type="number"
+                  <NumericInput
+                    label="Tax Rate (VAT %)"
+                    allowDecimal
                     min={0}
                     max={20}
+                    required
+                    validateOnBlur
                     value={taxRatePercent}
-                    onChange={(e) => setTaxRatePercent(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-[#244A70]"
+                    onValueChange={setTaxRatePercent}
+                    className="text-xs"
                   />
                 </div>
               </div>

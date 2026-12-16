@@ -104,7 +104,7 @@ export const AppLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(!mobileNavOpen)}
-                className="lg:hidden p-1.5 -ml-1 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer shrink-0"
+                className="lg:hidden p-1.5 -ml-1 text-[#475569] hover:text-link-hover hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer shrink-0"
                 aria-label="Open Navigation Menu"
                 aria-expanded={mobileNavOpen}
               >
@@ -115,8 +115,8 @@ export const AppLayout: React.FC = () => {
               </div>
             </div>
 
-            {/* Center: Global Search (Desktop & Tablet) */}
-            <div className="hidden sm:flex flex-1 max-w-[380px] mx-4 lg:mx-6 items-center relative">
+            {/* Center: Global Search (Desktop & Wide Laptop; collapses to trigger below xl) */}
+            <div className="hidden xl:flex flex-1 max-w-[380px] mx-4 lg:mx-6 items-center relative">
               <label htmlFor="global-search-input" className="sr-only">
                 Search projects, screens, users
               </label>
@@ -128,7 +128,7 @@ export const AppLayout: React.FC = () => {
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Search projects, screens, users..."
-                className="w-full pl-8 pr-12 py-1 text-xs bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] focus:border-[#244A70] rounded-md text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all shadow-xs focus:ring-1 focus:ring-[#244A70] h-8"
+                className="w-full pl-8 pr-12 py-1 text-xs bg-[#F8FAFC] focus:bg-white border border-[#CBD5E1] focus:border-focus rounded-md text-[#0F172A] placeholder-[#475569] outline-none transition-all shadow-xs focus:ring-1 focus:ring-focus h-8"
               />
               {searchValue ? (
                 <button
@@ -140,7 +140,7 @@ export const AppLayout: React.FC = () => {
                   <X className="w-3.5 h-3.5" />
                 </button>
               ) : (
-                <kbd className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.2 text-[10px] font-semibold text-[#64748B] bg-white border border-[#CBD5E1] rounded shadow-xs pointer-events-none select-none">
+                <kbd className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.2 text-[11px] font-semibold text-[#475569] bg-white border border-[#CBD5E1] rounded shadow-xs pointer-events-none select-none">
                   {shortcutText}
                 </kbd>
               )}
@@ -148,13 +148,13 @@ export const AppLayout: React.FC = () => {
 
             {/* Right: Notifications & User Account */}
             <div className="flex items-center space-x-2.5 sm:space-x-3 text-xs text-[#475569] shrink-0">
-              {/* Mobile Search Icon Button */}
+              {/* Compact Search Trigger Button (visible below xl) */}
               <button
                 type="button"
                 onClick={() => setShowMobileSearch(!showMobileSearch)}
-                className="sm:hidden p-1.5 text-[#475569] hover:text-[#244A70] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer"
+                className="xl:hidden p-1.5 text-[#475569] hover:text-link-hover hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer"
                 aria-label="Toggle Global Search"
-                title="Search"
+                title={`Search (${shortcutText})`}
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -174,8 +174,8 @@ export const AppLayout: React.FC = () => {
                     {getInitials(user?.fullName)}
                   </div>
                   <div className="hidden sm:flex flex-col text-left leading-tight">
-                    <span className="font-semibold text-xs text-[#0F172A]">{displayName}</span>
-                    <span className="text-[10px] text-[#64748B] truncate">{userRole}</span>
+                    <span className="font-semibold text-xs text-[#0F172A] max-w-[140px] truncate">{displayName}</span>
+                    <span className="hidden xl:block text-[11px] text-[#475569] truncate">{userRole}</span>
                   </div>
                   <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
                 </button>
@@ -213,9 +213,9 @@ export const AppLayout: React.FC = () => {
             </div>
           </header>
 
-          {/* Mobile Search Input Row */}
+          {/* Expandable Search Input Row (below xl) */}
           {showMobileSearch && (
-            <div className="sm:hidden bg-white border-b border-[#E2E8F0] px-4 py-2 flex items-center space-x-2 animate-fade-in">
+            <div className="xl:hidden bg-white border-b border-[#E2E8F0] px-4 py-2 flex items-center space-x-2 animate-fade-in">
               <div className="relative flex-1">
                 <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -224,7 +224,7 @@ export const AppLayout: React.FC = () => {
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder="Search projects, screens, users..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] focus:border-[#244A70] rounded-md text-[#0F172A] placeholder-[#94A3B8] outline-none"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] focus:border-focus rounded-md text-[#0F172A] placeholder-[#475569] outline-none"
                   autoFocus
                 />
               </div>
@@ -241,7 +241,7 @@ export const AppLayout: React.FC = () => {
 
 
           {/* Content Area - Full Available Workspace Width */}
-          <main className="flex-grow px-4 sm:px-6 lg:px-8 py-5 w-full min-w-0">
+          <main className="flex-grow px-4 sm:px-5 xl:px-6 2xl:px-8 py-5 w-full min-w-0">
             <ErrorBoundary>
               <React.Suspense
                 fallback={

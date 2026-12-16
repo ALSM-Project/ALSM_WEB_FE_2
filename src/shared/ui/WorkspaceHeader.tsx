@@ -39,7 +39,7 @@ export interface WorkspaceHeaderProps {
   projectName?: string;
   details?: WorkspaceDetailItem[];
   actions: WorkspaceHeaderAction[];
-  primaryActionKey?: 'upload' | 'convert' | 'export';
+  primaryActionKey?: 'upload' | 'convert' | 'export' | null;
   className?: string;
 }
 
@@ -102,7 +102,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   }, [detailsOpen, overflowOpen]);
 
   const resolvedPrimaryKey = primaryActionKey ?? actions[actions.length - 1]?.key;
-  const primaryAction = actions.find((a) => a.key === resolvedPrimaryKey) ?? actions[0];
+  const primaryAction = primaryActionKey === null ? undefined : actions.find((a) => a.key === resolvedPrimaryKey) ?? actions[0];
   const secondaryActions = actions.filter((a) => a.key !== primaryAction?.key);
 
   const visibleDetails = details.filter((d) => Boolean(d.value && d.value.trim()));
@@ -175,7 +175,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   onClick={() => setDetailsOpen((prev) => !prev)}
                   aria-expanded={detailsOpen}
                   aria-haspopup="dialog"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#244A70] hover:text-[#1B3856] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70]/30 rounded cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/30 rounded cursor-pointer whitespace-nowrap"
                 >
                   <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Workspace Details</span>
@@ -218,7 +218,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         {/* Right: Compact Action Buttons */}
         {actions.length > 0 && (
           <div className="flex items-center justify-start xl:justify-end gap-2 shrink-0">
-            <div className="hidden sm:flex flex-wrap items-center gap-2">
+            {primaryActionKey !== null && <div className="hidden sm:flex flex-wrap items-center gap-2">
               {actions.map((action) => {
                 const isPrimary = action.key === primaryAction?.key;
                 return (
@@ -232,7 +232,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                     aria-label={action.fullLabel}
                     className={`h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${
                       isPrimary
-                        ? 'bg-[#244A70] hover:bg-[#1B3856] text-white'
+                        ? 'bg-primary hover:bg-primary-hover text-white'
                         : 'border-[#DCE3EC] text-[#17263A] hover:bg-slate-50'
                     }`}
                   >
@@ -241,9 +241,9 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   </Button>
                 );
               })}
-            </div>
+            </div>}
 
-            <div className="flex sm:hidden items-center gap-2 w-full justify-between">
+            <div className={`flex items-center gap-2 w-full justify-between ${primaryActionKey === null ? '' : 'sm:hidden'}`}>
               {primaryAction && (
                 <Button
                   variant="primary"
@@ -252,7 +252,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   disabled={primaryAction.disabled || primaryAction.loading}
                   title={primaryAction.fullLabel}
                   aria-label={primaryAction.fullLabel}
-                  className="h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white whitespace-nowrap flex-1 justify-center"
+                  className="h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white whitespace-nowrap flex-1 justify-center"
                 >
                   {ACTION_ICONS[primaryAction.key]}
                   <span>{primaryAction.label}</span>

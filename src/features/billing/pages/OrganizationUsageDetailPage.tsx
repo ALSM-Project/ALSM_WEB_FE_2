@@ -175,7 +175,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
               </div>
               <p className="text-xs text-rose-700 mt-1 leading-relaxed">
                 This organization has converted <strong>{org.screenUsage}</strong> screens against an authorized entitlement limit of <strong>{org.screenCapacity}</strong> screens.
-                Conversion worker execution is <strong>BLOCKED</strong> until an authorized quota amendment or contract upgrade is provisioned.
+                Conversions are not stopped automatically. Agree on a quota amendment or contract upgrade with the customer.
               </p>
             </div>
           </div>
@@ -261,7 +261,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
               variant="primary"
               size="sm"
               onClick={() => navigate(`/admin/billing/usage/${org.organizationId}/amend-quota`)}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs font-bold text-xs"
+              className="bg-primary hover:bg-primary-hover text-white shadow-xs font-bold text-xs"
             >
               <Sliders className="w-3.5 h-3.5 mr-1.5" />
               Amend Quota
@@ -353,11 +353,11 @@ export const OrganizationUsageDetailPage: React.FC = () => {
               onClick={() => setActiveTab(tab.key as any)}
               className={`flex items-center gap-2 py-3 px-3.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                 isActive
-                  ? 'border-[#244A70] text-[#244A70] bg-blue-50/40'
+                  ? 'border-brand-accent text-link bg-brand-surface/40'
                   : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#244A70]' : 'text-slate-400'}`} />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-link' : 'text-slate-400'}`} />
               <span>{tab.label}</span>
               {typeof tab.count === 'number' && (
                 <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${isActive ? 'bg-[#244A70] text-white' : 'bg-slate-100 text-slate-600'}`}>
@@ -490,13 +490,12 @@ export const OrganizationUsageDetailPage: React.FC = () => {
           <div className="flex items-center justify-between pb-3 border-b border-[#F4F7FB]">
             <div>
               <h2 className="text-sm font-bold text-[#17263A]">Authorized Service Limits & Entitlements</h2>
-              <p className="text-xs text-[#8491A3]">Contractual capacity bounds assigned to {org.name}</p>
             </div>
             <Button
               variant="primary"
               size="sm"
               onClick={() => navigate(`/admin/billing/usage/${org.organizationId}/amend-quota`)}
-              className="bg-[#244A70] text-xs font-bold"
+              className="bg-primary text-xs font-bold"
             >
               <Sliders className="w-3.5 h-3.5 mr-1.5" />
               Amend Quota
@@ -535,7 +534,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
                     ) : screenPct >= 80 ? (
                       <Badge variant="warning">Near Limit</Badge>
                     ) : (
-                      <Badge variant="success">Normal</Badge>
+                      <span className="text-slate-600">Normal</span>
                     )}
                   </td>
                 </tr>
@@ -548,7 +547,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">{org.projectCapacity} projects</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.activeProjects} active</td>
                   <td className="py-3.5 px-4 text-emerald-700 font-bold">{org.remainingProjects} available</td>
-                  <td className="py-3.5 px-4"><Badge variant="success">Normal</Badge></td>
+                  <td className="py-3.5 px-4"><span className="text-slate-600">Normal</span></td>
                 </tr>
 
                 <tr>
@@ -559,7 +558,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">{org.storageCapacityGb} GB</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.storageUsageGb} GB</td>
                   <td className="py-3.5 px-4 text-purple-700 font-bold">{org.remainingStorageGb} GB</td>
-                  <td className="py-3.5 px-4"><Badge variant="success">Normal</Badge></td>
+                  <td className="py-3.5 px-4"><span className="text-slate-600">Normal</span></td>
                 </tr>
 
                 <tr>
@@ -570,7 +569,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">{org.concurrentJobsLimit} concurrent workers</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.activeJobs || 0} running</td>
                   <td className="py-3.5 px-4 text-slate-700 font-bold">{org.concurrentJobsLimit - (org.activeJobs || 0)} slots</td>
-                  <td className="py-3.5 px-4"><Badge variant="success">Available</Badge></td>
+                  <td className="py-3.5 px-4"><span className="text-slate-600">Available</span></td>
                 </tr>
 
                 <tr>
@@ -581,7 +580,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">10 seats</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.membersCount} assigned</td>
                   <td className="py-3.5 px-4 text-emerald-700 font-bold">{Math.max(0, 10 - org.membersCount)} seats left</td>
-                  <td className="py-3.5 px-4"><Badge variant="success">Normal</Badge></td>
+                  <td className="py-3.5 px-4"><span className="text-slate-600">Normal</span></td>
                 </tr>
               </tbody>
             </table>
@@ -677,7 +676,7 @@ export const OrganizationUsageDetailPage: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={handleContractAction}
-                className="bg-[#244A70] hover:bg-[#244A70] text-white text-xs font-bold"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold"
               >
                 {hasActiveContract ? 'Open Contract Details' : 'Create Contract Now'}
               </Button>

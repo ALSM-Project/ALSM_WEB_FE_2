@@ -6,7 +6,8 @@ import {
   ChevronLeft, ChevronRight, Trash2
 } from 'lucide-react';
 import { adminApi, OrganizationDto, EngagementTypeDto, OrganizationInvitationStatus } from '../api/admin.api';
-import { Badge, Button, Input, Modal, TableActions, TableActionItem, formatBadgeLabel } from '@/shared/ui';
+import { Badge, Button, Input, Modal, NumericInput, TableActions, TableActionItem, formatBadgeLabel, type NumericDraft } from '@/shared/ui';
+import { ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { SUPPORT_VIEW_UNAVAILABLE_MESSAGE } from '../context/SupportViewContext';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
@@ -43,7 +44,13 @@ export const OrganizationsPage: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const [newOrg, setNewOrg] = useState({
+  const [newOrg, setNewOrg] = useState<{
+    name: string;
+    domain: string;
+    adminEmail: string;
+    engagementType: string;
+    trialDays: NumericDraft;
+  }>({
     name: '',
     domain: '',
     adminEmail: '',
@@ -97,7 +104,7 @@ export const OrganizationsPage: React.FC = () => {
       setFormError('Enter a valid domain name, such as company.com.');
       return false;
     }
-    if (!Number.isInteger(newOrg.trialDays) || newOrg.trialDays < 1 || newOrg.trialDays > 3650) {
+    if (typeof newOrg.trialDays !== 'number' || !Number.isInteger(newOrg.trialDays) || newOrg.trialDays < 1 || newOrg.trialDays > 3650) {
       setFormError('Trial period must be between 1 and 3650 days.');
       return false;
     }
@@ -123,7 +130,7 @@ export const OrganizationsPage: React.FC = () => {
         domain: newOrg.domain.trim() || undefined,
         contactEmail: newOrg.adminEmail.trim().toLowerCase(),
         engagementType: newOrg.engagementType,
-        trialDays: newOrg.trialDays,
+        trialDays: newOrg.trialDays as number,
         requestId: currentRequestId,
       });
       setOrganizations((prev) => [res.organization, ...prev.filter((org) => org.id !== res.organization.id)]);
@@ -234,18 +241,18 @@ export const OrganizationsPage: React.FC = () => {
     }
   };
 
-  const getTypeBadge = (type?: string) => {
+  const renderOrganizationType = (type?: string) => {
     const normalized = (type || 'ENTERPRISE').toUpperCase();
     if (normalized === 'PARTNER') {
-      return <Badge variant="info" title="Partner Organization">Partner</Badge>;
+      return <span className="text-sm text-slate-700">Partner</span>;
     }
     if (normalized === 'STANDARD') {
-      return <Badge variant="secondary" title="Standard Organization">Standard</Badge>;
+      return <span className="text-sm text-slate-700">Standard</span>;
     }
     if (normalized === 'SELF_SERVICE' || normalized === 'PLATFORM_BASED') {
-      return <Badge variant="warning" title="Platform-Based Modernization (Self-Service)">Platform-Based</Badge>;
+      return <span className="text-sm text-slate-700">Platform-Based</span>;
     }
-    return <Badge variant="primary" title="Enterprise Organization">Enterprise</Badge>;
+    return <span className="text-sm text-slate-700">Enterprise</span>;
   };
 
   return (
@@ -275,7 +282,7 @@ export const OrganizationsPage: React.FC = () => {
                 setRequestId(window.crypto.randomUUID());
                 setShowCreateModal(true);
               }}
-              className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70] transition-colors shadow-xs cursor-pointer"
+              className="flex items-center justify-center gap-1.5 px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover transition-colors shadow-xs cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Add Organisation
@@ -311,7 +318,7 @@ export const OrganizationsPage: React.FC = () => {
               maxLength={100}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
             />
             <Search className="w-4 h-4 text-[#8491A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
           </div>
@@ -323,7 +330,7 @@ export const OrganizationsPage: React.FC = () => {
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
               >
                 <option value="ALL">All Types</option>
                 <option value="ENTERPRISE">Enterprise</option>
@@ -339,7 +346,7 @@ export const OrganizationsPage: React.FC = () => {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
               >
                 <option value="date_desc">Newest First</option>
                 <option value="date_asc">Oldest First</option>
@@ -348,22 +355,21 @@ export const OrganizationsPage: React.FC = () => {
               </select>
             </div>
 
-            {/* Status Filter */}
-            <div className="flex items-center gap-1">
-              {['ALL', 'ACTIVE', 'TRIAL', 'SUSPENDED'].map((st) => (
-                <button
-                  key={st}
-                  onClick={() => setStatusFilter(st)}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition-all ${
-                    statusFilter === st
-                      ? 'bg-[#244A70] text-white shadow-xs'
-                      : 'bg-[#F8FAFC] text-[#17263A] hover:bg-[#DCE3EC]'
-                  }`}
-                >
-                  {st.charAt(0) + st.slice(1).toLowerCase()}
-                </button>
-              ))}
-            </div>
+            {/* Status Filter (Responsive: buttons on wide, dropdown on narrow) */}
+            <ResponsiveOptionFilter
+              label="Status"
+              ariaLabel="Organization status filter"
+              collapseBelow={680}
+              showIcon={false}
+              value={statusFilter}
+              onChange={(st) => setStatusFilter(st)}
+              options={[
+                { value: 'ALL', label: 'All', dropdownLabel: 'All statuses' },
+                { value: 'ACTIVE', label: 'Active' },
+                { value: 'TRIAL', label: 'Trial' },
+                { value: 'SUSPENDED', label: 'Suspended' },
+              ]}
+            />
           </div>
         </div>
       </div>
@@ -380,13 +386,13 @@ export const OrganizationsPage: React.FC = () => {
                 <th className="py-3 px-4 text-right whitespace-nowrap min-w-[80px]">Projects</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap min-w-[90px]">Status</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap min-w-[110px]">Created Date</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap min-w-[180px]">Actions</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap min-w-[180px]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]" aria-live="polite" aria-busy={loading}>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500 font-medium">
+                  <td colSpan={7} className="align-middle py-12 text-center text-slate-500 font-medium">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Loading tenant organisations...</span>
@@ -395,13 +401,13 @@ export const OrganizationsPage: React.FC = () => {
                 </tr>
               ) : loadError ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500 font-medium">
+                  <td colSpan={7} className="align-middle py-12 text-center text-slate-500 font-medium">
                     The organisation directory could not be loaded. Use Refresh to try again.
                   </td>
                 </tr>
               ) : filteredOrgs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500 font-medium">
+                  <td colSpan={7} className="align-middle py-12 text-center text-slate-500 font-medium">
                     <Building className="w-8 h-8 mx-auto text-slate-400 mb-2" />
                     {organizations.length === 0
                       ? 'No organisations are available yet.'
@@ -483,7 +489,7 @@ export const OrganizationsPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-3 px-4 align-middle text-left whitespace-nowrap min-w-[140px]">
-                        {getTypeBadge(org.type)}
+                        {renderOrganizationType(org.type)}
                       </td>
                       <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-[#17263A] font-semibold min-w-[80px]">
                         <span className="inline-flex items-center justify-end gap-1.5">
@@ -503,7 +509,7 @@ export const OrganizationsPage: React.FC = () => {
                       <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-slate-500 min-w-[110px]">
                         {new Date(org.createdAt).toLocaleDateString()}
                       </td>
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap min-w-[180px]" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap min-w-[180px]" onClick={(e) => e.stopPropagation()}>
                         <TableActions actions={rowActions} maxVisible={2} />
                       </td>
                     </tr>
@@ -532,7 +538,7 @@ export const OrganizationsPage: React.FC = () => {
                     setPageSize(parseInt(e.target.value) || 10);
                     setCurrentPage(1);
                   }}
-                  className="px-2.5 py-1 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 text-xs font-semibold outline-none focus:border-[#244A70] cursor-pointer shadow-2xs"
+                  className="px-2.5 py-1 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 text-xs font-semibold outline-none focus:border-focus cursor-pointer shadow-2xs"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>
@@ -566,7 +572,7 @@ export const OrganizationsPage: React.FC = () => {
                         onClick={() => setCurrentPage(pageNum)}
                         className={`min-w-7 h-7 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                           currentPage === pageNum
-                            ? 'bg-[#244A70] text-white shadow-2xs'
+                            ? 'bg-primary text-white shadow-2xs'
                             : 'bg-white border border-[#DCE3EC] text-slate-700 hover:bg-[#F8FAFC] shadow-2xs'
                         }`}
                       >
@@ -665,7 +671,7 @@ export const OrganizationsPage: React.FC = () => {
                 <select
                   value={newOrg.engagementType}
                   onChange={(e) => setNewOrg({ ...newOrg, engagementType: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   {(engagementTypes.filter((type) => type.isActive).length
                     ? engagementTypes.filter((type) => type.isActive).map((type) => type.name)
@@ -675,10 +681,14 @@ export const OrganizationsPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Trial Period (Days)</label>
-                <Input
-                  type="number"
+                <NumericInput
+                  integer
+                  min={1}
+                  max={3650}
+                  required
+                  validateOnBlur
                   value={newOrg.trialDays}
-                  onChange={(e) => setNewOrg({ ...newOrg, trialDays: parseInt(e.target.value) || 30 })}
+                  onValueChange={(trialDays) => setNewOrg({ ...newOrg, trialDays })}
                 />
               </div>
             </div>
@@ -697,7 +707,7 @@ export const OrganizationsPage: React.FC = () => {
                 type="submit"
                 variant="primary"
                 size="sm"
-                className="bg-[#244A70] hover:bg-[#244A70] text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 <span>Continue to Review</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />

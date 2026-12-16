@@ -202,7 +202,7 @@ export const BankAccountsSection: React.FC<BankAccountsSectionProps> = ({ showHe
               variant="primary"
               size="md"
               onClick={handleOpenAdd}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Add Bank Account</span>

@@ -118,7 +118,7 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({
                 <button
                   type="button"
                   onClick={assistance.action.onClick}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#244A70] hover:text-[#14283F] underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70]/30 rounded"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-link hover:text-[#14283F] underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/30 rounded"
                 >
                   {assistance.action.icon && <span aria-hidden="true">{assistance.action.icon}</span>}
                   <span>{assistance.action.label}</span>

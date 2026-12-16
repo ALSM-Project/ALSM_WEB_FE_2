@@ -167,7 +167,7 @@ export const CommandPaletteModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   onClick={() => handleSelect(item)}
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`flex items-center justify-between px-3 py-2 rounded-md text-xs cursor-pointer transition-colors ${
-                    isSelected ? 'bg-[#EEF1F6] text-[#244A70] font-semibold' : 'hover:bg-[#F8FAFC] text-[#17263A]'
+                    isSelected ? 'bg-brand-subtle text-link font-semibold' : 'hover:bg-[#F8FAFC] text-[#17263A]'
                   }`}
                 >
                   <div className="flex items-center gap-3">

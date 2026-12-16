@@ -54,23 +54,17 @@ export function LiveQueueOrderPanel({ identity }: { identity: string }) {
       aria-label="Live queue order"
       className="rounded-xl bg-white border border-slate-200 p-4 shadow-xs space-y-3"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <ListOrdered className="w-4 h-4 text-[#244A70]" />
-            <h2 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
-              Live Queue Order
-            </h2>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Fair queueing between organizations
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Each batch is up to 5 programs. Every organization&apos;s first waiting batch is served
-            before any organization&apos;s second batch, so a large submission cannot block others.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ListOrdered className="w-4 h-4 text-[#244A70]" />
+          <h2 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
+            Live Queue Order
+          </h2>
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Fair queueing
+          </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-semibold">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
           <span className="px-2 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
             Running batches: {query.data?.running ?? 0}
           </span>
@@ -90,10 +84,7 @@ export function LiveQueueOrderPanel({ identity }: { identity: string }) {
       ) : query.isError ? (
         <p className="text-xs text-rose-700">Live queue order is unavailable right now.</p>
       ) : items.length === 0 ? (
-        <p className="text-xs text-slate-500">
-          The conversion queue is empty. Start conversions from two organizations to watch their
-          batches interleave here (refreshes every 2 seconds).
-        </p>
+        <p className="text-xs text-slate-500">No jobs in queue.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">

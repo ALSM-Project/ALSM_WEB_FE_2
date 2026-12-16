@@ -53,7 +53,7 @@ const IndeterminateCheckbox: React.FC<{
       onChange={onChange}
       title={title}
       aria-label={ariaLabel}
-      className="w-4 h-4 rounded text-[#244A70] focus:ring-[#244A70] border-[#DCE3EC] cursor-pointer disabled:cursor-not-allowed shrink-0"
+      className="w-4 h-4 rounded text-[#244A70] focus:ring-focus border-[#DCE3EC] cursor-pointer disabled:cursor-not-allowed shrink-0"
     />
   );
 };
@@ -432,32 +432,27 @@ export const RolesPage: React.FC = () => {
     <div className="flex flex-col gap-4 w-full lg:h-[calc(100vh-6rem)] lg:max-h-[calc(100vh-6rem)] min-h-0">
       {/* Header Bar */}
       <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCE3EC] pb-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#17263A] tracking-tight">
-            Roles & Permissions Management
-          </h1>
-          <p className="text-sm text-[#526071] mt-0.5">
-            Configure access control policies, system capabilities, and role assignments
-          </p>
-        </div>
+        <h1 className="text-xl sm:text-2xl font-bold text-[#17263A] tracking-tight">
+          Roles & Permissions
+        </h1>
 
         {canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsCreatePermModalOpen(true)}
-              className="h-8 px-3.5 bg-white border border-[#244A70] text-[#244A70] rounded-lg text-xs font-semibold hover:bg-[#EEF1F6] transition-colors shadow-2xs cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="h-8 px-3.5 bg-white border border-[#244A70] text-link rounded-lg text-xs font-semibold hover:bg-[#EEF1F6] transition-colors shadow-2xs cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <KeyRound className="w-3.5 h-3.5 shrink-0" />
-              <span>Create New Permission</span>
+              <span>Create permission</span>
             </button>
             <button
               type="button"
               onClick={() => setIsCreateModalOpen(true)}
-              className="h-8 px-3.5 bg-[#244A70] text-white rounded-lg text-xs font-semibold hover:bg-[#1B3856] transition-colors shadow-2xs cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="h-8 px-3.5 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-hover transition-colors shadow-2xs cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span>Create New Role</span>
+              <span>Create role</span>
             </button>
           </div>
         )}
@@ -536,34 +531,26 @@ export const RolesPage: React.FC = () => {
                     onClick={() => handleSelectRole(role.id)}
                     className={`group relative p-3 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-[#244A70] bg-[#EEF4FB] ring-1 ring-[#244A70]/20 shadow-xs'
+                        ? 'border-brand-accent bg-brand-surface ring-1 ring-focus/20 shadow-xs'
                         : 'border-[#DCE3EC] bg-white hover:border-[#B8C7D9] hover:bg-slate-50/60'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-sm text-[#17263A] truncate">
-                            {role.name}
-                          </span>
-                          {role.isSystem && (
-                            <span className="px-2 py-0.5 text-xs font-bold rounded bg-[#17263A] text-white shrink-0">
-                              SYSTEM
-                            </span>
-                          )}
-                        </div>
-                        {role.description && (
-                          <p className="text-xs text-[#526071] line-clamp-1 mt-0.5">
-                            {role.description}
-                          </p>
-                        )}
+                        <button
+                          type="button"
+                          aria-current={isSelected ? 'true' : undefined}
+                          className="block max-w-full truncate text-left text-sm font-bold text-[#17263A] focus-visible:outline-2 focus-visible:outline-focus"
+                        >
+                          {role.name}
+                        </button>
                         <span className="inline-block text-xs font-semibold text-[#244A70] mt-1.5">
                           {role.permissionCount !== undefined ? role.permissionCount : '—'} Permissions
                         </span>
                       </div>
 
                       {canManage && (
-                        <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center gap-0.5 shrink-0 bg-white/90 backdrop-blur-2xs rounded-lg p-0.5 border border-[#DCE3EC] shadow-2xs">
+                        <div className="lg:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center gap-0.5 shrink-0">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -573,7 +560,7 @@ export const RolesPage: React.FC = () => {
                               setEditRoleDesc(role.description || '');
                               setIsEditModalOpen(true);
                             }}
-                            className="p-1 text-[#526071] hover:text-[#244A70] rounded-md hover:bg-[#EEF1F6] transition-colors cursor-pointer"
+                            className="p-1 text-[#526071] hover:text-link-hover rounded-md hover:bg-[#EEF1F6] transition-colors cursor-pointer"
                             title="Edit Role Details"
                             aria-label={`Edit ${role.name}`}
                           >
@@ -610,26 +597,23 @@ export const RolesPage: React.FC = () => {
               <div className="shrink-0 border-b border-[#DCE3EC] p-5 space-y-3 bg-white rounded-t-2xl">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base sm:text-lg font-bold text-[#17263A]">
-                        {selectedRole.name} Permissions <span className="text-xs font-normal text-[#526071] font-mono">({selectedRole.id})</span>
-                      </h3>
-                      {selectedRole.isSystem && (
-                        <span className="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
-                          System Role
-                        </span>
-                      )}
-                    </div>
+                    <h3 className="text-base sm:text-lg font-bold text-[#17263A]">
+                      {selectedRole.name} permissions
+                    </h3>
+                    <p className="mt-0.5 break-words text-xs text-[#526071]">
+                      {selectedRole.isSystem && 'System role · '}
+                      Role ID <code>{selectedRole.id}</code>
+                    </p>
                     {selectedRole.description && (
-                      <p className="text-sm text-[#526071] mt-0.5 line-clamp-1 max-w-2xl">
+                      <p className="text-sm text-[#526071] mt-0.5 break-words max-w-2xl">
                         {selectedRole.description}
                       </p>
                     )}
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap shrink-0">
-                    <span className="text-xs text-[#244A70] font-semibold bg-[#EEF1F6] px-3 py-1.5 rounded-lg border border-[#DCE3EC]">
-                      {unsavedPermissions.length} Active Permissions
+                    <span className="text-xs font-medium text-[#526071]">
+                      {unsavedPermissions.length} active permissions
                     </span>
 
                     {canManage && (
@@ -641,7 +625,7 @@ export const RolesPage: React.FC = () => {
                           setEditRoleDesc(selectedRole.description || '');
                           setIsEditModalOpen(true);
                         }}
-                        className="h-8 px-3 rounded-lg text-xs font-semibold text-[#244A70] bg-white hover:bg-[#EEF1F6] border border-[#DCE3EC] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                        className="h-8 px-3 rounded-lg text-xs font-semibold text-link bg-white hover:bg-[#EEF1F6] border border-[#DCE3EC] transition-colors cursor-pointer inline-flex items-center gap-1.5"
                         title="Edit Role Details"
                       >
                         <Edit2 className="w-3.5 h-3.5 shrink-0" />
@@ -671,7 +655,7 @@ export const RolesPage: React.FC = () => {
                         disabled={!hasUnsavedChanges || updateRolePermissionsMutation.isPending}
                         className={`h-8 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all shadow-xs ${
                           hasUnsavedChanges
-                            ? 'bg-[#244A70] text-white hover:bg-[#1B3856] cursor-pointer ring-2 ring-[#244A70]/20'
+                            ? 'bg-primary text-white hover:bg-primary-hover cursor-pointer ring-2 ring-[#244A70]/20'
                             : 'bg-[#EEF1F6] text-[#526071] border border-[#DCE3EC] cursor-not-allowed'
                         }`}
                       >
@@ -680,7 +664,7 @@ export const RolesPage: React.FC = () => {
                         ) : (
                           <Save className="w-3.5 h-3.5 shrink-0" />
                         )}
-                        <span>Save Permission Changes</span>
+                        <span>Save changes</span>
                       </button>
                     )}
                   </div>
@@ -797,6 +781,9 @@ export const RolesPage: React.FC = () => {
                           <div className="pt-2 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2.5">
                             {perms.map((perm) => {
                               const isChecked = unsavedPermissions.includes(perm.key);
+                              const permissionName = perm.label || perm.name || perm.key;
+                              const description = perm.description?.trim();
+                              const hasDetails = description && description !== permissionName && description !== perm.key;
                               return (
                                 <div
                                   key={perm.key}
@@ -816,23 +803,26 @@ export const RolesPage: React.FC = () => {
                                       checked={isChecked}
                                       disabled={!canManage}
                                       onChange={() => handleTogglePermission(perm.key)}
-                                      aria-label={perm.label || perm.name || perm.key}
-                                      className="mt-0.5 rounded text-[#244A70] focus:ring-[#244A70] w-4 h-4 cursor-pointer shrink-0 border-[#DCE3EC]"
+                                      aria-label={permissionName}
+                                      className="mt-0.5 rounded text-[#244A70] focus:ring-focus w-4 h-4 cursor-pointer shrink-0 border-[#DCE3EC]"
                                     />
                                     <div className="space-y-0.5 min-w-0 flex-1 pr-6">
-                                      <div className="font-semibold text-sm text-[#17263A] truncate">
-                                        {perm.label || perm.name || perm.key}
+                                      <div className="font-semibold text-sm text-[#17263A] break-words">
+                                        {permissionName}
                                       </div>
-                                      <code className="text-xs text-slate-700 font-mono px-1.5 py-0.5 rounded bg-slate-100 inline-block">
+                                      <code className="text-xs text-slate-700 font-mono px-1.5 py-0.5 rounded bg-slate-100 inline-block break-all">
                                         {perm.key}
                                       </code>
-                                      {perm.description && (
-                                        <p className="text-xs text-[#526071] mt-1 line-clamp-2 leading-relaxed">
-                                          {perm.description}
-                                        </p>
-                                      )}
                                     </div>
                                   </label>
+                                  {hasDetails && (
+                                    <details className="mt-1.5 ml-6.5 text-xs text-[#526071]">
+                                      <summary aria-label={`About ${permissionName}`} className="w-fit cursor-pointer">
+                                        Details
+                                      </summary>
+                                      <p className="mt-1 break-words leading-relaxed">{description}</p>
+                                    </details>
+                                  )}
 
                                   {canManage && (
                                     <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center gap-0.5 bg-white/90 backdrop-blur-2xs rounded-md p-0.5 border border-[#DCE3EC] shadow-2xs">
@@ -892,16 +882,16 @@ export const RolesPage: React.FC = () => {
       {isCreatePermModalOpen && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#17263A]/70 backdrop-blur-xs p-4 animate-fade-in">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl border border-[#DCE3EC] space-y-4">
-            <h3 className="text-base font-bold text-[#17263A]">Create New System Permission</h3>
+            <h3 className="text-base font-bold text-[#17263A]">Create permission</h3>
             <form noValidate onSubmit={handleCreatePermissionSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#17263A] mb-1">Permission Key (e.g. reports.export)</label>
+                <label className="block text-xs font-semibold text-[#17263A] mb-1">Permission key</label>
                 <input
                   type="text"
                   placeholder="e.g. reports.export"
                   value={newPermKey}
                   onChange={(e) => setNewPermKey(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none font-mono"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none font-mono"
                   required
                 />
               </div>
@@ -912,7 +902,7 @@ export const RolesPage: React.FC = () => {
                   placeholder="e.g. Export System Reports"
                   value={newPermLabel}
                   onChange={(e) => setNewPermLabel(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
                   required
                 />
               </div>
@@ -923,7 +913,7 @@ export const RolesPage: React.FC = () => {
                   placeholder="e.g. Reports or Analytics or Dashboard"
                   value={newPermGroup}
                   onChange={(e) => setNewPermGroup(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
                   required
                 />
               </div>
@@ -933,7 +923,7 @@ export const RolesPage: React.FC = () => {
                   placeholder="Describe what this permission allows..."
                   value={newPermDesc}
                   onChange={(e) => setNewPermDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none h-20"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none h-20"
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -947,7 +937,7 @@ export const RolesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={createPermissionMutation.isPending}
-                  className="px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70] disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {createPermissionMutation.isPending && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>Create Permission</span>
@@ -979,7 +969,7 @@ export const RolesPage: React.FC = () => {
                   type="text"
                   value={editPermLabel}
                   onChange={(e) => setEditPermLabel(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
                   required
                 />
               </div>
@@ -989,7 +979,7 @@ export const RolesPage: React.FC = () => {
                   type="text"
                   value={editPermGroup}
                   onChange={(e) => setEditPermGroup(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
                   required
                 />
               </div>
@@ -998,7 +988,7 @@ export const RolesPage: React.FC = () => {
                 <textarea
                   value={editPermDesc}
                   onChange={(e) => setEditPermDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none h-20"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none h-20"
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -1012,7 +1002,7 @@ export const RolesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={updatePermissionMutation.isPending}
-                  className="px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70] disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {updatePermissionMutation.isPending && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>Save Changes</span>
@@ -1057,7 +1047,7 @@ export const RolesPage: React.FC = () => {
       {isCreateModalOpen && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#17263A]/70 backdrop-blur-xs p-4 animate-fade-in">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl border border-[#DCE3EC] space-y-4">
-            <h3 className="text-base font-bold text-[#17263A]">Create New Custom Role</h3>
+            <h3 className="text-base font-bold text-[#17263A]">Create role</h3>
             <form noValidate onSubmit={handleCreateRoleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Role Key (Stable Identifier)</label>
@@ -1066,7 +1056,7 @@ export const RolesPage: React.FC = () => {
                   placeholder="e.g. PROJECT_MANAGER"
                   value={newRoleKey}
                   onChange={(e) => setNewRoleKey(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none uppercase font-mono"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none uppercase font-mono"
                   required
                 />
               </div>
@@ -1077,7 +1067,7 @@ export const RolesPage: React.FC = () => {
                   placeholder="e.g. Project Manager"
                   value={newRoleName}
                   onChange={(e) => setNewRoleName(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
                   required
                 />
               </div>
@@ -1087,7 +1077,7 @@ export const RolesPage: React.FC = () => {
                   placeholder="Describe operational responsibilities..."
                   value={newRoleDesc}
                   onChange={(e) => setNewRoleDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none h-20"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none h-20"
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -1101,7 +1091,7 @@ export const RolesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={createRoleMutation.isPending}
-                  className="px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70] disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {createRoleMutation.isPending && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>Create Role</span>
@@ -1133,7 +1123,7 @@ export const RolesPage: React.FC = () => {
                   type="text"
                   value={editRoleName}
                   onChange={(e) => setEditRoleName(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
                   required
                 />
               </div>
@@ -1142,7 +1132,7 @@ export const RolesPage: React.FC = () => {
                 <textarea
                   value={editRoleDesc}
                   onChange={(e) => setEditRoleDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-[#244A70] outline-none h-20"
+                  className="w-full px-3.5 py-2 border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none h-20"
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -1156,7 +1146,7 @@ export const RolesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={updateRoleMutation.isPending}
-                  className="px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#244A70] disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {updateRoleMutation.isPending && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>Save Changes</span>

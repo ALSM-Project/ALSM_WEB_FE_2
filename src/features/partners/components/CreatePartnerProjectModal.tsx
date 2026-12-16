@@ -161,7 +161,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
             <select
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
-              className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
             >
               {availablePartners.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -194,7 +194,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="Outline legacy system characteristics, batch windows, or modernization guidelines..."
-            className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] resize-none"
+            className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus resize-none"
           />
         </div>
 
@@ -288,7 +288,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
           <select
             value={targetFramework}
             onChange={(e) => setTargetFramework(e.target.value)}
-            className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+            className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
           >
             {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
               <>

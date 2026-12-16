@@ -78,10 +78,6 @@ export const CreatePartnerPage: React.FC = () => {
   return (
     <div className="max-w-4xl space-y-4">
       {/* Context Subtitle (without duplicate page title or inner breadcrumbs) */}
-      <p className="text-xs text-[#8491A3]">
-        Set up a new enterprise partner workspace, configure dedicated SLA tiers, and assign internal conversion leads.
-      </p>
-
       {/* Main Form Card */}
       <div className="rounded-2xl border border-[#DCE3EC] bg-white p-6 sm:p-7 shadow-2xs">
         <form noValidate onSubmit={handleSubmit} className="space-y-6">
@@ -183,7 +179,7 @@ export const CreatePartnerPage: React.FC = () => {
                   id="engagement-tier-select"
                   value={engagementType}
                   onChange={(e) => setEngagementType(e.target.value)}
-                  className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Dedicated Modernization">Dedicated Modernization (4h SLA)</option>
                   <option value="Enterprise SLA">Enterprise SLA (2h SLA, 24/7 Priority)</option>
@@ -200,7 +196,7 @@ export const CreatePartnerPage: React.FC = () => {
                   id="assigned-specialist-select"
                   value={assignedStaff}
                   onChange={(e) => setAssignedStaff(e.target.value)}
-                  className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="">Not assigned</option>
                   {staffOptions.map((m) => (

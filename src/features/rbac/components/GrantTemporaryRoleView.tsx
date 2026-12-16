@@ -504,7 +504,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   setSelectedStaff(null);
                 }
               }}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
             >
               <option value="">Select an eligible staff member...</option>
               {(staffList.length > 0 ? staffList : existingUsers).map((u) => (
@@ -525,7 +525,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search staff by name, email, or employee ID..."
-                  className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 />
                 {search && (
                   <button
@@ -545,7 +545,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                     setDepartmentFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -563,7 +563,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                     setRoleFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Roles</option>
                   {roleOptions.map((r) => (
@@ -581,7 +581,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                     setAccountStatusFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
@@ -597,7 +597,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                     setEligibilityFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Eligibility</option>
                   <option value="ELIGIBLE">Eligible Only</option>
@@ -643,7 +643,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                         <th className="py-2.5 px-2">Baseline Roles</th>
                         <th className="py-2.5 px-2">Status</th>
                         <th className="py-2.5 px-2">Eligibility</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
+                        <th className="py-2.5 px-3 text-center">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DCE3EC]">
@@ -655,7 +655,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                             onClick={() => handleSelectStaff(st)}
                             className={`cursor-pointer transition-colors ${
                               isSelected
-                                ? 'bg-blue-50/70 border-l-4 border-l-[#244A70]'
+                                ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent'
                                 : 'hover:bg-slate-50'
                             }`}
                           >
@@ -715,7 +715,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                                 </span>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-right">
+                            <td className="align-middle py-2.5 px-3 text-center">
                               {isSelected ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#244A70] text-white rounded text-xs font-semibold">
                                   <Check className="w-3 h-3" />
@@ -724,7 +724,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                               ) : (
                                 <button
                                   type="button"
-                                  className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-[#244A70] text-[#17263A] hover:text-[#244A70] rounded text-xs font-medium transition-colors"
+                                  className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-brand-accent text-[#17263A] hover:text-link-hover rounded text-xs font-medium transition-colors"
                                 >
                                   Select
                                 </button>
@@ -846,7 +846,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
             <select
               value={selectedRoleCode}
               onChange={(e) => setSelectedRoleCode(e.target.value.toLowerCase())}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             >
               {safeCatalog.map((r) => (
                 <option key={r.id} value={r.code.toLowerCase()}>
@@ -867,7 +867,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                     onClick={() => setSelectedRoleCode(role.code.toLowerCase())}
                     className={`p-3.5 rounded-lg border-l-4 transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-blue-50/70 border-l-[#244A70]'
+                        ? 'bg-brand-surface/70 border-l-brand-accent'
                         : 'bg-[#F8FAFC] border-l-slate-300 hover:bg-slate-100/70'
                     }`}
                   >
@@ -918,7 +918,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                     onClick={() => setDurationHours(hrs)}
                     className={`p-3 rounded-xl border text-center font-bold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#244A70] text-white border-[#244A70] shadow-xs'
+                        ? 'bg-primary text-white border-brand-accent shadow-xs'
                         : 'bg-[#F8FAFC] text-[#17263A] border-[#DCE3EC] hover:bg-slate-100'
                     }`}
                   >
@@ -959,7 +959,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setTargetProjectId('')}
-                      className="text-[11px] font-semibold text-[#244A70] hover:underline shrink-0 cursor-pointer"
+                      className="text-[11px] font-semibold text-link hover:underline shrink-0 cursor-pointer"
                     >
                       Clear
                     </button>
@@ -1009,7 +1009,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
               placeholder="Provide operational rationale for this temporary elevation (e.g. ticket ID, batch queue coverage)..."
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             />
           </div>
         </div>
@@ -1076,7 +1076,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               id="confirm-elevation-checkbox"
               checked={confirmCheckbox}
               onChange={(e) => setConfirmCheckbox(e.target.checked)}
-              className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-[#244A70] cursor-pointer"
+              className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#244A70] focus:ring-focus cursor-pointer"
             />
             <label
               htmlFor="confirm-elevation-checkbox"

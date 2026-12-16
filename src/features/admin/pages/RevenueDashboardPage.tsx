@@ -150,7 +150,7 @@ export const RevenueDashboardPage: React.FC = () => {
       )}
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Total Realised Revenue */}
         <Card variant="default" padding="md" className="bg-white border-[#DCE3EC]">
           <div className="flex items-center justify-between">
@@ -315,7 +315,7 @@ export const RevenueDashboardPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-xs">
           <div className="py-1">
             <span className="text-xs uppercase font-bold text-slate-600">Total Bank Volume</span>
             <div className="text-xl font-bold text-[#17263A] mt-1">{formatVnd(bankTransferTotal)}</div>
@@ -349,9 +349,6 @@ export const RevenueDashboardPage: React.FC = () => {
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#17263A]">
               Confirmed Contracts & Realised Payment Ledger
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Live ledger of executed enterprise agreements and verified settlement receipts.
-            </p>
           </div>
           <span className="text-xs font-mono text-emerald-700 font-bold">
             {transactions.length} Settled Transactions

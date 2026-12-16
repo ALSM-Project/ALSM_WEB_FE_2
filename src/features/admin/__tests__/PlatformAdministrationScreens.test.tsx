@@ -386,7 +386,7 @@ describe('Platform Administration UI Enhancements', () => {
 
       // Authoritative Live Ledger
       await waitFor(() => { expect(screen.getByText('Confirmed Contracts & Realised Payment Ledger')).toBeInTheDocument(); });
-      expect(screen.getByText(/Live ledger of executed enterprise agreements/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Live ledger of executed enterprise agreements/i)).not.toBeInTheDocument();
 
       // Realised revenue KPI
       expect(screen.getByText('398.000 VND')).toBeInTheDocument();

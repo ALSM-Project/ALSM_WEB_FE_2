@@ -117,7 +117,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
               variant="primary"
               size="sm"
               onClick={() => setIsRegisterModalOpen(true)}
-              className="flex items-center gap-1.5 bg-[#244A70] hover:bg-[#244A70] text-white text-xs font-medium h-8 shadow-xs"
+              className="flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium h-8 shadow-xs"
             >
               <Plus className="w-4 h-4" /> Add Partner
             </Button>
@@ -261,7 +261,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by name, domain, email..."
-            className="w-full h-8 pl-9 pr-3 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-[#244A70] rounded-md text-slate-900 placeholder-slate-400 outline-none focus:ring-1 focus:ring-[#244A70] transition-colors"
+            className="w-full h-8 pl-9 pr-3 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-focus rounded-md text-slate-900 placeholder-slate-400 outline-none focus:ring-1 focus:ring-focus transition-colors"
           />
         </div>
 
@@ -272,7 +272,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-[#244A70] rounded-md px-2.5 text-slate-700 outline-none focus:ring-1 focus:ring-[#244A70] font-medium transition-colors"
+            className="h-8 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-focus rounded-md px-2.5 text-slate-700 outline-none focus:ring-1 focus:ring-focus font-medium transition-colors"
           >
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE">Active</option>
@@ -293,13 +293,13 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
               <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Conversion Lead</th>
               <th className="py-3 px-4 text-right whitespace-nowrap">Projects</th>
               <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
-              <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+              <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-500">
+                <td colSpan={6} className="align-middle py-12 text-center text-slate-500">
                   <div className="flex items-center justify-center gap-2">
                     <RefreshCw className="w-4 h-4 animate-spin text-[#244A70]" />
                     <span className="text-xs">Loading partner accounts...</span>
@@ -308,7 +308,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-500">
+                <td colSpan={6} className="align-middle py-12 text-center text-slate-500">
                   <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                   <p className="font-semibold text-sm text-slate-800">No partner organizations found</p>
                   <p className="text-xs text-slate-500 mt-1">Try adjusting your search criteria or register a new partner.</p>
@@ -325,7 +325,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                     <div>
                       <button
                         onClick={() => navigate(`/partners/${partner.id}`)}
-                        className="font-semibold text-sm text-slate-900 group-hover:text-[#244A70] hover:underline text-left block transition-colors cursor-pointer"
+                        className="font-semibold text-sm text-slate-900 group-hover:text-link-hover hover:underline text-left block transition-colors cursor-pointer"
                       >
                         {partner.name}
                       </button>
@@ -353,8 +353,8 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                   <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                     <PartnerStatusBadge status={partner.status} type="partner" />
                   </td>
-                  <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-1.5">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -362,7 +362,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                           e.stopPropagation();
                           navigate(`/partners/${partner.id}`);
                         }}
-                        className="text-xs text-[#244A70] hover:bg-blue-50/60 transition-colors font-semibold h-7"
+                        className="text-xs text-link hover:bg-blue-50/60 transition-colors font-semibold h-7"
                       >
                         View Details
                       </Button>
@@ -375,7 +375,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                             setSelectedProjectPartner(partner);
                             setIsCreateProjectModalOpen(true);
                           }}
-                          className="text-xs flex items-center gap-1 border-slate-200 text-[#244A70] hover:bg-blue-50/60 font-semibold h-7"
+                          className="text-xs flex items-center gap-1 border-slate-200 text-link hover:bg-blue-50/60 font-semibold h-7"
                         >
                           <Plus className="w-3 h-3" /> New Project
                         </Button>
