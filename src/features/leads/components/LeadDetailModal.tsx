@@ -284,7 +284,7 @@ export const LeadDetailModal: React.FC<LeadDetailModalProps> = ({
                   <span className="text-[#8491A3] w-20">Email:</span>
                   <a
                     href={`mailto:${lead.contactEmail}`}
-                    className="text-[#244A70] hover:underline flex items-center gap-1"
+                    className="text-link hover:underline flex items-center gap-1"
                   >
                     <Mail className="w-3 h-3" />
                     {lead.contactEmail}
@@ -295,7 +295,7 @@ export const LeadDetailModal: React.FC<LeadDetailModalProps> = ({
                     <span className="text-[#8491A3] w-20">Phone:</span>
                     <a
                       href={`tel:${lead.contactPhone}`}
-                      className="text-[#244A70] hover:underline flex items-center gap-1"
+                      className="text-link hover:underline flex items-center gap-1"
                     >
                       <Phone className="w-3 h-3" />
                       {lead.contactPhone}
@@ -576,7 +576,7 @@ export const LeadDetailModal: React.FC<LeadDetailModalProps> = ({
                 id="open-send-quote-btn"
                 onClick={() => onSendQuote(lead)}
                   disabled={!detailsQuery.data}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#244A70] text-white hover:bg-[#244A70] transition-colors cursor-pointer shadow-sm"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer shadow-sm"
               >
                 <Send className="w-3.5 h-3.5" />
                 Send Quote

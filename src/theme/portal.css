@@ -1,0 +1,43 @@
+/* Preserve the navigation surface rendered by this portal. */
+:root {
+  --sidebar-background-rgb: var(--brand-primary-rgb);
+  --sidebar-foreground-rgb: var(--brand-foreground-rgb);
+  --sidebar-icon-rgb: var(--brand-light-rgb);
+  --sidebar-hover-background-rgb: var(--brand-hover-rgb);
+  --sidebar-active-background-rgb: var(--brand-active-rgb);
+  --sidebar-active-foreground-rgb: var(--brand-foreground-rgb);
+  --sidebar-border-rgb: 32 57 84;
+  --sidebar-focus-rgb: var(--brand-light-rgb);
+  --header-background: var(--color-surface);
+  --header-foreground: var(--color-text-primary);
+  --navigation-background: rgb(var(--sidebar-background-rgb));
+}
+
+.alsm-sidebar {
+  background-color: var(--navigation-background);
+  color: rgb(var(--sidebar-foreground-rgb));
+  --color-focus-rgb: var(--sidebar-focus-rgb);
+  --color-focus: rgb(var(--sidebar-focus-rgb));
+}
+
+/* The same navigation colors apply when the sidebar is expanded or in its mobile drawer. */
+.alsm-sidebar.border-sidebar-border,
+.alsm-sidebar .border-sidebar-border {
+  border-color: rgb(var(--sidebar-border-rgb));
+}
+
+.alsm-sidebar :where(.text-sidebar-icon) {
+  color: rgb(var(--sidebar-icon-rgb));
+}
+
+.alsm-sidebar :where(.bg-sidebar-active) {
+  background-color: rgb(var(--sidebar-active-background-rgb));
+}
+
+.alsm-sidebar :where(.text-sidebar-active-foreground) {
+  color: rgb(var(--sidebar-active-foreground-rgb));
+}
+
+.alsm-sidebar :where(.hover\:bg-sidebar-hover):hover {
+  background-color: rgb(var(--sidebar-hover-background-rgb));
+}

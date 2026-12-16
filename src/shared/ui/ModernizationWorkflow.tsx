@@ -258,7 +258,7 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
                     <p
                       className={`text-xs font-bold transition-colors ${
                         isCurrent
-                          ? 'text-[#244A70]'
+                          ? 'text-link'
                           : isCompleted
                           ? 'text-[#17263A]'
                           : 'text-slate-600 group-hover:text-[#17263A]'
@@ -311,7 +311,7 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
                   !isReachable
                     ? 'opacity-55 cursor-not-allowed text-slate-500'
                     : isCurrent
-                    ? 'bg-[#EEF1F6] text-[#244A70]'
+                    ? 'bg-[#EEF1F6] text-link'
                     : 'hover:bg-[#F4F7FB] text-[#17263A]'
                 }`}
               >
@@ -353,7 +353,7 @@ export const ModernizationWorkflow: React.FC<ModernizationWorkflowProps> = ({
           <button
             type="button"
             onClick={onActionClick}
-            className="inline-flex items-center space-x-1 font-semibold text-[#244A70] hover:text-[#1B3856] hover:underline shrink-0 cursor-pointer"
+            className="inline-flex items-center space-x-1 font-semibold text-link hover:text-link-hover hover:underline shrink-0 cursor-pointer"
           >
             <span>{actionLabel ?? 'Open Project'}</span>
             <ArrowRight className="w-3.5 h-3.5" />

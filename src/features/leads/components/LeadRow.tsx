@@ -61,7 +61,7 @@ export const LeadRow: React.FC<LeadRowProps> = ({ lead, onSelect }) => {
       }}
       tabIndex={onSelect ? 0 : undefined}
       aria-label={onSelect ? `View details for ${lead.companyName}, ${lead.contactName}` : undefined}
-      className="group border-b border-[#DCE3EC] hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#244A70] transition-colors duration-150 cursor-pointer"
+      className="group border-b border-[#DCE3EC] hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-focus transition-colors duration-150 cursor-pointer"
     >
       {/* Company + Primary Contact */}
       <td className="px-3.5 sm:px-5 py-3.5">

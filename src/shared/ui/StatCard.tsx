@@ -5,6 +5,7 @@ export interface StatCardProps {
   label: string;
   value: string | number;
   subtext?: React.ReactNode;
+  compact?: boolean;
   icon?: LucideIcon;
   trend?: {
     value: string | number;
@@ -19,6 +20,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   label,
   value,
   subtext,
+  compact = false,
   icon: Icon,
   trend,
   onClick,
@@ -37,11 +39,13 @@ export const StatCard: React.FC<StatCardProps> = ({
       } ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 truncate">
+        <span className={compact ? "text-xs font-semibold text-slate-600" : "text-xs font-semibold uppercase tracking-wider text-slate-600 truncate"}>
           {label}
         </span>
         {Icon && (
-          <div className="w-8 h-8 rounded-md bg-[#EEF1F6] text-[#244A70] flex items-center justify-center shrink-0">
+          <div aria-hidden="true" className={compact
+            ? 'text-slate-600 shrink-0'
+            : 'w-8 h-8 rounded-md bg-[#EEF1F6] text-[#244A70] flex items-center justify-center shrink-0'}>
             <Icon className="w-4 h-4" />
           </div>
         )}
@@ -52,7 +56,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       </p>
 
       {(subtext || trend) && (
-        <div className="flex items-center justify-between text-xs text-slate-600 mt-2.5 pt-2 border-t border-[#EEF1F6] flex-wrap gap-1">
+        <div className={`flex flex-wrap items-center justify-between gap-1 text-xs text-slate-600 ${compact ? 'mt-1' : 'mt-2.5 border-t border-[#EEF1F6] pt-2'}`}>
           {trend ? (
             <span
               className={`font-semibold inline-flex items-center gap-1 ${

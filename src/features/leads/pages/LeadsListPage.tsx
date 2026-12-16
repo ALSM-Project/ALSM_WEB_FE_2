@@ -119,9 +119,6 @@ export const LeadsListPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#DCE3EC]">
         <div>
           <h1 className="text-2xl font-bold text-[#17263A] tracking-tight">Leads</h1>
-          <p className="text-xs text-[#8491A3] mt-0.5">
-            Manage prospective client leads, evaluate deal values, and qualify opportunities.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -142,7 +139,7 @@ export const LeadsListPage: React.FC = () => {
             onClick={() => { setCreateSuccess(null); setShowAddLeadModal(true); }}
             disabled={!canCreateLead}
             title={canCreateLead ? 'Add a new sales lead' : 'Requires sales.leads.manage permission'}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#244A70] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1B3856] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             <span>Add Lead</span>
@@ -215,7 +212,7 @@ export const LeadsListPage: React.FC = () => {
               value={searchTerm}
               onChange={handleSearchChange}
               placeholder="Search by company, contact name, or email..."
-              className="w-full h-8 pl-9 pr-8 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none transition-all focus:ring-2 focus:ring-[#244A70]/15"
+              className="w-full h-8 pl-9 pr-8 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none transition-all focus:ring-2 focus:ring-focus/15"
             />
             {searchTerm && (
               <button
@@ -235,7 +232,7 @@ export const LeadsListPage: React.FC = () => {
               id="lead-status-filter"
               value={selectedStatus}
               onChange={(e) => { setSelectedStatus(e.target.value as LeadStatus | ''); setCursor(undefined); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Statuses</option>
               {Object.entries(LEAD_STATUS_LABELS).map(([key, label]) => (
@@ -252,7 +249,7 @@ export const LeadsListPage: React.FC = () => {
               id="lead-priority-filter"
               value={selectedPriority}
               onChange={(e) => { setSelectedPriority(e.target.value as LeadPriority | ''); setCursor(undefined); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Priorities</option>
               {Object.entries(LEAD_PRIORITY_LABELS).map(([key, label]) => (
@@ -269,7 +266,7 @@ export const LeadsListPage: React.FC = () => {
               id="lead-source-filter"
               value={selectedSource}
               onChange={(e) => { setSelectedSource(e.target.value as LeadSource | ''); setCursor(undefined); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Sources</option>
               {Object.entries(LEAD_SOURCE_LABELS).map(([key, label]) => (
@@ -291,7 +288,7 @@ export const LeadsListPage: React.FC = () => {
                 setSortOrder(so as 'asc' | 'desc');
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="createdAt-desc">Newest First</option>
               <option value="createdAt-asc">Oldest First</option>
@@ -388,7 +385,7 @@ export const LeadsListPage: React.FC = () => {
                       </p>
                       <button
                         onClick={() => refetch()}
-                        className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#244A70] text-white hover:bg-[#1B3856] transition-colors cursor-pointer shadow-xs"
+                        className="px-4 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer shadow-xs"
                       >
                         Try Again
                       </button>

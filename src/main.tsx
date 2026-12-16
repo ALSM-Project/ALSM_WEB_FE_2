@@ -2,6 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './app/App';
 import './index.css';
+import './theme/brand.css';
+import './theme/portal.css';
 import { apiClient } from './services/api/apiClient';
 import { tokenStore } from './services/api/tokenStore';
 import { env } from './shared/constants/env';

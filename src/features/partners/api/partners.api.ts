@@ -1010,7 +1010,7 @@ export const partnersApi = {
     const url = options?.deferDependencyAnalysis
       ? `/projects/${projectId}/conversion-sources?deferDependencyAnalysis=true`
       : `/projects/${projectId}/conversion-sources`;
-    const uploadTimeoutMs = options?.timeout ?? Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS ?? 120000);
+    const uploadTimeoutMs = options?.timeout ?? Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS ?? 180000);
     let response: ConversionSourceUploadResponse;
     try {
       response = await apiClient.post<ConversionSourceUploadResponse>(

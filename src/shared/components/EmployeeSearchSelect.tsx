@@ -224,7 +224,7 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
               }}
               disabled={disabled}
               placeholder={placeholder}
-              className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15 transition-all shadow-2xs disabled:bg-slate-50 disabled:text-slate-400"
+              className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15 transition-all shadow-2xs disabled:bg-slate-50 disabled:text-slate-400"
             />
             {isLoading ? (
               <Clock className="w-4 h-4 text-[#244A70] animate-spin absolute right-3.5 top-3.5" />

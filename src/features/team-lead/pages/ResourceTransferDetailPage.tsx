@@ -199,7 +199,7 @@ export const ResourceTransferDetailPage: React.FC = () => {
             <Button
               size="sm"
               onClick={() => navigate('/team-lead/resource-transfers')}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
               Back to Transfer Approvals
@@ -369,9 +369,9 @@ export const ResourceTransferDetailPage: React.FC = () => {
       {/* ──────────────────────────────────────────────────────────── */}
       {/* DETAIL PAGE MAIN MULTI-COLUMN LAYOUT (Full-width grid)       */}
       {/* ──────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 w-full">
         {/* Left Column (Main Information, Sections B, C, D) */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+        <div className="xl:col-span-8 space-y-6 min-w-0">
           {/* ──────────────────────────────────────────────────────── */}
           {/* SECTION B — Assignment Information (Two-Column Compare) */}
           {/* ──────────────────────────────────────────────────────── */}
@@ -616,7 +616,7 @@ export const ResourceTransferDetailPage: React.FC = () => {
         </div>
 
         {/* Right Column (Overview, Approval Information, History, Sections A & E) */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-6">
+        <div className="xl:col-span-4 space-y-6 min-w-0">
           {/* ──────────────────────────────────────────────────────── */}
           {/* SECTION A — Transfer Overview                            */}
           {/* ──────────────────────────────────────────────────────── */}
@@ -904,7 +904,7 @@ export const ResourceTransferDetailPage: React.FC = () => {
               value={approvalNote}
               onChange={(e) => setApprovalNote(e.target.value)}
               placeholder="e.g. Approved during sprint capacity reallocation. All assets transition immediately."
-              className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
 
@@ -914,7 +914,7 @@ export const ResourceTransferDetailPage: React.FC = () => {
                 type="checkbox"
                 checked={approvalConfirmed}
                 onChange={(e) => setApprovalConfirmed(e.target.checked)}
-                className="mt-0.5 rounded border-amber-300 text-[#244A70] focus:ring-[#244A70]"
+                className="mt-0.5 rounded border-amber-300 text-[#244A70] focus:ring-focus"
               />
               <span className="text-[11px] text-amber-900 font-medium">
                 I confirm the approval of this resource ownership transfer. The assignment will immediately update in the workspace and be recorded in the audit trail.
@@ -973,7 +973,7 @@ export const ResourceTransferDetailPage: React.FC = () => {
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="e.g. Proposed engineer has reached maximum capacity or project remains in milestone delivery."
-              className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
 

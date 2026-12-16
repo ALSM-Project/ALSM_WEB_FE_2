@@ -113,7 +113,7 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = ({
               value={selectedLeadId}
               onChange={(e) => setSelectedLeadId(e.target.value)}
               disabled={loadingRoster}
-              className="w-full h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-8 outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70]"
+              className="w-full h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-8 outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
             >
               {teamLeads.map((lead) => (
                 <option key={lead.id} value={lead.id}>
@@ -138,7 +138,7 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = ({
               value={selectedStaffId}
               onChange={(e) => setSelectedStaffId(e.target.value)}
               disabled={loadingRoster}
-              className="w-full h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-8 outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70]"
+              className="w-full h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-8 outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
             >
               {conversionStaff.map((staff) => (
                 <option key={staff.id} value={staff.id}>

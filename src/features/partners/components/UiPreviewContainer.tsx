@@ -62,7 +62,7 @@ export const UiPreviewContainer: React.FC<UiPreviewContainerProps> = ({ screenNa
           <button
             onClick={() => setDevice('desktop')}
             className={`p-1.5 rounded flex items-center gap-1 ${
-              device === 'desktop' ? 'bg-[#244A70] text-white' : 'text-[#8491A3] hover:text-[#17263A]'
+              device === 'desktop' ? 'bg-primary text-white' : 'text-[#8491A3] hover:text-[#17263A]'
             }`}
             title="Desktop view"
           >
@@ -71,7 +71,7 @@ export const UiPreviewContainer: React.FC<UiPreviewContainerProps> = ({ screenNa
           <button
             onClick={() => setDevice('tablet')}
             className={`p-1.5 rounded flex items-center gap-1 ${
-              device === 'tablet' ? 'bg-[#244A70] text-white' : 'text-[#8491A3] hover:text-[#17263A]'
+              device === 'tablet' ? 'bg-primary text-white' : 'text-[#8491A3] hover:text-[#17263A]'
             }`}
             title="Tablet view"
           >
@@ -80,7 +80,7 @@ export const UiPreviewContainer: React.FC<UiPreviewContainerProps> = ({ screenNa
           <button
             onClick={() => setDevice('mobile')}
             className={`p-1.5 rounded flex items-center gap-1 ${
-              device === 'mobile' ? 'bg-[#244A70] text-white' : 'text-[#8491A3] hover:text-[#17263A]'
+              device === 'mobile' ? 'bg-primary text-white' : 'text-[#8491A3] hover:text-[#17263A]'
             }`}
             title="Mobile view"
           >

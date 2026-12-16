@@ -179,7 +179,7 @@ export const PullRequestStatusPage: React.FC = () => {
 
               <p className="text-center text-[16px] text-[#8491A3]">
                 You can also merge this with the command line.
-                <a href="#" className="ml-1 font-medium text-[#0969da] hover:underline">View command line instructions.</a>
+                <a href="#" className="ml-1 font-medium text-link hover:underline">View command line instructions.</a>
               </p>
             </div>
           </div>

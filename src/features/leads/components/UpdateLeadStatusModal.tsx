@@ -174,7 +174,7 @@ export const UpdateLeadStatusModal: React.FC<UpdateLeadStatusModalProps> = ({
                         className={`flex items-center justify-between w-full px-3.5 py-2.5 rounded-lg border-2 text-left transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed
                           ${isSelected
                             ? `${c.bg} ${c.border} ${c.text} shadow-sm ring-2 ring-offset-1 ring-current/20`
-                            : 'bg-white border-[#DCE3EC] text-[#8491A3] hover:border-[#244A70]/40 hover:bg-[#F8FAFC]'
+                            : 'bg-white border-[#DCE3EC] text-[#8491A3] hover:border-brand-accent/40 hover:bg-[#F8FAFC]'
                           }`}
                       >
                         <div className="flex items-center gap-2.5">
@@ -202,7 +202,7 @@ export const UpdateLeadStatusModal: React.FC<UpdateLeadStatusModalProps> = ({
                 rows={3}
                 maxLength={2000}
                 placeholder="Add context, reason, or next steps for this status change…"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE3EC] text-[#17263A] placeholder-[#8491A3] resize-none focus:outline-none focus:ring-2 focus:ring-[#244A70]/40 focus:border-[#244A70] transition-colors disabled:bg-[#F8FAFC] disabled:opacity-60"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE3EC] text-[#17263A] placeholder-[#8491A3] resize-none focus:outline-none focus:ring-2 focus:ring-focus/40 focus:border-focus transition-colors disabled:bg-[#F8FAFC] disabled:opacity-60"
               />
               <p className="text-[10px] text-[#8491A3] mt-1">{notes.length}/2000 characters</p>
             </div>
@@ -222,7 +222,7 @@ export const UpdateLeadStatusModal: React.FC<UpdateLeadStatusModalProps> = ({
                   id="submit-update-status-btn"
                   type="submit"
                   disabled={!selectedStatus || isSubmitting}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#244A70] text-white hover:bg-[#244A70] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (
                     <>

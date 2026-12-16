@@ -111,7 +111,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             <button
               type="button"
               onClick={onSave}
-              className="h-7 flex items-center space-x-1 px-2.5 rounded bg-[#244A70] hover:bg-[#1B3856] text-white font-semibold transition-colors shadow-xs cursor-pointer"
+              className="h-7 flex items-center space-x-1 px-2.5 rounded bg-[#244A70] hover:bg-primary-hover text-white font-semibold transition-colors shadow-xs cursor-pointer"
               title="Save code"
             >
               <Save className="w-3.5 h-3.5" />

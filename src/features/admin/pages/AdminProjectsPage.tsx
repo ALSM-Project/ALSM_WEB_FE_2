@@ -593,7 +593,7 @@ export const AdminProjectsPage: React.FC = () => {
           <Button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             New Enterprise Project
@@ -602,7 +602,7 @@ export const AdminProjectsPage: React.FC = () => {
           <Button
             type="button"
             onClick={() => setShowDemoModal(true)}
-            className="inline-flex items-center gap-1.5 bg-white border border-[#244A70] text-[#244A70] hover:bg-[#EEF1F6] text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-white border border-[#244A70] text-link hover:bg-[#EEF1F6] text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition-colors cursor-pointer"
             title="Create sample demo project with preloaded BMS/COBOL files for presentations (UC-65, Screen S42)"
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -663,7 +663,7 @@ export const AdminProjectsPage: React.FC = () => {
             setAllocationFilter('ALL');
             setStatusFilter('ALL');
           }}
-          className={`bg-white rounded-xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-[#244A70] hover:shadow-sm ${
+          className={`bg-white rounded-xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-brand-accent hover:shadow-sm ${
             metricFilter === 'ALL' && allocationFilter === 'ALL' && statusFilter === 'ALL'
               ? 'border-[#244A70] ring-2 ring-[#244A70]/15 bg-blue-50/15'
               : 'border-[#DCE3EC]'
@@ -735,7 +735,7 @@ export const AdminProjectsPage: React.FC = () => {
             setStatusFilter('IN_PROGRESS');
             setAllocationFilter('ALL');
           }}
-          className={`bg-white rounded-xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-blue-600 hover:shadow-sm ${
+          className={`bg-white rounded-xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-brand-accent hover:shadow-sm ${
             statusFilter === 'IN_PROGRESS'
               ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/15'
               : 'border-[#DCE3EC]'
@@ -759,7 +759,7 @@ export const AdminProjectsPage: React.FC = () => {
             setStatusFilter('COMPLETED');
             setAllocationFilter('ALL');
           }}
-          className={`bg-white rounded-xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-[#244A70] hover:shadow-sm ${
+          className={`bg-white rounded-xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-brand-accent hover:shadow-sm ${
             statusFilter === 'COMPLETED'
               ? 'border-[#244A70] ring-2 ring-[#244A70]/15 bg-slate-50/40'
               : 'border-[#DCE3EC]'
@@ -900,7 +900,7 @@ export const AdminProjectsPage: React.FC = () => {
                   onClick={() => setSelectedLeadFilter(tl.id)}
                   className={`px-2 py-0.5 rounded-lg text-xs transition-colors cursor-pointer max-w-[110px] truncate ${
                     selectedLeadFilter === tl.id
-                      ? 'bg-[#244A70] text-white font-semibold shadow-2xs'
+                      ? 'bg-primary text-white font-semibold shadow-2xs'
                       : 'bg-white border border-[#DCE3EC] text-slate-600 hover:text-[#17263A] font-medium'
                   }`}
                   title={tl.fullName}
@@ -956,7 +956,7 @@ export const AdminProjectsPage: React.FC = () => {
               {pipelineFilter !== 'ALL' && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-blue-800 border border-blue-200">
                   {pipelineFilter === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
-                  <button onClick={() => setPipelineFilter('ALL')} className="hover:text-blue-950">
+                  <button onClick={() => setPipelineFilter('ALL')} className="hover:text-link-hover">
                     <X className="w-2.5 h-2.5" />
                   </button>
                 </span>
@@ -972,7 +972,7 @@ export const AdminProjectsPage: React.FC = () => {
               {selectedLeadFilter !== 'ALL' && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-indigo-50 text-indigo-800 border border-indigo-200">
                   Lead: {teamLeads.find((l) => l.id === selectedLeadFilter)?.fullName || selectedLeadFilter}
-                  <button onClick={() => setSelectedLeadFilter('ALL')} className="hover:text-indigo-950">
+                  <button onClick={() => setSelectedLeadFilter('ALL')} className="hover:text-link-hover">
                     <X className="w-2.5 h-2.5" />
                   </button>
                 </span>
@@ -994,13 +994,13 @@ export const AdminProjectsPage: React.FC = () => {
                 <th className="py-3 px-4 text-center whitespace-nowrap">Status & Progress</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Team Lead</th>
                 <th className="py-3 px-4 text-left whitespace-nowrap">Allocated Staff</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Allocation Actions</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Allocation Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-600">
+                  <td colSpan={7} className="align-middle py-12 text-center text-slate-600">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Loading enterprise modernization projects...</span>
@@ -1009,7 +1009,7 @@ export const AdminProjectsPage: React.FC = () => {
                 </tr>
               ) : filteredProjects.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-600">
+                  <td colSpan={7} className="align-middle py-12 text-center text-slate-600">
                     <FolderKanban className="w-8 h-8 mx-auto text-slate-400 mb-2" />
                     <p className="font-semibold text-slate-700">No Enterprise Projects Found</p>
                     <p className="text-xs text-slate-600 font-medium mt-0.5">
@@ -1020,7 +1020,7 @@ export const AdminProjectsPage: React.FC = () => {
                     {isAnyFilterActive && (
                       <button
                         onClick={handleClearAllFilters}
-                        className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#244A70] text-white rounded-lg text-xs font-semibold hover:bg-[#244A70] transition-colors"
+                        className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-hover transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Clear All Filters
@@ -1180,8 +1180,8 @@ export const AdminProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Column 7: Allocation Actions */}
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                           {/* Admin Intake Review Button for submitted / pending projects */}
                           {(p.status === 'SUBMITTED' || p.status === 'PENDING_REVIEW' || p.status === 'NEEDS_INFO' || p.status === 'READY_FOR_ASSIGNMENT') && (
                             <button
@@ -1206,7 +1206,7 @@ export const AdminProjectsPage: React.FC = () => {
                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all shadow-xs cursor-pointer h-8 ${
                               isAssigned
                                 ? 'border border-[#DCE3EC] bg-white text-slate-800 hover:bg-[#F8FAFC]'
-                                : 'bg-[#244A70] text-white hover:bg-[#1B3856]'
+                                : 'bg-primary text-white hover:bg-primary-hover'
                             }`}
                           >
                             <UserCheck className="w-3.5 h-3.5 shrink-0" />
@@ -1220,7 +1220,7 @@ export const AdminProjectsPage: React.FC = () => {
                               navigate(`/admin/projects/${p.id}/transfer`);
                             }}
                             title="Transfer Resource Ownership"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border border-[#DCE3EC] bg-white text-slate-800 hover:bg-blue-50/70 hover:text-[#244A70] transition-all shadow-xs cursor-pointer h-8"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border border-[#DCE3EC] bg-white text-slate-800 hover:bg-blue-50/70 hover:text-link-hover transition-all shadow-xs cursor-pointer h-8"
                           >
                             <ArrowRightLeft className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
                             <span>Transfer</span>
@@ -1234,7 +1234,7 @@ export const AdminProjectsPage: React.FC = () => {
                               setDetailsTargetProject(p);
                             }}
                             title="View Project Details Dossier"
-                            className="p-2 rounded-lg border border-[#DCE3EC] bg-white text-[#8491A3] hover:text-[#244A70] hover:bg-blue-50 transition-all shadow-xs cursor-pointer h-8 w-8 flex items-center justify-center shrink-0"
+                            className="p-2 rounded-lg border border-[#DCE3EC] bg-white text-[#8491A3] hover:text-link-hover hover:bg-blue-50 transition-all shadow-xs cursor-pointer h-8 w-8 flex items-center justify-center shrink-0"
                           >
                             <Eye className="w-3.5 h-3.5 shrink-0" />
                           </button>
@@ -1244,7 +1244,7 @@ export const AdminProjectsPage: React.FC = () => {
                             to={`/partners/projects/${p.id}/workspace`}
                             onClick={(e) => e.stopPropagation()}
                             title="Open Full Conversion Workspace"
-                            className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-[#8491A3] hover:text-[#244A70] hover:bg-blue-50 transition-colors"
+                            className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-[#8491A3] hover:text-link-hover hover:bg-blue-50 transition-colors"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </Link>
@@ -1320,7 +1320,7 @@ export const AdminProjectsPage: React.FC = () => {
                       onClick={() => setCurrentPage(item)}
                       className={`min-w-[28px] h-7 px-2 text-xs rounded border transition-colors ${
                         safeCurrentPage === item
-                          ? 'bg-[#244A70] text-white border-[#244A70] font-bold'
+                          ? 'bg-primary text-white border-[#244A70] font-bold'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
@@ -1346,7 +1346,7 @@ export const AdminProjectsPage: React.FC = () => {
       <Modal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
-        title="Create New Enterprise Modernization Project"
+        title="Create enterprise project"
       >
         <form noValidate onSubmit={handleCreateProjectSubmit} className="space-y-4">
 
@@ -1360,7 +1360,7 @@ export const AdminProjectsPage: React.FC = () => {
               placeholder="e.g. CoreBanking-BMS-Migration"
               value={createForm.name}
               onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
             />
           </div>
 
@@ -1372,7 +1372,7 @@ export const AdminProjectsPage: React.FC = () => {
               required
               value={createForm.organizationId}
               onChange={(e) => setCreateForm({ ...createForm, organizationId: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
             >
               <option value="">-- Select Client Organization --</option>
               {enterpriseOrgs.map((org) => (
@@ -1398,7 +1398,7 @@ export const AdminProjectsPage: React.FC = () => {
                     targetFramework: type === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java' : 'React 19 + Tailwind CSS',
                   });
                 }}
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
               >
                 <option value="COBOL_TO_JAVA">COBOL → Java</option>
                 <option value="BMS_DSPF_TO_FRONTEND">BMS/DSPF → React 19</option>
@@ -1413,7 +1413,7 @@ export const AdminProjectsPage: React.FC = () => {
                 type="text"
                 value={createForm.targetFramework}
                 onChange={(e) => setCreateForm({ ...createForm, targetFramework: e.target.value })}
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
               />
             </div>
           </div>
@@ -1425,7 +1425,7 @@ export const AdminProjectsPage: React.FC = () => {
             <select
               value={createForm.initialLeadId}
               onChange={(e) => setCreateForm({ ...createForm, initialLeadId: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
             >
               <option value="">-- Leave Unassigned (Allocate Later) --</option>
               {teamLeads.map((tl) => (
@@ -1445,7 +1445,7 @@ export const AdminProjectsPage: React.FC = () => {
               placeholder="Modernization goals, legacy subsystem inventory, or compliance notes..."
               value={createForm.description}
               onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
             />
           </div>
 
@@ -1463,7 +1463,7 @@ export const AdminProjectsPage: React.FC = () => {
               variant="primary"
               size="sm"
               disabled={creating || !createForm.name.trim() || !createForm.organizationId}
-              className="bg-[#244A70] hover:bg-[#244A70] text-xs text-white"
+              className="bg-primary hover:bg-primary-hover text-xs text-white"
             >
               {creating ? 'Creating Project...' : 'Create Enterprise Project'}
             </Button>
@@ -1491,7 +1491,7 @@ export const AdminProjectsPage: React.FC = () => {
               required
               value={demoForm.name}
               onChange={(e) => setDemoForm({ ...demoForm, name: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
               placeholder="e.g. CICS Banking Core Modernization (Demo)"
             />
           </div>
@@ -1503,7 +1503,7 @@ export const AdminProjectsPage: React.FC = () => {
             <select
               value={demoForm.organizationId || organizations[0]?.id || ''}
               onChange={(e) => setDemoForm({ ...demoForm, organizationId: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
             >
               {organizations.map((org) => (
                 <option key={org.id} value={org.id}>
@@ -1563,7 +1563,7 @@ export const AdminProjectsPage: React.FC = () => {
               variant="primary"
               size="sm"
               disabled={creatingDemo || !demoForm.name.trim()}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-xs text-white"
+              className="bg-primary hover:bg-primary-hover text-xs text-white"
             >
               {creatingDemo ? 'Provisioning Demo...' : 'Create Demo Project'}
             </Button>
@@ -1634,7 +1634,7 @@ export const AdminProjectsPage: React.FC = () => {
                 placeholder="Search team lead by name or email..."
                 value={leadSearchQuery}
                 onChange={(e) => setLeadSearchQuery(e.target.value)}
-                className="w-full h-8 text-xs pl-8 pr-3 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#244A70]"
+                className="w-full h-8 text-xs pl-8 pr-3 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-focus"
               />
             </div>
 
@@ -1643,7 +1643,7 @@ export const AdminProjectsPage: React.FC = () => {
               required
               value={selectedLeadId}
               onChange={(e) => setSelectedLeadId(e.target.value)}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
             >
               <option value="">-- Choose an Authorized Team Lead --</option>
               {modalFilteredLeads.map((lead) => {
@@ -1666,7 +1666,7 @@ export const AdminProjectsPage: React.FC = () => {
               placeholder="Provide technical briefing, priorities, or specific instructions for the Team Lead..."
               value={assignmentNote}
               onChange={(e) => setAssignmentNote(e.target.value)}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
             />
           </div>
 
@@ -1684,7 +1684,7 @@ export const AdminProjectsPage: React.FC = () => {
               variant="primary"
               size="sm"
               disabled={assigning || !selectedLeadId}
-              className="bg-[#244A70] hover:bg-[#244A70] text-xs text-white"
+              className="bg-primary hover:bg-primary-hover text-xs text-white"
             >
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
               {assigning ? 'Allocating...' : isReassigning ? 'Confirm Reassignment' : 'Allocate to Team Lead'}
@@ -1711,7 +1711,7 @@ export const AdminProjectsPage: React.FC = () => {
                 <span>Project ID: {detailsTargetProject.id}</span>
                 <button
                   onClick={(e) => handleCopyId(detailsTargetProject.id, e)}
-                  className="hover:text-blue-600 transition-colors"
+                  className="hover:text-link-hover transition-colors"
                   title="Copy ID"
                 >
                   <Copy className="w-3.5 h-3.5" />
@@ -1803,7 +1803,7 @@ export const AdminProjectsPage: React.FC = () => {
                   setDetailsTargetProject(null);
                   navigate(`/partners/projects/${pid}/workspace`);
                 }}
-                className="bg-[#244A70] text-white text-xs"
+                className="bg-primary text-white text-xs"
               >
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 <span>Open Conversion Workspace</span>
@@ -1914,7 +1914,7 @@ export const AdminProjectsPage: React.FC = () => {
                 placeholder={reviewAction === 'APPROVE' ? 'Approval notes or briefing for Team Lead assignment...' : 'Specify missing inputs or rejection rationale...'}
                 value={reviewNotes}
                 onChange={(e) => setReviewNotes(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70]"
+                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
               />
             </div>
 

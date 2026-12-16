@@ -151,7 +151,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => navigate(`/partners/projects/${project.id}/workspace?tab=files`)}
-            className="text-xs flex items-center gap-1.5 text-blue-700 bg-blue-50/70 border-blue-200 hover:bg-blue-100/70"
+            className="text-xs flex items-center gap-1.5 text-link bg-blue-50/70 border-blue-200 hover:bg-blue-100/70"
             title="View all legacy source files and specifications submitted by Web3 customer"
           >
             <FolderDown className="w-3.5 h-3.5 text-blue-600" />
@@ -174,7 +174,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={() => navigate(`/partners/projects/${project.id}/workspace`)}
-            className="text-xs bg-[#244A70] hover:bg-[#244A70] flex items-center gap-1.5 shadow-xs rounded-md"
+            className="text-xs bg-primary hover:bg-[#244A70] flex items-center gap-1.5 shadow-xs rounded-md"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Open Workspace</span>
@@ -187,7 +187,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate(`/partners/projects/${project.id}/workspace`)}
-          className="bg-white border border-[#DCE3EC] hover:border-[#244A70] p-3.5 rounded-xl text-left cursor-pointer transition-all hover:shadow-xs group"
+          className="bg-white border border-[#DCE3EC] hover:border-brand-accent p-3.5 rounded-xl text-left cursor-pointer transition-all hover:shadow-xs group"
           title="Click to view all assets in workspace"
         >
           <div className="text-xs font-semibold text-[#526071] group-hover:text-[#244A70] transition-colors">Total Assets</div>
@@ -249,7 +249,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                 <p className="text-sm font-semibold text-[#17263A] mt-0.5">
                   <Link
                     to={`/partners/${project.partnerId}`}
-                    className="hover:text-[#244A70] transition-colors"
+                    className="hover:text-link-hover transition-colors"
                   >
                     {project.partnerName}
                   </Link>
@@ -287,9 +287,6 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                 <h2 className="text-xs font-bold text-[#17263A] uppercase tracking-wider">
                   Client Intake Files &amp; Conversion Items ({items.length})
                 </h2>
-                <p className="text-sm text-[#526071]">
-                  Source files uploaded by customer for modernization
-                </p>
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -323,7 +320,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                     placeholder="Search file name, program, screen..."
                     value={itemSearch}
                     onChange={(e) => setItemSearch(e.target.value)}
-                    className="w-full h-8 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-md text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#244A70] focus:bg-white"
+                    className="w-full h-8 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-md text-xs placeholder:text-slate-400 focus:outline-none focus:border-focus focus:bg-white"
                   />
                 </div>
 
@@ -333,7 +330,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                     onClick={() => setItemCategory('ALL')}
                     className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
                       itemCategory === 'ALL'
-                        ? 'bg-[#244A70] text-white shadow-xs'
+                        ? 'bg-primary text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
@@ -343,7 +340,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                     onClick={() => setItemCategory('SCREEN')}
                     className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
                       itemCategory === 'SCREEN'
-                        ? 'bg-[#244A70] text-white shadow-xs'
+                        ? 'bg-primary text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
@@ -353,7 +350,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                     onClick={() => setItemCategory('PROGRAM')}
                     className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
                       itemCategory === 'PROGRAM'
-                        ? 'bg-[#244A70] text-white shadow-xs'
+                        ? 'bg-primary text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
@@ -374,7 +371,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                   variant="primary"
                   size="sm"
                   onClick={() => navigate(`/partners/projects/${project.id}/upload`)}
-                  className="mt-3 text-xs bg-[#244A70]"
+                  className="mt-3 text-xs bg-primary"
                 >
                   <UploadCloud className="w-3.5 h-3.5 mr-1" />
                   Upload First Files
@@ -423,7 +420,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                     <select
                       value={itemPageSize}
                       onChange={(e) => setItemPageSize(Number(e.target.value))}
-                      className="bg-white border border-slate-200 rounded px-2 py-0.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#244A70]"
+                      className="bg-white border border-slate-200 rounded px-2 py-0.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-focus"
                     >
                       <option value={5}>5</option>
                       <option value={10}>10</option>
@@ -528,9 +525,6 @@ export const PartnerProjectOverviewPage: React.FC = () => {
               </div>
             </div>
 
-            <p className="text-sm text-[#526071] leading-relaxed max-w-[60ch] pt-1 border-t border-slate-100">
-              Team Leads monitor workload, assign modernization projects, and approve final code bundles before partner delivery.
-            </p>
           </div>
 
           {/* Stage 6: Export & Partner Delivery Card */}
@@ -572,7 +566,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                   variant="primary"
                   size="sm"
                   onClick={() => setIsExportDialogOpen(true)}
-                  className="w-full bg-[#244A70] hover:bg-[#244A70] flex items-center justify-center gap-1.5 shadow-xs rounded-md"
+                  className="w-full bg-primary hover:bg-[#244A70] flex items-center justify-center gap-1.5 shadow-xs rounded-md"
                 >
                   <DownloadCloud className="w-3.5 h-3.5" />
                   <span>{project.isExported ? 'Re-Export Bundle' : 'Export & Notify Partner'}</span>

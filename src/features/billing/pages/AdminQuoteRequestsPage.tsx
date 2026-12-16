@@ -255,7 +255,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search company, email, ID..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
       </div>
@@ -363,7 +363,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <a href={`mailto:${req.email}`} className="text-[#244A70] hover:underline">
+                        <a href={`mailto:${req.email}`} className="text-link hover:underline">
                           {req.email}
                         </a>
                       </div>
@@ -441,7 +441,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedQuoteForMeeting(req)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                         >
                           <Video className="w-3.5 h-3.5" />
                           {customerMeetings[req.id] ? 'Reschedule Meeting' : 'Schedule Google Meet'}
@@ -451,7 +451,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                           type="button"
                           disabled={updateMutation.isPending}
                           onClick={() => updateMutation.mutate({ id: req.id, status: 'CONTACTED' })}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-50"
                         >
                           <PhoneCall className="w-3.5 h-3.5" />
                           Mark as Contacted
@@ -531,7 +531,7 @@ export const AdminQuoteRequestsPage: React.FC = () => {
                         type="button"
                         disabled={appealMutation.isPending || updateMutation.isPending}
                         onClick={() => appealMutation.mutate({ id: req.id, decision: 'APPROVED' })}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs disabled:opacity-50"
                       >Approve Appeal & Restore</button>
                       <button
                         type="button"

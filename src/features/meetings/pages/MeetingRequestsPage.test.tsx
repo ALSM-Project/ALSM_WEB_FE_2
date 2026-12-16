@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { meetingRequestsApi } from '../api/meeting-requests.api';
@@ -112,8 +112,9 @@ describe('MeetingRequestsPage (Enterprise Consultation Management)', () => {
     expect(await screen.findByText('Vietcombank Enterprise')).toBeInTheDocument();
     expect(screen.getByText('MTR-2026-0001')).toBeInTheDocument();
     expect(screen.getByText('Core Banking BMS to React 19 Modernization')).toBeInTheDocument();
-    expect(screen.getByText('NEW REQUEST')).toBeInTheDocument();
-    expect(screen.getByText('HIGH')).toBeInTheDocument();
+    const row = within(screen.getByRole('row', { name: /MTR-2026-0001/ }));
+    expect(row.getByText('New Request')).toBeInTheDocument();
+    expect(row.getByText('High')).toBeInTheDocument();
   });
 
   it('filters consultation requests by status tabs', async () => {
@@ -127,14 +128,75 @@ describe('MeetingRequestsPage (Enterprise Consultation Management)', () => {
     );
   });
 
-  it('opens detail drawer when clicking a consultation request row', async () => {
+  it('opens a compact details dialog and can schedule from the details', async () => {
     renderPage();
 
     const row = await screen.findByText('Vietcombank Enterprise');
     fireEvent.click(row);
 
-    expect(await screen.findByText('Legacy Architecture Scope')).toBeInTheDocument();
-    expect(screen.getByText('IBM 3270 BMS')).toBeInTheDocument();
-    expect(screen.getByText('120')).toBeInTheDocument();
+    const details = await screen.findByRole('dialog', { name: 'Meeting request details' });
+    expect(details.parentElement?.parentElement).toBe(document.body);
+    expect(details).toHaveClass('max-w-5xl');
+    expect(within(details).getByRole('heading', { name: 'Legacy scope' })).toBeInTheDocument();
+    expect(within(details).getByText('IBM 3270 BMS')).toBeInTheDocument();
+    expect(within(details).getByText('120')).toBeInTheDocument();
+    expect(within(details).queryByText('Meeting progress')).not.toBeInTheDocument();
+    fireEvent.click(within(details).getByRole('button', { name: /^Schedule$/ }));
+    const progress = within(details).getByText('Meeting progress').closest('summary')!;
+    expect(progress.parentElement).not.toHaveAttribute('open');
+    fireEvent.click(progress);
+    expect(progress.parentElement).toHaveAttribute('open');
+    fireEvent.click(within(details).getByRole('button', { name: 'Schedule meeting' }));
+    expect(screen.queryByRole('dialog', { name: 'Meeting request details' })).not.toBeInTheDocument();
+    const confirmation = screen.getByRole('dialog', { name: 'Confirm meeting' });
+    expect(confirmation.parentElement?.parentElement).toBe(document.body);
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('dialog', { name: 'Meeting request details' })).toBeInTheDocument();
+  });
+
+  it('keeps the requested date and default priority in Schedule for a confirmed meeting', async () => {
+    const result = await vi.mocked(meetingRequestsApi.listMeetingRequests).getMockImplementation()!();
+    vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
+      ...result,
+      items: [{
+        ...mockMeeting, status: 'CONFIRMED', priority: 'MEDIUM',
+        scheduling: { ...mockMeeting.scheduling, requestedDate: '2026-11-06', scheduledStartTime: '2026-11-07T03:00:00Z' },
+      }],
+    });
+    renderPage();
+    fireEvent.click(await screen.findByText('Vietcombank Enterprise'));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Meeting request details' }));
+    expect(dialog.getByText('Confirmed')).toBeInTheDocument();
+    expect(dialog.queryByText(/medium priority/i)).not.toBeInTheDocument();
+    expect(dialog.queryByText('Requested date')).not.toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Record outcome' })).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Cancel meeting' })).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole('button', { name: /^Schedule$/ }));
+    expect(dialog.getByText('2026-11-06')).toBeInTheDocument();
+    expect(dialog.getByText('Medium')).toBeInTheDocument();
+  });
+
+  it('keeps a manual link on failure and closes confirmation only after a successful retry', async () => {
+    const list = await vi.mocked(meetingRequestsApi.listMeetingRequests).getMockImplementation()!();
+    vi.mocked(meetingRequestsApi.listMeetingRequests).mockResolvedValue({
+      ...list, calendarIntegration: { isEnabled: false },
+    });
+    vi.mocked(meetingRequestsApi.confirmMeeting)
+      .mockRejectedValueOnce(new Error('Could not save the schedule.'))
+      .mockResolvedValueOnce({ ...mockMeeting, status: 'CONFIRMED' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Schedule' }));
+    const dialog = screen.getByRole('dialog', { name: 'Confirm meeting' });
+    const link = within(dialog).getByLabelText(/meeting link/i);
+    fireEvent.change(link, { target: { value: 'https://meet.google.com/test-meet-url' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm meeting' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Could not save the schedule.');
+    expect(link).toHaveValue('https://meet.google.com/test-meet-url');
+    expect(meetingRequestsApi.confirmMeeting).toHaveBeenCalledWith('req-001', expect.objectContaining({
+      customMeetingUrl: 'https://meet.google.com/test-meet-url', createGoogleMeet: false,
+    }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm meeting' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Confirm meeting' })).not.toBeInTheDocument());
+    expect(await screen.findByText('Meeting MTR-2026-0001 confirmed.')).toBeInTheDocument();
   });
 });

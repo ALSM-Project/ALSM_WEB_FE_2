@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,7 +17,7 @@ import {
   ChevronRight,
   Building2,
 } from 'lucide-react';
-import { Badge, Button, Card, PageHeader, toast, promptDialog } from '@/shared/ui';
+import { Badge, Button, Card, PageHeader, toast, promptDialog, formatBadgeLabel } from '@/shared/ui';
 import { meetingRequestsApi } from '../api/meeting-requests.api';
 import type {
   CreateMeetingRequestPayload,
@@ -63,6 +64,8 @@ export const MeetingRequestsPage: React.FC = () => {
   const [isRecordOutcomeOpen, setIsRecordOutcomeOpen] = useState(false);
   const [isConvertToOpportunityOpen, setIsConvertToOpportunityOpen] = useState(false);
   const [isCreateQuoteOpen, setIsCreateQuoteOpen] = useState(false);
+  const actionDialogOpen = isProposeSlotsOpen || isConfirmOpen || isRescheduleOpen ||
+    isRecordOutcomeOpen || isConvertToOpportunityOpen || isCreateQuoteOpen;
 
   // Data Fetching
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -170,10 +173,9 @@ export const MeetingRequestsPage: React.FC = () => {
     onSuccess: (updated) => {
       invalidateList();
       setActiveMeeting(updated);
-      setActionSuccessMessage(`Confirmed meeting for ${updated.requestId}! Meet room is linked.`);
+      setActionSuccessMessage(`Meeting ${updated.requestId} confirmed.`);
       setTimeout(() => setActionSuccessMessage(null), 5000);
     },
-    onError: (err: any) => toast.error(`Error: ${err?.response?.data?.message || err?.message}`),
   });
 
   const rescheduleMutation = useMutation({
@@ -430,7 +432,7 @@ export const MeetingRequestsPage: React.FC = () => {
           <Button
             variant="primary"
             onClick={() => navigate('/sales/meeting-requests/new')}
-            className="inline-flex items-center gap-1.5 text-xs bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs"
+            className="inline-flex items-center gap-1.5 text-xs bg-primary hover:bg-primary-hover text-white shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Meeting
@@ -470,7 +472,7 @@ export const MeetingRequestsPage: React.FC = () => {
         {/* Total Requests */}
         <div
           onClick={() => { setSelectedStatus(''); setCursor(undefined); }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-[#244A70] ${
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-brand-accent ${
             selectedStatus === '' ? 'ring-2 ring-[#244A70]/20 border-[#244A70]' : 'border-slate-200'
           }`}
         >
@@ -480,7 +482,6 @@ export const MeetingRequestsPage: React.FC = () => {
           <div className="text-2xl font-extrabold text-[#17263A]">
             {isLoading ? '...' : totalRequests}
           </div>
-          <span className="text-[11px] text-slate-400 block font-medium">All recorded leads</span>
         </div>
 
         {/* Pending Review */}
@@ -498,7 +499,6 @@ export const MeetingRequestsPage: React.FC = () => {
           <div className="text-2xl font-extrabold text-amber-600">
             {isLoading ? '...' : pendingReview}
           </div>
-          <span className="text-[11px] text-amber-600/80 block font-medium">Requires triage</span>
         </div>
 
         {/* Scheduled Today */}
@@ -509,13 +509,12 @@ export const MeetingRequestsPage: React.FC = () => {
           <div className="text-2xl font-extrabold text-blue-700">
             {isLoading ? '...' : scheduledToday}
           </div>
-          <span className="text-[11px] text-blue-600/80 block font-medium">Active today</span>
         </div>
 
         {/* Upcoming Meetings */}
         <div
           onClick={() => { setSelectedStatus('SCHEDULED'); setCursor(undefined); }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-blue-400 ${
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1 cursor-pointer transition-all hover:border-brand-muted ${
             selectedStatus === 'SCHEDULED' || selectedStatus === 'CONFIRMED'
               ? 'ring-2 ring-blue-400/20 border-blue-400 bg-blue-50/20'
               : 'border-slate-200'
@@ -527,7 +526,6 @@ export const MeetingRequestsPage: React.FC = () => {
           <div className="text-2xl font-extrabold text-[#244A70]">
             {isLoading ? '...' : upcomingMeetings}
           </div>
-          <span className="text-[11px] text-slate-400 block font-medium">Confirmed slots</span>
         </div>
 
         {/* Completed */}
@@ -543,7 +541,6 @@ export const MeetingRequestsPage: React.FC = () => {
           <div className="text-2xl font-extrabold text-emerald-600">
             {isLoading ? '...' : completedMeetings}
           </div>
-          <span className="text-[11px] text-emerald-600/80 block font-medium">Held consultations</span>
         </div>
 
         {/* Cancelled */}
@@ -559,7 +556,6 @@ export const MeetingRequestsPage: React.FC = () => {
           <div className="text-2xl font-extrabold text-rose-600">
             {isLoading ? '...' : cancelledMeetings}
           </div>
-          <span className="text-[11px] text-rose-600/80 block font-medium">Declined / no show</span>
         </div>
       </div>
 
@@ -669,7 +665,7 @@ export const MeetingRequestsPage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCursor(undefined); }}
               placeholder="Search customer, lead, organization, email..."
-              className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:bg-white"
+              className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
             />
           </div>
 
@@ -678,7 +674,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <select
               value={consultationType}
               onChange={(e) => { setConsultationType(e.target.value); setCursor(undefined); }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Meeting Types</option>
               {Array.isArray(consultationTypes) && consultationTypes.map((t) => (
@@ -696,7 +692,7 @@ export const MeetingRequestsPage: React.FC = () => {
               value={salesRepFilter}
               onChange={(e) => { setSalesRepFilter(e.target.value); setCursor(undefined); }}
               placeholder="Sales representative..."
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
             />
           </div>
 
@@ -705,7 +701,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <select
               value={priority}
               onChange={(e) => { setPriority(e.target.value as MeetingPriority | ''); setCursor(undefined); }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Priorities</option>
               <option value="URGENT">Urgent</option>
@@ -725,7 +721,7 @@ export const MeetingRequestsPage: React.FC = () => {
                 setSortOrder(so as 'asc' | 'desc');
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="createdAt-desc">Newest Created</option>
               <option value="createdAt-asc">Oldest Created</option>
@@ -797,7 +793,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <Button
               variant="primary"
               onClick={() => navigate('/sales/meeting-requests/new')}
-              className="mt-2 text-xs bg-[#244A70]"
+              className="mt-2 text-xs bg-primary"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Create Meeting</span>
@@ -818,7 +814,7 @@ export const MeetingRequestsPage: React.FC = () => {
                   <th className="py-3 px-4">Sales Representative</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Created At</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -835,9 +831,11 @@ export const MeetingRequestsPage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="font-mono text-[10px] text-slate-400">{item.requestId}</span>
-                        <Badge variant={getPriorityBadgeVariant(item.priority || 'MEDIUM')}>
-                          {item.priority || 'MEDIUM'}
-                        </Badge>
+                        {(item.priority === 'HIGH' || item.priority === 'URGENT') && (
+                          <Badge variant={getPriorityBadgeVariant(item.priority)}>
+                            {item.priority === 'URGENT' ? 'Urgent' : 'High'}
+                          </Badge>
+                        )}
                       </div>
                     </td>
 
@@ -893,7 +891,7 @@ export const MeetingRequestsPage: React.FC = () => {
                     {/* 7. Status Badge */}
                     <td className="py-3.5 px-4">
                       <Badge variant={getStatusBadgeVariant(item.status || 'NEW_REQUEST')}>
-                        {(item.status || 'NEW_REQUEST').replace(/_/g, ' ')}
+                          {formatBadgeLabel(item.status || 'NEW_REQUEST')}
                       </Badge>
                     </td>
 
@@ -903,8 +901,8 @@ export const MeetingRequestsPage: React.FC = () => {
                     </td>
 
                     {/* 9. Actions (View, Schedule, Reject) */}
-                    <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="align-middle py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-center gap-1.5">
                         <Button
                           variant="outline"
                           size="sm"
@@ -923,7 +921,7 @@ export const MeetingRequestsPage: React.FC = () => {
                               setActiveMeeting(item);
                               setIsConfirmOpen(true);
                             }}
-                            className="text-[11px] py-1 px-2.5 bg-[#244A70] text-white hover:bg-[#244A70]"
+                            className="text-[11px] py-1 px-2.5 bg-primary text-white hover:bg-primary-hover"
                           >
                             Schedule
                           </Button>
@@ -999,8 +997,9 @@ export const MeetingRequestsPage: React.FC = () => {
 
       {/* ── Slide-Over Detail Drawer (Section 4.6) ──────────────────────────── */}
       <MeetingRequestDetailDrawer
+        key={activeMeeting?.id}
         meeting={activeMeeting}
-        isOpen={isDrawerOpen}
+        isOpen={isDrawerOpen && !actionDialogOpen}
         onClose={() => setIsDrawerOpen(false)}
         onAssignSales={() => {
           if (activeMeeting) handleQuickAssign(activeMeeting);
@@ -1028,11 +1027,10 @@ export const MeetingRequestsPage: React.FC = () => {
             await addNoteMutation.mutateAsync({ id: activeMeeting.id, content });
           }
         }}
-        calendarConnected={calendarConnected}
       />
 
       {/* ── Action Modals ───────────────────────────────────────────────────── */}
-      {activeMeeting && (
+      {activeMeeting && createPortal(
         <>
           <ProposeSlotsModal
             meeting={activeMeeting}
@@ -1048,7 +1046,7 @@ export const MeetingRequestsPage: React.FC = () => {
             isSubmitting={proposeSlotsMutation.isPending}
           />
 
-          <ConfirmMeetingModal
+          {isConfirmOpen && <ConfirmMeetingModal
             meeting={activeMeeting}
             isOpen={isConfirmOpen}
             onClose={() => setIsConfirmOpen(false)}
@@ -1060,7 +1058,7 @@ export const MeetingRequestsPage: React.FC = () => {
             }}
             isSubmitting={confirmMeetingMutation.isPending}
             calendarConnected={calendarConnected}
-          />
+          />}
 
           <RescheduleMeetingModal
             meeting={activeMeeting}
@@ -1113,7 +1111,8 @@ export const MeetingRequestsPage: React.FC = () => {
             }}
             isSubmitting={createQuoteMutation.isPending}
           />
-        </>
+        </>,
+        document.body,
       )}
 
       {/* New Consultation Request Modal */}

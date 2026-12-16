@@ -306,7 +306,7 @@ export const UserOffboardPage: React.FC = () => {
               size="sm"
               onClick={handleSubmitApprovalRequest}
               disabled={isExecuting || isSubmittingApproval || !!successResult}
-              className="text-xs font-semibold text-[#244A70] border-[#244A70]/30 hover:bg-[#EEF1F6]"
+              className="text-xs font-semibold text-link border-[#244A70]/30 hover:bg-[#EEF1F6]"
             >
               {isSubmittingApproval ? 'Submitting...' : 'Submit Approval Request'}
             </Button>
@@ -407,7 +407,7 @@ export const UserOffboardPage: React.FC = () => {
               variant="primary"
               size="sm"
               onClick={() => navigate('/admin/offboarding-approvals')}
-              className="bg-[#244A70] text-white text-xs font-semibold"
+              className="bg-primary text-white text-xs font-semibold"
             >
               View Offboarding Approvals Ledger
             </Button>
@@ -594,7 +594,7 @@ export const UserOffboardPage: React.FC = () => {
                         <select
                           value={effectiveSuccessorId}
                           onChange={(e) => handleProjectSuccessorChange(proj.id, e.target.value)}
-                          className="px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-semibold text-[#17263A] outline-none focus:border-[#244A70] max-w-xs cursor-pointer shadow-2xs"
+                          className="px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-semibold text-[#17263A] outline-none focus:border-focus max-w-xs cursor-pointer shadow-2xs"
                         >
                           <option value="">Choose successor for this project...</option>
                           {eligibleStaff.map((staff) => (
@@ -641,14 +641,14 @@ export const UserOffboardPage: React.FC = () => {
                     placeholder="Search candidate by name, email, or role..."
                     value={successorSearch}
                     onChange={(e) => setSuccessorSearch(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A] mb-2"
+                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] mb-2"
                   />
                 </div>
 
                 <select
                   value={selectedSuccessorId}
                   onChange={(e) => setSelectedSuccessorId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A] font-semibold cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold cursor-pointer"
                 >
                   <option value="">Select internal engineer to inherit active projects...</option>
                   {filteredSuccessors.map((s) => (
@@ -694,7 +694,7 @@ export const UserOffboardPage: React.FC = () => {
                 <select
                   value={offboardingType}
                   onChange={(e) => setOffboardingType(e.target.value as OffboardingType)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A] font-semibold"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
                 >
                   {OFFBOARDING_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -711,7 +711,7 @@ export const UserOffboardPage: React.FC = () => {
                 <select
                   value={documentationStatus}
                   onChange={(e) => setDocumentationStatus(e.target.value as DocumentationStatus)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A] font-semibold"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
                 >
                   <option value="Not Started">Not Started</option>
                   <option value="In Progress">In Progress</option>
@@ -727,7 +727,7 @@ export const UserOffboardPage: React.FC = () => {
                   type="date"
                   value={effectiveDate}
                   onChange={(e) => setEffectiveDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
                 />
               </div>
 
@@ -739,7 +739,7 @@ export const UserOffboardPage: React.FC = () => {
                   type="date"
                   value={handoverDeadline}
                   onChange={(e) => setHandoverDeadline(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
                 />
               </div>
             </div>
@@ -754,7 +754,7 @@ export const UserOffboardPage: React.FC = () => {
                 value={offboardReason}
                 onChange={(e) => setOffboardReason(e.target.value)}
                 placeholder="e.g. End of 12-month engineering assignment. Transitioning modernization ownership to senior specialist."
-                className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A] leading-relaxed"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] leading-relaxed"
               />
             </div>
 
@@ -767,7 +767,7 @@ export const UserOffboardPage: React.FC = () => {
                 value={pendingTasks}
                 onChange={(e) => setPendingTasks(e.target.value)}
                 placeholder="e.g. Complete BMS conversion sprint review, hand over Jira tickets"
-                className="w-full px-3.5 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] text-[#17263A]"
+                className="w-full px-3.5 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
               />
             </div>
 

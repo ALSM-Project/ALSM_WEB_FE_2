@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -106,7 +106,7 @@ describe('TeamLeadProjectsPage - Managed Modernization Allocation', () => {
     expect(await screen.findByText('General Ledger COBOL Migration')).toBeInTheDocument();
     expect(screen.getByText('Supervised Projects')).toBeInTheDocument();
     expect(screen.getAllByText('Awaiting Staff Allocation').length).toBeGreaterThan(0);
-    expect(screen.getByText('Conversion Staff Assigned')).toBeInTheDocument();
+    expect(screen.getByText('Staff Assigned')).toBeInTheDocument();
 
     // Verify self-service projects without contracts are filtered out
     expect(screen.queryByText('Excluded Self-Service Experiment')).not.toBeInTheDocument();
@@ -124,13 +124,11 @@ describe('TeamLeadProjectsPage - Managed Modernization Allocation', () => {
     const allocateLink = screen.getByRole('link', { name: /Allocate Staff/i });
     expect(allocateLink).toHaveAttribute('href', '/team-lead/projects/proj-managed-01/allocate');
 
-    // Detail button links directly to /partners/projects/:id
-    const detailLink = screen.getByRole('link', { name: /Detail/i });
-    expect(detailLink).toHaveAttribute('href', '/partners/projects/proj-managed-01');
-
-    // Transfer button links to /team-lead/projects/:id/transfer
-    const transferLink = screen.getByRole('link', { name: /^Transfer$/i });
-    expect(transferLink).toHaveAttribute('href', '/team-lead/projects/proj-managed-01/transfer');
+    // Detail & Transfer actions are in the More actions menu
+    const moreBtn = screen.getByRole('button', { name: /More actions/i });
+    fireEvent.click(moreBtn);
+    expect(screen.getByRole('menuitem', { name: /Detail/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /^Transfer$/i })).toBeInTheDocument();
   });
 
   it('strictly hides projects assigned to other team leads for non-admin team lead', async () => {

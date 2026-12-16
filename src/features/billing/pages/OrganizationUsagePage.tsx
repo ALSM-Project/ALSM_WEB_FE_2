@@ -397,7 +397,7 @@ export const OrganizationUsagePage: React.FC = () => {
           <Button
             variant="primary"
             onClick={handleManageQuotasClick}
-            className="inline-flex items-center gap-1.5 text-xs bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs font-semibold"
+            className="inline-flex items-center gap-1.5 text-xs bg-primary hover:bg-primary-hover text-white shadow-xs font-semibold"
           >
             <Sliders className="w-3.5 h-3.5" />
             Amend Quota
@@ -619,7 +619,7 @@ export const OrganizationUsagePage: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'ORGANIZATIONS_ONLY'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
               }`}
             >
@@ -634,7 +634,7 @@ export const OrganizationUsagePage: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'ENTERPRISE'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
               }`}
             >
@@ -649,7 +649,7 @@ export const OrganizationUsagePage: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'PARTNER'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
               }`}
             >
@@ -664,7 +664,7 @@ export const OrganizationUsagePage: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 orgScopeFilter === 'ALL'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
               }`}
             >
@@ -711,7 +711,7 @@ export const OrganizationUsagePage: React.FC = () => {
             onClick={() => handleQuickFilterClick('ALL')}
             className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
               quickFilter === 'ALL' && !health && !orgStatusFilter
-                ? 'bg-[#244A70] text-white shadow-2xs'
+                ? 'bg-primary text-white shadow-2xs'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -768,7 +768,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 setCursor(undefined);
               }}
               placeholder="Search organization, company, Org ID, domain..."
-              className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70] focus:bg-white"
+              className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
             />
           </div>
 
@@ -780,7 +780,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 setOrgScopeFilter(e.target.value as any);
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="ORGANIZATIONS_ONLY">Enterprise &amp; Partners</option>
               <option value="ENTERPRISE">Enterprise Only</option>
@@ -798,7 +798,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 setServiceMode(e.target.value);
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Service Modes</option>
               <option value="CUSTOMER_SELF_SERVICE">Platform-Based Modernization</option>
@@ -815,7 +815,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 setSubscriptionPlanFilter(e.target.value);
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Subscription Plans</option>
               <option value="Trial">Trial / Evaluation</option>
@@ -833,7 +833,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 setContractStatus(e.target.value);
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Contract States</option>
               <option value="ACTIVE">Active</option>
@@ -851,7 +851,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 setHealth(e.target.value as any);
                 setCursor(undefined);
               }}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Usage Health</option>
               <option value="HEALTHY">Normal (&lt;80%)</option>
@@ -944,7 +944,7 @@ export const OrganizationUsagePage: React.FC = () => {
                   <th className="py-3 px-4 text-right whitespace-nowrap min-w-[130px]">Project Usage</th>
                   <th className="py-3 px-4 text-right whitespace-nowrap min-w-[130px]">Storage Usage</th>
                   <th className="py-3 px-4 text-center whitespace-nowrap">Usage Health</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -1139,8 +1139,8 @@ export const OrganizationUsagePage: React.FC = () => {
                       </td>
 
                       {/* 9. Actions: View Full Details, Amend Quota, View Contract */}
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center gap-1.5">
                           {/* View Full Details Button */}
                           <Button
                             variant="primary"
@@ -1161,7 +1161,7 @@ export const OrganizationUsagePage: React.FC = () => {
                               className={`text-xs py-1.5 px-2.5 font-semibold ${
                                 isOverQuota
                                   ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100'
-                                  : 'text-[#244A70] border-blue-200 hover:bg-blue-50'
+                                  : 'text-link border-blue-200 hover:bg-blue-50'
                               }`}
                               title="Amend capacity & contract quotas"
                             >
@@ -1205,7 +1205,7 @@ export const OrganizationUsagePage: React.FC = () => {
                   setLimit(Number(e.target.value));
                   setCursor(undefined);
                 }}
-                className="px-2.5 py-1 text-xs bg-white border border-[#DCE3EC] rounded-lg font-semibold text-slate-700 shadow-2xs outline-none focus:border-[#244A70] cursor-pointer"
+                className="px-2.5 py-1 text-xs bg-white border border-[#DCE3EC] rounded-lg font-semibold text-slate-700 shadow-2xs outline-none focus:border-focus cursor-pointer"
               >
                 <option value={10}>10</option>
                 <option value={20}>20</option>

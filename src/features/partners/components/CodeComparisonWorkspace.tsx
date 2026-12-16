@@ -403,7 +403,7 @@ export const CodeComparisonWorkspace: React.FC<CodeComparisonWorkspaceProps> = (
             size="sm"
             variant="outline"
             onClick={onStartEdit}
-            className="text-xs space-x-1 border-[#0652CC] text-[#0652CC] hover:bg-blue-50 h-7 px-2.5 font-semibold"
+            className="text-xs space-x-1 border-[#0652CC] text-link hover:bg-blue-50 h-7 px-2.5 font-semibold"
           >
             <Pencil className="w-3.5 h-3.5" />
             <span>Edit File</span>
@@ -457,7 +457,7 @@ export const CodeComparisonWorkspace: React.FC<CodeComparisonWorkspaceProps> = (
           size="sm"
           variant="outline"
           onClick={onStartEdit}
-          className="text-xs space-x-1 border-[#0652CC] text-[#0652CC] hover:bg-blue-50 h-7 px-2.5 font-semibold"
+          className="text-xs space-x-1 border-[#0652CC] text-link hover:bg-blue-50 h-7 px-2.5 font-semibold"
         >
           <Pencil className="w-3.5 h-3.5" />
           <span>Edit File</span>
@@ -636,8 +636,8 @@ export const CodeComparisonWorkspace: React.FC<CodeComparisonWorkspaceProps> = (
                 onClick={() => onSelectDivision('IDENTIFICATION')}
                 className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                   activeDivision === 'IDENTIFICATION'
-                    ? 'bg-blue-600 border-blue-600 text-white'
-                    : 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'
+                    ? 'bg-primary border-blue-600 text-white'
+                    : 'bg-blue-50 border-blue-200 text-link hover:bg-blue-100'
                 }`}
               >
                 <span>IDENTIFICATION</span>
@@ -713,7 +713,7 @@ export const CodeComparisonWorkspace: React.FC<CodeComparisonWorkspaceProps> = (
               title="Proportional scroll sync across source and generated panels (COBOL and Java line counts differ)"
               className={`h-7 px-2.5 text-xs gap-1.5 ${
                 syncScroll
-                  ? 'bg-[#244A70] text-white border-[#244A70] hover:bg-[#1B3856]'
+                  ? 'bg-primary text-white border-[#244A70] hover:bg-primary-hover'
                   : 'border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >

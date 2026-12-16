@@ -109,10 +109,6 @@ export const RegisterPartnerModal: React.FC<RegisterPartnerModalProps> = ({
       maxWidth="2xl"
     >
       <form noValidate onSubmit={handleSubmit} className="space-y-5">
-        <p className="text-xs text-[#8491A3] -mt-2">
-          Set up a new enterprise partner workspace, configure dedicated SLA tiers, and assign internal conversion leads.
-        </p>
-
         {errors.form && (
           <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
             {errors.form}
@@ -214,7 +210,7 @@ export const RegisterPartnerModal: React.FC<RegisterPartnerModalProps> = ({
                 id="modal-engagement-tier-select"
                 value={engagementType}
                 onChange={(e) => setEngagementType(e.target.value)}
-                className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="Dedicated Modernization">Dedicated Modernization (4h SLA)</option>
                 <option value="Enterprise SLA">Enterprise SLA (2h SLA, 24/7 Priority)</option>
@@ -231,7 +227,7 @@ export const RegisterPartnerModal: React.FC<RegisterPartnerModalProps> = ({
                 id="modal-assigned-specialist-select"
                 value={assignedStaff}
                 onChange={(e) => setAssignedStaff(e.target.value)}
-                className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">Not assigned</option>
                 {staffOptions.map((m) => (

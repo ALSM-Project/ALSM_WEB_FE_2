@@ -389,7 +389,7 @@ export const ContractDetailPage: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-[#244A70] text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-xs'
                   : 'text-[#64748B] hover:text-[#17263A] hover:bg-slate-100'
               }`}
             >
@@ -596,7 +596,7 @@ export const ContractDetailPage: React.FC = () => {
                   href={preview.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-[#244A70] font-bold hover:underline inline-flex items-center gap-1"
+                  className="text-xs text-link font-bold hover:underline inline-flex items-center gap-1"
                 >
                   <span>Open in Full Tab</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -809,7 +809,7 @@ export const ContractDetailPage: React.FC = () => {
                 size="sm"
                 onClick={handleSignSubmit}
                 disabled={isSignSubmitting || !signerName.trim()}
-                className="bg-[#244A70] text-white"
+                className="bg-primary text-white"
               >
                 {isSignSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <PenTool className="w-3.5 h-3.5 shrink-0" />}<span>Affix Legal Signature</span>
               </Button>
@@ -859,7 +859,7 @@ export const ContractDetailPage: React.FC = () => {
                 size="sm"
                 onClick={handleReviewSubmit}
                 disabled={isReviewSubmitting}
-                className="bg-[#244A70] text-white"
+                className="bg-primary text-white"
               >
                 {isReviewSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <FileCheck className="w-3.5 h-3.5 shrink-0" />}<span>Confirm Legal Decision</span>
               </Button>
@@ -927,7 +927,7 @@ export const ContractDetailPage: React.FC = () => {
                 size="sm"
                 onClick={handleAmendSubmit}
                 disabled={isAmendSubmitting}
-                className="bg-[#244A70] text-white"
+                className="bg-primary text-white"
               >
                 {isAmendSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Plus className="w-3.5 h-3.5 shrink-0" />}<span>Attach Amendment</span>
               </Button>

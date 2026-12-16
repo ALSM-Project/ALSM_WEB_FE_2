@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { DollarSign, FileText, X } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import type { MeetingRequest } from '../types/meeting-request';
 
 interface CreateEnterpriseQuoteModalProps {
@@ -25,8 +25,8 @@ export const CreateEnterpriseQuoteModal: React.FC<CreateEnterpriseQuoteModalProp
   isSubmitting,
 }) => {
   const [planName, setPlanName] = useState('Enterprise Managed Modernization');
-  const [amount, setAmount] = useState<number>(450000000);
-  const [discountPercent, setDiscountPercent] = useState<number>(10);
+  const [amount, setAmount] = useState<NumericDraft>(450000000);
+  const [discountPercent, setDiscountPercent] = useState<NumericDraft>(10);
   const [discountReason, setDiscountReason] = useState('Early adopter bundle discount');
   const [projectScope, setProjectScope] = useState(
     `${meeting.requirements.estimatedScreens || 50} screens deterministic AST transformation`
@@ -34,10 +34,17 @@ export const CreateEnterpriseQuoteModal: React.FC<CreateEnterpriseQuoteModalProp
 
   if (!isOpen) return null;
 
-  const finalPrice = Math.round(amount * (1 - discountPercent / 100));
+  const numAmount = typeof amount === 'number' ? amount : 0;
+  const numDiscount = typeof discountPercent === 'number' ? discountPercent : 0;
+  const finalPrice = Math.round(numAmount * (1 - numDiscount / 100));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const amtErr = validateNumericDraft(amount, { required: true, min: 1000000, label: 'Base List Price (VND)' });
+    const discErr = validateNumericDraft(discountPercent, { required: true, min: 0, max: 50, label: 'Discount (%)' });
+    if (amtErr || discErr || typeof amount !== 'number' || typeof discountPercent !== 'number') {
+      return;
+    }
     await onSubmit({
       planName,
       amount,
@@ -76,7 +83,7 @@ export const CreateEnterpriseQuoteModal: React.FC<CreateEnterpriseQuoteModalProp
               type="text"
               value={planName}
               onChange={(e) => setPlanName(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               required
             />
           </div>
@@ -87,41 +94,42 @@ export const CreateEnterpriseQuoteModal: React.FC<CreateEnterpriseQuoteModalProp
                 Base List Price (VND) *
               </label>
               <div className="relative">
-                <DollarSign className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="number"
+                <DollarSign className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 z-10 pointer-events-none" />
+                <NumericInput
+                  integer
                   min={1000000}
-                  step={5000000}
-                  value={amount}
-                  onChange={(e) => setAmount(Number(e.target.value))}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
                   required
+                  validateOnBlur
+                  formatThousandsOnBlur
+                  value={amount}
+                  onValueChange={setAmount}
+                  className="pl-8 pr-3 py-1.5 text-xs border-slate-300 rounded-lg text-slate-800"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Discount (%)
-              </label>
-              <input
-                type="number"
+              <NumericInput
+                label="Discount (%)"
+                allowDecimal
                 min={0}
                 max={50}
+                required
+                validateOnBlur
                 value={discountPercent}
-                onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                onValueChange={setDiscountPercent}
+                className="px-3 py-1.5 text-xs border-slate-300 rounded-lg text-slate-800"
               />
             </div>
           </div>
 
-          {discountPercent >= 15 && (
+          {numDiscount >= 15 && (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-[11px] leading-relaxed">
               <span className="font-bold">Governance Alert:</span> Discounts of 15% or higher require executive sales approval before issuing to customer.
             </div>
           )}
 
-          {discountPercent > 0 && (
+          {numDiscount > 0 && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Discount Business Rationale
@@ -131,7 +139,7 @@ export const CreateEnterpriseQuoteModal: React.FC<CreateEnterpriseQuoteModalProp
                 value={discountReason}
                 onChange={(e) => setDiscountReason(e.target.value)}
                 placeholder="Reason for discount"
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
           )}
@@ -144,7 +152,7 @@ export const CreateEnterpriseQuoteModal: React.FC<CreateEnterpriseQuoteModalProp
               value={projectScope}
               onChange={(e) => setProjectScope(e.target.value)}
               rows={2}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
             />
           </div>
 

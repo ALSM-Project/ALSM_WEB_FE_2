@@ -12,6 +12,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { Card, Button, Input, Modal } from '@/shared/ui';
+import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { invoicesApi } from '../api/invoices.api';
 import { ContractReceivables } from '../components/ContractReceivables';
 import { InvoiceDto, InvoiceStatus } from '../types/invoice';
@@ -182,8 +183,15 @@ export const InvoicesPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white border border-[#DCE3EC] rounded-xl shadow-xs">
-        <div className="relative flex-1 max-w-sm">
+      <FilterToolbar
+        compactBelow={820}
+        hasActiveFilters={Boolean(searchTerm || statusFilter !== 'ALL')}
+        onResetFilters={() => {
+          setSearchTerm('');
+          setStatusFilter('ALL');
+        }}
+      >
+        <div className="relative flex-1 min-w-[200px] sm:max-w-sm">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8491A3] pointer-events-none shrink-0" />
           <Input
             value={searchTerm}
@@ -193,22 +201,21 @@ export const InvoicesPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
-          {(['ALL', 'PAID', 'PENDING', 'OVERDUE'] as const).map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={`h-8 px-3 rounded-lg transition-colors cursor-pointer whitespace-nowrap inline-flex items-center justify-center ${
-                statusFilter === status
-                  ? 'bg-[#244A70] text-white shadow-xs'
-                  : 'bg-[#F8FAFC] text-[#8491A3] hover:bg-[#EEF1F6] hover:text-[#244A70]'
-              }`}
-            >
-              {status === 'ALL' ? 'All Invoices' : status}
-            </button>
-          ))}
-        </div>
-      </div>
+        <ResponsiveOptionFilter
+          label="Status"
+          ariaLabel="Invoice status filter"
+          collapseBelow={820}
+          showIcon={false}
+          value={statusFilter}
+          onChange={(st) => setStatusFilter(st as InvoiceStatus | 'ALL')}
+          options={[
+            { value: 'ALL', label: 'All Invoices' },
+            { value: 'PAID', label: 'PAID' },
+            { value: 'PENDING', label: 'PENDING' },
+            { value: 'OVERDUE', label: 'OVERDUE' },
+          ]}
+        />
+      </FilterToolbar>
 
       {/* Invoices Table */}
       <div className="bg-white rounded-xl border border-[#DCE3EC] overflow-hidden shadow-xs">
@@ -222,13 +229,13 @@ export const InvoicesPage: React.FC = () => {
                 <th className="py-3 px-4 text-left whitespace-nowrap">Due Date</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap">Amount</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#8491A3]">
+                  <td colSpan={7} className="align-middle py-12 text-center text-[#8491A3]">
                     <div className="flex items-center justify-center gap-2">
                       <RefreshCw className="w-4 h-4 animate-spin text-[#244A70]" />
                       <span>Loading invoices...</span>
@@ -237,7 +244,7 @@ export const InvoicesPage: React.FC = () => {
                 </tr>
               ) : filteredInvoices.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#8491A3]">
+                  <td colSpan={7} className="align-middle py-12 text-center text-[#8491A3]">
                     <FileText className="w-8 h-8 mx-auto text-[#DCE3EC] mb-2" />
                     <div>No enterprise invoices found matching your criteria.</div>
                   </td>
@@ -262,8 +269,8 @@ export const InvoicesPage: React.FC = () => {
                       ${inv.amount.toLocaleString()} {inv.currency}
                     </td>
                     <td className="py-3 px-4 align-middle text-center whitespace-nowrap">{getStatusBadge(inv.status)}</td>
-                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1.5">
                         <Button
                           variant="outline"
                           size="sm"
@@ -279,7 +286,7 @@ export const InvoicesPage: React.FC = () => {
                           size="sm"
                           onClick={() => handleDownloadPdf(inv)}
                           disabled={downloadingId === inv.id}
-                          className="h-8 px-2.5 text-xs text-[#244A70] border-[#244A70]/30 hover:bg-[#EEF1F6] whitespace-nowrap"
+                          className="h-8 px-2.5 text-xs text-link border-[#244A70]/30 hover:bg-[#EEF1F6] whitespace-nowrap"
                           title="Download Receipt PDF"
                         >
                           <Download className="w-3.5 h-3.5 shrink-0" />
@@ -406,7 +413,7 @@ export const InvoicesPage: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => handleDownloadPdf(selectedInvoice)}
-                className="bg-[#244A70] hover:bg-[#244A70] text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
                 <span>Download Receipt PDF</span>

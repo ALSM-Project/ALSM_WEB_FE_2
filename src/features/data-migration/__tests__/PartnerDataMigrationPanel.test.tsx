@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { PartnerDataMigrationPanel } from '../components/PartnerDataMigrationPanel';
+import { dataMigrationService } from '../services/dataMigration.service';
 
 vi.mock('../services/dataMigration.service', () => ({
   dataMigrationService: {
@@ -20,11 +22,26 @@ vi.mock('../services/dataMigration.service', () => ({
 }));
 
 describe('PartnerDataMigrationPanel', () => {
-  it('renders staff data migration workbench with partner datasets', async () => {
+  it('summarizes the list and keeps validation and batch preparation blocked without a mapping', async () => {
     render(<PartnerDataMigrationPanel projectId="p1" />);
-    await waitFor(() => {
-      expect(screen.getByText('Legacy Data Migration Workbench')).toBeInTheDocument();
-      expect(screen.getByText('acctdata.txt')).toBeInTheDocument();
-    });
+    expect(await screen.findByRole('button', { name: /^acctdata\.txt/ })).toBeInTheDocument();
+    expect(screen.getByText('1 dataset · 1 needs mapping · Fixed-width lines')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Validate dataset' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Prepare all datasets' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save mapping' })).toBeEnabled();
+  });
+
+  it('offers source upload for a missing copybook and leaves CSV mapping available', async () => {
+    const overview = await dataMigrationService.getOverview('p1');
+    vi.mocked(dataMigrationService.getOverview).mockResolvedValueOnce({ ...overview, copybooks: [] });
+
+    render(<MemoryRouter><PartnerDataMigrationPanel projectId="p1" uploadCopybookHref="/partners/projects/p1/upload" /></MemoryRouter>);
+
+    expect(await screen.findByRole('link', { name: 'Upload copybook' })).toHaveAttribute('href', '/partners/projects/p1/upload');
+    expect(screen.getByRole('combobox', { name: 'Copybook' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Save mapping' })).toBeDisabled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Record format' }), { target: { value: 'CSV' } });
+    expect(screen.getByRole('combobox', { name: 'Copybook' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save mapping' })).toBeEnabled();
   });
 });

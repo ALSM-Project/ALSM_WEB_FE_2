@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LockKeyhole, LogOut } from 'lucide-react';
-import { Badge, Button, Card } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
 import { RESOURCE_LABELS, type ResourceKind } from '../api/support.types';
 import type { SupportSession, SupportState } from '../state/SupportSession';
 import { SupportDiagnosticDetail } from './SupportDiagnosticDetail';
@@ -100,12 +100,9 @@ export function SupportWorkspace({
         </p>
       </section>
 
-      <div className="flex flex-col lg:flex-row gap-5 items-start">
-        <Card className="w-full lg:w-72 shrink-0">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">Projects</h2>
-            <Badge variant="secondary">Metadata</Badge>
-          </div>
+      <div className="flex flex-col xl:flex-row gap-5 items-start">
+        <Card className="w-full xl:w-72 shrink-0">
+          <h2 className="font-semibold mb-3">Projects</h2>
           <Button
             variant="outline"
             className="w-full"
@@ -114,25 +111,22 @@ export function SupportWorkspace({
           >
             Load Projects
           </Button>
-          <ul className="space-y-2 mt-4" aria-label="Scoped Projects">
-            {state.projects?.items.map((project) => (
-              <li key={project.id}>
-                <Button
-                  variant={state.project?.id === project.id ? 'secondary' : 'ghost'}
-                  className="w-full justify-start text-left break-all h-auto"
-                  disabled={busy}
-                  onClick={() => void session.detail('projects', project.id)}
-                  aria-label={`Open project ${project.name}`}
-                >
-                  {project.name || project.id}
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {!state.projects && (
-            <p className="text-xs text-slate-500 mt-3">
-              Load a bounded page, then open a Project to inspect its resources.
-            </p>
+          {state.projects && state.projects.items.length > 0 && (
+            <ul className="space-y-2 mt-4" aria-label="Scoped Projects">
+              {state.projects.items.map((project) => (
+                <li key={project.id}>
+                  <Button
+                    variant={state.project?.id === project.id ? 'secondary' : 'ghost'}
+                    className="w-full justify-start text-left break-all h-auto"
+                    disabled={busy}
+                    onClick={() => void session.detail('projects', project.id)}
+                    aria-label={`Open project ${project.name}`}
+                  >
+                    {project.name || project.id}
+                  </Button>
+                </li>
+              ))}
+            </ul>
           )}
         </Card>
         <div className="flex-1 min-w-0 w-full space-y-4">
@@ -156,7 +150,7 @@ export function SupportWorkspace({
                 aria-selected={state.kind === kind}
                 disabled={busy || (kind !== 'projects' && !state.project)}
                 onClick={() => void session.list(kind)}
-                className={`px-3 py-2 text-xs font-semibold rounded-md disabled:opacity-40 ${state.kind === kind ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'}`}
+                className={`px-3 py-2 text-xs font-semibold rounded-md disabled:opacity-40 ${state.kind === kind ? 'bg-blue-50 text-link' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 {RESOURCE_LABELS[kind]}
               </button>
@@ -168,10 +162,6 @@ export function SupportWorkspace({
             role="tabpanel"
             aria-label={RESOURCE_LABELS[state.kind]}
           >
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
-              <h2 className="font-semibold">{RESOURCE_LABELS[state.kind]}</h2>
-              <span className="text-xs text-slate-500">Up to 10 records per page</span>
-            </div>
             {state.pending ? (
               <p role="status" className="p-6 text-sm text-slate-500">
                 {state.pending}…
@@ -208,7 +198,8 @@ export function SupportWorkspace({
                     ))}
                   </ul>
                 )}
-                <div className="p-3 border-t border-slate-100 flex gap-2 justify-end">
+                <div className="p-3 border-t border-slate-100 flex flex-wrap items-center gap-2 justify-end">
+                  <span className="mr-auto text-xs text-slate-500">Up to 10 records per page</span>
                   <Button variant="ghost" size="sm" onClick={() => void session.list(state.kind)}>
                     First page
                   </Button>
@@ -224,7 +215,7 @@ export function SupportWorkspace({
               </>
             ) : (
               <p className="p-6 text-sm text-slate-500">
-                Select a collection to load its diagnostic metadata.
+                Load projects, then open one to inspect its resources.
               </p>
             )}
           </Card>

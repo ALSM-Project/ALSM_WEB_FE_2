@@ -35,7 +35,7 @@ export const Tabs: React.FC<TabsProps> = ({
                 onClick={() => onChange(tab.id)}
                 className={`px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center space-x-2 ${
                   isActive
-                    ? 'bg-[#244A70] text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-xs'
                     : 'text-[#8491A3] hover:text-[#17263A] hover:bg-[#EEF1F6]'
                 }`}
               >
@@ -44,7 +44,7 @@ export const Tabs: React.FC<TabsProps> = ({
                 {tab.count !== undefined && (
                   <span
                     className={`ml-1.5 px-2 py-0.5 text-xs rounded font-bold ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-[#EEF1F6] text-[#17263A]'
+                      isActive ? 'bg-white/20 text-white' : 'bg-brand-subtle text-[#17263A]'
                     }`}
                   >
                     {tab.count}
@@ -71,7 +71,7 @@ export const Tabs: React.FC<TabsProps> = ({
                 onClick={() => onChange(tab.id)}
                 className={`py-2.5 px-1 border-b-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer flex items-center gap-2 whitespace-nowrap ${
                   isActive
-                    ? 'border-[#244A70] text-[#244A70] font-semibold'
+                    ? 'border-brand-accent text-link font-semibold'
                     : 'border-transparent text-[#8491A3] hover:text-[#17263A] hover:border-[#DCE3EC]'
                 }`}
               >
@@ -80,7 +80,7 @@ export const Tabs: React.FC<TabsProps> = ({
                 {tab.count !== undefined && (
                   <span
                     className={`ml-1 px-1.5 py-0.5 text-[11px] rounded font-semibold ${
-                      isActive ? 'bg-[#EEF1F6] text-[#244A70]' : 'bg-[#F4F7FB] text-[#8491A3]'
+                      isActive ? 'bg-brand-subtle text-link' : 'bg-brand-surface text-[#8491A3]'
                     }`}
                   >
                     {tab.count}
@@ -115,7 +115,7 @@ export const Tabs: React.FC<TabsProps> = ({
               {tab.count !== undefined && (
                 <span
                   className={`ml-1 px-1.5 py-0.5 text-[11px] rounded font-semibold ${
-                    isActive ? 'bg-[#EEF1F6] text-[#244A70]' : 'bg-[#DCE3EC] text-[#8491A3]'
+                    isActive ? 'bg-brand-subtle text-link' : 'bg-brand-subtle text-[#8491A3]'
                   }`}
                 >
                   {tab.count}

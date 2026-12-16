@@ -81,8 +81,9 @@ describe('UploadSourceFilesPage (UC-46)', () => {
     expect(within(details).getByText('Core Banking Screens')).toBeInTheDocument();
     expect(within(details).getByText(/Fintech Nexus International/)).toBeInTheDocument();
     expect(within(details).getByText(/partner-fnx-001/)).toBeInTheDocument();
-    expect(within(details).getByText('BMS_DSPF_TO_FRONTEND')).toBeInTheDocument();
-    expect(within(details).getByText('.bms, .dspf, .zip')).toBeInTheDocument();
+    expect(within(details).getByText('BMS/DSPF → React')).toBeInTheDocument();
+    expect(within(details).queryByText('BMS_DSPF_TO_FRONTEND')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('drop-zone')).getByText(/\.bms, \.dspf, \.zip · Max 50 MB per file/)).toBeInTheDocument();
     expect(screen.getByText('Modernization Workflow')).toBeInTheDocument();
     expect(screen.getByTestId('drop-zone')).toBeInTheDocument();
     expect(screen.getByTestId('file-input')).toHaveAttribute('accept', '.bms,.dspf,.zip');

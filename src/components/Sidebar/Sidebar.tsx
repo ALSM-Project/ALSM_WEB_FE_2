@@ -192,13 +192,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const renderSidebarBody = (collapsed: boolean, isDrawer = false) => (
     <aside
-      className={`bg-[#14263F] text-white flex flex-col h-screen sticky top-0 border-r border-[#203954] transition-all duration-200 z-30 shrink-0 select-none ${
+      className={`alsm-sidebar bg-sidebar text-sidebar-foreground flex flex-col h-screen sticky top-0 border-r border-sidebar-border transition-all duration-200 z-30 shrink-0 select-none ${
         collapsed ? 'w-16' : 'w-[240px]'
       }`}
     >
       {/* Sidebar Header / Brand Area — Matches Global Header 56px (h-14) */}
       <div
-        className={`h-14 px-3.5 border-b border-[#203954] flex items-center ${
+        className={`h-14 px-3.5 border-b border-sidebar-border flex items-center ${
           collapsed ? 'justify-center' : 'justify-between'
         }`}
       >
@@ -226,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="p-1.5 rounded-md text-[#8491A3] hover:text-white hover:bg-[#203954] transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-sidebar-icon hover:text-sidebar-foreground hover:bg-sidebar-hover transition-colors cursor-pointer"
             title="Close Menu"
             aria-label="Close navigation menu"
           >
@@ -236,7 +236,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggle}
-            className="p-1.5 rounded-md text-[#8491A3] hover:text-white hover:bg-[#203954] transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-sidebar-icon hover:text-sidebar-foreground hover:bg-sidebar-hover transition-colors cursor-pointer"
             title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
@@ -248,8 +248,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Dynamic Navigation Items */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5">
         {loading && filteredSidebarNav.length === 0 ? (
-          <div className="p-4 text-xs text-[#8491A3] text-center flex flex-col items-center gap-2">
-            <RefreshCw className="w-4 h-4 animate-spin text-[#8491A3]" />
+          <div className="p-4 text-xs text-text-secondary text-center flex flex-col items-center gap-2">
+            <RefreshCw className="w-4 h-4 animate-spin text-text-secondary" />
             {!collapsed && <span>Loading Menu...</span>}
           </div>
         ) : error && filteredSidebarNav.length === 0 ? (
@@ -270,8 +270,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
         ) : filteredSidebarNav.length === 0 ? (
-          <div className="p-4 text-xs text-[#8491A3] text-center flex flex-col items-center gap-2">
-            <Layers className="w-4 h-4 text-[#8491A3]" />
+          <div className="p-4 text-xs text-text-secondary text-center flex flex-col items-center gap-2">
+            <Layers className="w-4 h-4 text-text-secondary" />
             {!collapsed && <span>No menu items available.</span>}
           </div>
         ) : (
@@ -287,13 +287,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Bottom Sidebar Footer — Logout Control */}
-      <div className="p-2.5 border-t border-[#203954] bg-[#14263F]">
+      <div className="p-2.5 border-t border-sidebar-border bg-sidebar">
         <button
           type="button"
           onClick={onLogout}
           className={`w-full flex items-center ${
             collapsed ? 'justify-center py-2' : 'space-x-2.5 px-3 py-2'
-          } rounded-md text-xs font-semibold text-[#8491A3] hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer`}
+          } rounded-md text-xs font-semibold text-sidebar-icon hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer`}
           title="Sign Out"
           aria-label="Sign Out"
         >
@@ -320,11 +320,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-label="Navigation menu"
         >
           <div
-            className="fixed inset-0 bg-[#14263F]/75 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-primary/75 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative flex-1 flex flex-col max-w-[260px] w-full bg-[#14263F] shadow-xl z-50">
+          <div className="relative flex-1 flex flex-col max-w-[260px] w-full alsm-sidebar bg-sidebar text-sidebar-foreground shadow-xl z-50">
             {renderSidebarBody(false, true)}
           </div>
         </div>

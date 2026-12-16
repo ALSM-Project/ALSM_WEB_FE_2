@@ -136,7 +136,7 @@ export const GeneratedFileSelector: React.FC<GeneratedFileSelectorProps> = ({
         disabled={disabled}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         title={selectedFile.relativePath}
-        className="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#244A70]/25 focus:border-[#244A70] flex items-center justify-between gap-2 text-xs transition-colors min-w-0 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        className="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-focus/25 focus:border-focus flex items-center justify-between gap-2 text-xs transition-colors min-w-0 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
       >
         <span className="flex items-center gap-2 min-w-0 flex-1 text-left">
           <FileCode2 className="w-3.5 h-3.5 text-[#244A70] shrink-0" aria-hidden="true" />
@@ -179,7 +179,7 @@ export const GeneratedFileSelector: React.FC<GeneratedFileSelectorProps> = ({
               }}
               placeholder="Filter generated files..."
               aria-label="Filter generated files"
-              className="w-full h-7 pl-8 pr-2.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#244A70] font-sans text-slate-800 placeholder-slate-400"
+              className="w-full h-7 pl-8 pr-2.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-focus font-sans text-slate-800 placeholder-slate-400"
             />
           </div>
         </div>
@@ -207,7 +207,7 @@ export const GeneratedFileSelector: React.FC<GeneratedFileSelectorProps> = ({
                   title={file.relativePath}
                   className={`px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${
                     isSelected
-                      ? 'bg-[#EEF4FC] text-[#173A64]'
+                      ? 'bg-brand-surface text-[#173A64]'
                       : isHighlighted
                         ? 'bg-slate-50 text-slate-900'
                         : 'text-slate-700 hover:bg-slate-50'

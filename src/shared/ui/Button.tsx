@@ -17,11 +17,11 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center gap-1.5 font-medium rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70]/30 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none whitespace-nowrap';
+  const baseStyles = 'inline-flex items-center justify-center gap-1.5 font-medium rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none whitespace-nowrap';
 
   const variants = {
-    primary: 'bg-[#244A70] hover:bg-[#1B3856] active:bg-[#13283E] text-white shadow-xs',
-    secondary: 'bg-[#EEF1F6] text-[#244A70] hover:bg-[#DCE3EC] border border-[#DCE3EC] shadow-xs',
+    primary: 'bg-primary hover:bg-primary-hover active:bg-primary-active text-primary-foreground shadow-xs',
+    secondary: 'bg-[#EEF1F6] text-link hover:bg-[#DCE3EC] border border-[#DCE3EC] shadow-xs',
     outline: 'bg-white border border-[#DCE3EC] hover:border-[#B8C7D9] hover:bg-[#F4F7FB] text-[#17263A] shadow-xs',
     ghost: 'hover:bg-[#EEF1F6] text-[#17263A] hover:text-[#17263A]',
     danger: 'bg-rose-700 hover:bg-rose-800 text-white shadow-xs',

@@ -27,6 +27,7 @@ import { Button } from '@/shared/ui/Button';
 import { workforceApi } from '@/shared/api/workforce.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { workloadLevel } from '../utils/workload';
+import { AdaptiveMasterDetailLayout } from '@/shared/ui/AdaptiveMasterDetailLayout';
 
 interface StaffCandidate {
   id: string;
@@ -67,6 +68,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
   const [departmentFilter, setDepartmentFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(6);
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState<boolean>(false);
 
   // Form Fields
   const [offboardingType, setOffboardingType] = useState<OffboardingType>('Resignation');
@@ -355,7 +357,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || !selectedUserId}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white text-sm font-semibold shadow-xs"
+            className="bg-primary hover:bg-primary-hover text-white text-sm font-semibold shadow-xs"
           >
             {isSubmitting ? (
               <Clock className="w-4 h-4 mr-2 animate-spin" />
@@ -423,7 +425,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
               id="target-staff-combobox"
               value={selectedUserId}
               onChange={(e) => handleSelectStaffId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
             >
               <option value="">Select an eligible staff member...</option>
               {staffRoster.map((u) => (
@@ -435,17 +437,17 @@ export const CreateOffboardingRequestPage: React.FC = () => {
           </div>
 
           {/* Filter Toolbar for Directory */}
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
               {/* Search Box */}
-              <div className="sm:col-span-2 relative">
+              <div className="md:col-span-3 xl:col-span-2 relative min-w-0">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none shrink-0" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search staff by name, email, or employee ID..."
-                  className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 />
                 {searchTerm && (
                   <button
@@ -463,7 +465,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 <select
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {DEPARTMENTS.map((dept) => (
@@ -477,7 +479,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 <select
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   {ALL_SPECIALIZATIONS.map((spec) => (
@@ -493,7 +495,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e: any) => setWorkloadFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Available ({workloadStats.light})</option>
@@ -504,269 +506,283 @@ export const CreateOffboardingRequestPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Directory Table and Dossier Panel Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Table (8 cols on lg) */}
-            <div className="lg:col-span-8 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
-                <span className="font-bold text-[#17263A] flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-[#244A70]" />
-                  <span>Eligible Internal Staff Roster</span>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
-                    {filteredStaff.length} Employees
+          {/* Directory Table and Dossier Panel (Container-Aware Adaptive Layout) */}
+          <AdaptiveMasterDetailLayout
+            stackBelow={960}
+            detailWidth="340px"
+            detailTitle="Selected Staff Profile"
+            detailOpen={profileDrawerOpen}
+            onDetailClose={() => setProfileDrawerOpen(false)}
+            master={({ isStacked }) => (
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs min-w-0">
+                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#17263A] flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+                    <span>Eligible Staff ({filteredStaff.length})</span>
                   </span>
-                </span>
-                <span className="text-[11px] text-slate-500">Click a staff member below to inspect and select</span>
-              </div>
-
-              {filteredStaff.length === 0 ? (
-                <div className="p-8 text-center text-slate-500 text-xs space-y-1">
-                  <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  <p className="font-semibold text-slate-700">No staff members match the selected criteria.</p>
-                  <p className="text-[11px]">Try clearing your search query or adjusting your capacity filter.</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-[#F8FAFC] text-[#8491A3] font-bold text-[10px] uppercase tracking-wider border-b border-[#DCE3EC]">
-                      <tr>
-                        <th className="py-2.5 px-3">Staff Member</th>
-                        <th className="py-2.5 px-2">Department</th>
-                        <th className="py-2.5 px-2">Specialization</th>
-                        <th className="py-2.5 px-2">Status & Workload</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#DCE3EC]">
-                      {paginatedStaff.map((staff, idx) => {
-                        const isSelected = selectedUserId === staff.id;
-                        const activeLoadInfo = workloadLevel(staff.activeWorkload);
-                        const skills = getStaffSpecializations(staff.id, idx);
-
-                        return (
-                          <tr
-                            key={staff.id}
-                            data-testid={`offboarding-staff-card-${staff.id}`}
-                            onClick={() => handleSelectStaffId(staff.id)}
-                            className={`cursor-pointer transition-colors ${
-                              isSelected
-                                ? 'bg-blue-50/70 border-l-4 border-l-[#244A70]'
-                                : 'hover:bg-slate-50'
-                            }`}
-                          >
-                            {/* Staff Member Identity */}
-                            <td className="py-2.5 px-3">
-                              <div className="flex items-center gap-2.5">
-                                <div
-                                  className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[11px] uppercase shrink-0 ${
-                                    isSelected
-                                      ? 'bg-[#244A70] text-white'
-                                      : 'bg-slate-200 text-slate-700'
-                                  }`}
-                                >
-                                  {staff.fullName ? staff.fullName.charAt(0) : 'S'}
-                                </div>
-                                <div>
-                                  <div className="font-bold text-[#17263A] text-xs">{staff.fullName}</div>
-                                  <div className="text-[10px] text-[#8491A3] font-mono">{staff.email}</div>
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Department */}
-                            <td className="py-2.5 px-2 text-[#17263A] text-[11px]">{staff.department}</td>
-
-                            {/* Specialization Tags */}
-                            <td className="py-2.5 px-2">
-                              <div className="flex flex-wrap gap-1 max-w-[200px]">
-                                {skills.slice(0, 2).map((sk) => (
-                                  <span
-                                    key={sk}
-                                    className="text-[9px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-700 font-medium"
-                                  >
-                                    {sk}
-                                  </span>
-                                ))}
-                                {skills.length > 2 && (
-                                  <span className="text-[9px] text-slate-400 font-mono">+{skills.length - 2}</span>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Workload Status */}
-                            <td className="py-2.5 px-2">
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${activeLoadInfo.className}`}
-                              >
-                                {staff.activeWorkload} Active • {activeLoadInfo.label}
-                              </span>
-                            </td>
-
-                            {/* Action Button */}
-                            <td className="py-2.5 px-3 text-right">
-                              {isSelected ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#244A70] text-white rounded text-[11px] font-semibold">
-                                  <Check className="w-3 h-3 stroke-[3]" />
-                                  Selected
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleSelectStaffId(staff.id);
-                                  }}
-                                  className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-[#244A70] text-[#17263A] hover:text-[#244A70] rounded text-[11px] font-medium transition-colors cursor-pointer"
-                                >
-                                  Select
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* Pagination Bar */}
-              {filteredStaff.length > 0 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC] text-xs">
-                  <div className="flex items-center gap-2 text-[11px] text-[#8491A3]">
-                    <span>Rows per page:</span>
-                    <select
-                      value={pageSize}
-                      onChange={(e) => setPageSize(Number(e.target.value))}
-                      className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 outline-none"
-                    >
-                      <option value={5}>5</option>
-                      <option value={6}>6</option>
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                    </select>
-                    <span>|</span>
-                    <span>
-                      Showing {startIndex + 1} to {endIndex} of {filteredStaff.length} employees
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-[#8491A3] mr-2">
-                      Page {currentPage} of {totalPages}
-                    </span>
-                    <Button
+                  {isStacked && selectedStaff && (
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={currentPage <= 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="h-7 text-xs px-2"
+                      onClick={() => setProfileDrawerOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-[#DCE3EC] text-[#244A70] hover:bg-slate-100 transition-colors cursor-pointer"
                     >
-                      <ChevronLeft className="w-3 h-3 shrink-0" />
-                      <span>Prev</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      className="h-7 text-xs px-2"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="w-3 h-3 shrink-0" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Dossier Card: Selected Staff Profile (4 cols on lg) */}
-            <div className="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 shadow-2xs">
-              <div className="font-bold text-xs text-[#17263A] flex items-center gap-1.5 pb-2 border-b border-slate-200">
-                <UserCheck className="w-4 h-4 text-[#244A70]" />
-                <span>Selected Staff Profile</span>
-              </div>
-
-              {selectedStaff ? (
-                <div className="space-y-3 text-xs">
-                  {/* Avatar & Identifiers */}
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#244A70] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
-                      {selectedStaff.fullName.charAt(0)}
-                    </div>
-                    <div>
-                      <div className="font-bold text-[#17263A] text-sm">{selectedStaff.fullName}</div>
-                      <div className="text-[11px] text-[#8491A3] font-mono">{selectedStaff.email}</div>
-                      <div className="text-[10px] font-mono text-[#244A70] font-bold mt-0.5">
-                        {selectedStaff.employeeCode || `EMP-${selectedStaff.id.slice(-6).toUpperCase()}`}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Attributes breakdown */}
-                  <div className="space-y-1.5 pt-2 border-t border-slate-200 text-[11px]">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">Department:</span>
-                      <span className="font-medium text-[#17263A]">{selectedStaff.department}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">Baseline Role:</span>
-                      <span className="font-semibold text-slate-800">{selectedStaff.role}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">Workload Capacity:</span>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${workloadLevel(selectedStaff.activeWorkload).className}`}
-                      >
-                        {workloadLevel(selectedStaff.activeWorkload).label}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center pt-1 border-t border-slate-200/60 text-[#244A70]">
-                      <span className="font-medium">Active Deliverables:</span>
-                      <span className="font-bold">
-                        {liveSummary ? (liveSummary.assignedProjects || []).length : selectedStaff.activeWorkload} projects
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Specialization Tags */}
-                  <div className="pt-2 border-t border-slate-200">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-                      Technical Specializations:
-                    </span>
-                    <div className="flex flex-wrap gap-1">
-                      {getStaffSpecializations(selectedStaff.id, 0).map((sk) => (
-                        <span
-                          key={sk}
-                          className="px-2 py-0.5 rounded bg-blue-50 text-[#244A70] border border-blue-200 text-[10px] font-medium"
-                        >
-                          {sk}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Live impact summary pills */}
-                  {loadingSummary && (
-                    <div className="p-2 rounded bg-blue-50 text-blue-700 text-[11px] flex items-center gap-1.5 animate-pulse">
-                      <Clock className="w-3.5 h-3.5 animate-spin" />
-                      <span>Loading offboarding impact analysis...</span>
-                    </div>
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>View Profile</span>
+                    </button>
                   )}
                 </div>
-              ) : (
-                <div className="py-8 text-center text-slate-400 space-y-2">
-                  <Users className="w-8 h-8 mx-auto text-slate-300 stroke-[1.5]" />
-                  <p className="text-xs font-semibold text-slate-600">No staff member selected</p>
-                  <p className="text-[11px] text-slate-400 max-w-[200px] mx-auto">
-                    Select a staff member from the directory or dropdown to view their profile.
-                  </p>
+
+                {filteredStaff.length === 0 ? (
+                  <div className="p-8 text-center text-slate-500 text-xs space-y-1">
+                    <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    <p className="font-semibold text-slate-700">No staff members match the selected criteria.</p>
+                    <p className="text-[11px]">Try clearing your search query or adjusting your capacity filter.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-[#F8FAFC] text-[#8491A3] font-bold text-[10px] uppercase tracking-wider border-b border-[#DCE3EC]">
+                        <tr>
+                          <th className="py-2.5 px-3">Staff Member</th>
+                          <th className="py-2.5 px-2">Department</th>
+                          <th className="py-2.5 px-2">Specialization</th>
+                          <th className="py-2.5 px-2">Workload</th>
+                          <th className="py-2.5 px-3 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#DCE3EC]">
+                        {paginatedStaff.map((staff, idx) => {
+                          const isSelected = selectedUserId === staff.id;
+                          const activeLoadInfo = workloadLevel(staff.activeWorkload);
+                          const skills = getStaffSpecializations(staff.id, idx);
+                          const shortLoadLabel = activeLoadInfo.label.replace(/\s*load$/i, '');
+                          const dotColor =
+                            staff.activeWorkload >= 5
+                              ? 'bg-rose-500'
+                              : staff.activeWorkload >= 2
+                                ? 'bg-amber-500'
+                                : 'bg-emerald-500';
+
+                          return (
+                            <tr
+                              key={staff.id}
+                              data-testid={`offboarding-staff-card-${staff.id}`}
+                              onClick={() => {
+                                handleSelectStaffId(staff.id);
+                                if (isStacked) setProfileDrawerOpen(true);
+                              }}
+                              className={`cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent'
+                                  : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              {/* Staff Member Identity */}
+                              <td className="py-2.5 px-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[11px] uppercase shrink-0 ${
+                                      isSelected
+                                        ? 'bg-[#244A70] text-white'
+                                        : 'bg-slate-200 text-slate-700'
+                                    }`}
+                                  >
+                                    {staff.fullName ? staff.fullName.charAt(0) : 'S'}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-[#17263A] text-xs truncate">{staff.fullName}</div>
+                                    <div className="text-[10px] text-[#8491A3] font-mono truncate">{staff.email}</div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Department */}
+                              <td className="py-2.5 px-2 text-[#17263A] text-[11px]">{staff.department}</td>
+
+                              {/* Specialization (Compact plain text; full list in Profile) */}
+                              <td className="py-2.5 px-2 text-[11px] text-slate-600">
+                                <span title={skills.join(', ')}>
+                                  {skills.slice(0, 2).join(', ')}
+                                  {skills.length > 2 ? ` +${skills.length - 2}` : ''}
+                                </span>
+                              </td>
+
+                              {/* Workload Status (Compact single-line indicator) */}
+                              <td className="py-2.5 px-2 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
+                                  <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
+                                  <span>
+                                    {staff.activeWorkload} active — {shortLoadLabel}
+                                  </span>
+                                </span>
+                              </td>
+
+                              {/* Action Button */}
+                              <td className="align-middle py-2.5 px-3 text-center whitespace-nowrap">
+                                {isSelected ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#244A70] text-white rounded text-[11px] font-semibold">
+                                    <Check className="w-3 h-3 stroke-[3]" />
+                                    Selected
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleSelectStaffId(staff.id);
+                                    }}
+                                    className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-brand-accent text-[#17263A] hover:text-link-hover rounded text-[11px] font-medium transition-colors cursor-pointer"
+                                  >
+                                    Select
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Pagination Bar */}
+                {filteredStaff.length > 0 && (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC] text-xs">
+                    <div className="flex items-center gap-2 text-[11px] text-[#8491A3]">
+                      <span>Rows per page:</span>
+                      <select
+                        value={pageSize}
+                        onChange={(e) => setPageSize(Number(e.target.value))}
+                        className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 outline-none"
+                      >
+                        <option value={5}>5</option>
+                        <option value={6}>6</option>
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                      </select>
+                      <span>|</span>
+                      <span>
+                        Showing {startIndex + 1} to {endIndex} of {filteredStaff.length} employees
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-[#8491A3] mr-2">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={currentPage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        className="h-7 text-xs px-2"
+                      >
+                        <ChevronLeft className="w-3 h-3 shrink-0" />
+                        <span>Prev</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={currentPage >= totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        className="h-7 text-xs px-2"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-3 h-3 shrink-0" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            detail={
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 shadow-2xs">
+                <div className="font-bold text-xs text-[#17263A] flex items-center gap-1.5 pb-2 border-b border-slate-200">
+                  <UserCheck className="w-4 h-4 text-[#244A70]" />
+                  <span>Selected Staff Profile</span>
                 </div>
-              )}
-            </div>
-          </div>
+
+                {selectedStaff ? (
+                  <div className="space-y-3 text-xs">
+                    {/* Avatar & Identifiers */}
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#244A70] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                        {selectedStaff.fullName.charAt(0)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#17263A] text-sm truncate">{selectedStaff.fullName}</div>
+                        <div className="text-[11px] text-[#8491A3] font-mono truncate">{selectedStaff.email}</div>
+                        <div className="text-[10px] font-mono text-[#244A70] font-bold mt-0.5">
+                          {selectedStaff.employeeCode || `EMP-${selectedStaff.id.slice(-6).toUpperCase()}`}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Attributes breakdown */}
+                    <div className="space-y-1.5 pt-2 border-t border-slate-200 text-[11px]">
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-slate-500">Department:</span>
+                        <span className="font-medium text-[#17263A] text-right">{selectedStaff.department}</span>
+                      </div>
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-slate-500">Baseline Role:</span>
+                        <span className="font-semibold text-slate-800">{selectedStaff.role}</span>
+                      </div>
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-slate-500">Workload Capacity:</span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${workloadLevel(selectedStaff.activeWorkload).className}`}
+                        >
+                          {workloadLevel(selectedStaff.activeWorkload).label}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center pt-1 border-t border-slate-200/60 text-[#244A70]">
+                        <span className="font-medium">Active Deliverables:</span>
+                        <span className="font-bold">
+                          {liveSummary ? (liveSummary.assignedProjects || []).length : selectedStaff.activeWorkload} projects
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Specialization Tags */}
+                    <div className="pt-2 border-t border-slate-200">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                        Technical Specializations:
+                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {getStaffSpecializations(selectedStaff.id, 0).map((sk) => (
+                          <span
+                            key={sk}
+                            className="px-2 py-0.5 rounded bg-blue-50 text-[#244A70] border border-blue-200 text-[10px] font-medium"
+                          >
+                            {sk}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Live impact summary pills */}
+                    {loadingSummary && (
+                      <div className="p-2 rounded bg-blue-50 text-blue-700 text-[11px] flex items-center gap-1.5 animate-pulse">
+                        <Clock className="w-3.5 h-3.5 animate-spin" />
+                        <span>Loading offboarding impact analysis...</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="py-8 text-center text-slate-400 space-y-2">
+                    <Users className="w-8 h-8 mx-auto text-slate-300 stroke-[1.5]" />
+                    <p className="text-xs font-semibold text-slate-600">No staff member selected</p>
+                    <p className="text-[11px] text-slate-400 max-w-[200px] mx-auto">
+                      Select a staff member from the directory or dropdown to view their profile.
+                    </p>
+                  </div>
+                )}
+              </div>
+            }
+          />
         </div>
 
         {/* SECTION 2: OFFBOARDING DETAILS */}
@@ -789,7 +805,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 <select
                   value={offboardingType}
                   onChange={(e) => setOffboardingType(e.target.value as OffboardingType)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
                 >
                   <option value="Resignation">Resignation (Employee Voluntary Departure)</option>
                   <option value="Contract Expiration">Contract Expiration (Fixed-term completed)</option>
@@ -809,7 +825,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   value={effectiveDate}
                   onChange={(e) => setEffectiveDate(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
                 />
               </div>
             </div>
@@ -824,7 +840,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 onChange={(e) => setOffboardingReason(e.target.value)}
                 placeholder="Provide a formal justification for initiating this offboarding request (e.g. End of 12-month modernization consultant contract)..."
                 required
-                className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
               />
             </div>
 
@@ -964,7 +980,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                               <select
                                 value={currentVal}
                                 onChange={(e) => handleProjectSuccessorChange(proj.id, e.target.value)}
-                                className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#244A70] focus:outline-none"
+                                className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-focus focus:outline-none"
                               >
                                 <option value="">-- Inherit Proposed Successor --</option>
                                 {eligibleSuccessors.map((cand: any) => (
@@ -1006,7 +1022,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   value={proposedSuccessorId}
                   onChange={(e) => setProposedSuccessorId(e.target.value)}
                   disabled={!selectedUserId || eligibleSuccessors.length === 0}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15 disabled:bg-slate-50 disabled:text-slate-400"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15 disabled:bg-slate-50 disabled:text-slate-400"
                 >
                   <option value="">
                     {!selectedUserId
@@ -1034,7 +1050,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   type="date"
                   value={handoverDeadline}
                   onChange={(e) => setHandoverDeadline(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
                 />
                 <p className="text-xs text-slate-500 mt-1">
                   Date by which all documentation and task handovers must be completed.
@@ -1050,7 +1066,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 <select
                   value={documentationStatus}
                   onChange={(e) => setDocumentationStatus(e.target.value as DocumentationStatus)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
                 >
                   <option value="In Progress">In Progress (Documentation being prepared)</option>
                   <option value="Not Started">Not Started (Pending handover kickoff)</option>
@@ -1068,7 +1084,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   value={pendingTasks}
                   onChange={(e) => setPendingTasks(e.target.value)}
                   placeholder="e.g. Finish AST review on Cobol batch module; merge pull request #142..."
-                  className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-900 focus:border-[#244A70] focus:outline-none focus:ring-2 focus:ring-[#244A70]/15"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
                 />
               </div>
             </div>

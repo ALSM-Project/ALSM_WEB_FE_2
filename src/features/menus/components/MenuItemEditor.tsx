@@ -6,7 +6,7 @@ import {
   flattenMenuItems,
   isDescendant,
 } from '../utils/navigationTreeUtils';
-import { Button, Input, Select, Toggle, Card, Tooltip } from '@/shared/ui';
+import { Button, Input, Select, Toggle, Card, Tooltip, NumericInput } from '@/shared/ui';
 import { usePermissionsQuery } from '@/features/roles/hooks/useRolesQuery';
 import { PermissionDto } from '@/features/rbac/api/rbac.api';
 
@@ -223,7 +223,6 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
       <div className="pb-3 mb-3 border-b border-[#DCE3EC] flex items-center justify-between shrink-0">
         <div>
           <h2 className="text-base font-bold text-[#17263A]">Menu Item Properties</h2>
-          <p className="text-xs text-slate-600 mt-0.5">Configure item properties and required permissions.</p>
         </div>
 
         <Tooltip content={hasChildren ? 'Cannot delete a menu item with children.' : ''}>
@@ -270,11 +269,14 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
           options={parentOptions}
         />
 
-        <Input
+        <NumericInput
           label="Order"
-          type="number"
-          value={formState.order || 1}
-          onChange={(e) => handleChange('order', parseInt(e.target.value, 10) || 1)}
+          integer
+          min={1}
+          required
+          validateOnBlur
+          value={formState.order ?? ''}
+          onValueChange={(val) => handleChange('order', val)}
         />
 
         <Select
@@ -394,7 +396,7 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => handleTogglePermission(p.key)}
-                          className="rounded text-[#244A70] focus:ring-[#244A70] w-3.5 h-3.5 cursor-pointer"
+                          className="rounded text-[#244A70] focus:ring-focus w-3.5 h-3.5 cursor-pointer"
                         />
                         <span className="truncate">{p.label || p.key}</span>
                         <span className="text-xs font-mono text-[#244A70] shrink-0 ml-auto">({p.key})</span>

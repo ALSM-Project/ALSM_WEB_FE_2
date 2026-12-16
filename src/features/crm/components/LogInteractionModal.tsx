@@ -88,7 +88,7 @@ export const LogInteractionModal: React.FC<LogInteractionModalProps> = ({
                   onClick={() => setType(t.key as any)}
                   className={`p-2.5 rounded-xl border flex items-center justify-center gap-1.5 font-semibold transition-all cursor-pointer ${
                     type === t.key
-                      ? 'border-[#244A70] bg-blue-50/70 text-[#244A70] ring-1 ring-[#244A70]'
+                      ? 'border-[#244A70] bg-blue-50/70 text-link ring-1 ring-[#244A70]'
                       : 'border-[#DCE3EC] text-[#8491A3] hover:bg-[#F8FAFC]'
                   }`}
                 >
@@ -118,7 +118,7 @@ export const LogInteractionModal: React.FC<LogInteractionModalProps> = ({
             <select
               value={outcome}
               onChange={(e) => setOutcome(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Connected with Decision Maker">Connected with Decision Maker</option>
               <option value="Demo Agreed">Demo Agreed</option>
@@ -158,7 +158,7 @@ export const LogInteractionModal: React.FC<LogInteractionModalProps> = ({
             value={details}
             onChange={(e) => setDetails(e.target.value)}
             placeholder="Specific technical topics, decision makers involved, objections addressed..."
-            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -175,7 +175,7 @@ export const LogInteractionModal: React.FC<LogInteractionModalProps> = ({
               size="sm"
               type="submit"
               disabled={submitting}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               {submitting ? 'Logging...' : 'Save Interaction'}
             </Button>

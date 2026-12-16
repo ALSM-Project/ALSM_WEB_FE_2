@@ -470,7 +470,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 onChange={(e) => setCustomNotes(e.target.value)}
                 maxLength={CUSTOM_NOTES_MAX_LENGTH}
                 placeholder="Include custom engineering notes to the partner..."
-                className="w-full text-xs p-2.5 border border-[#DCE3EC] rounded bg-[#F8FAFC] focus:bg-white outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 border border-[#DCE3EC] rounded bg-[#F8FAFC] focus:bg-white outline-none focus:ring-1 focus:ring-focus"
                 rows={2}
               />
               <p className="text-xs text-slate-600 text-right">
@@ -536,7 +536,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                   onClick={handleGenerateAndNotify}
                   isLoading={exporting}
                   disabled={actionsDisabled}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-[#244A70] hover:bg-[#1B3856]"
+                  className="flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-hover"
                 >
                   <Send className="w-3.5 h-3.5" /> Generate & Notify Partner
                 </Button>

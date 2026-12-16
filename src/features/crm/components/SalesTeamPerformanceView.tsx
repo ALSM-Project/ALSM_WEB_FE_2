@@ -127,7 +127,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
               aria-label="Period Filter"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-medium text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-medium text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="ALL">All Time</option>
               <option value="30D">Last 30 Days</option>
@@ -143,7 +143,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
               aria-label="Representative Filter"
               value={teamMember}
               onChange={(e) => setTeamMember(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-medium text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-medium text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="ALL">All Team Members</option>
               {allReps.map((name) => (

@@ -43,7 +43,7 @@ export default function TeamReportLayout({ kind, children }: { kind: TeamKind; c
     `py-2.5 px-1 border-b-2 text-xs sm:text-sm transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
       active
         ? 'border-[#244A70] text-[#244A70] font-semibold'
-        : 'border-transparent text-[#8491A3] font-medium hover:text-[#17263A] hover:border-[#DCE3EC]'
+        : 'border-transparent text-[#5B6B7F] font-medium hover:text-[#17263A] hover:border-[#DCE3EC]'
     }`;
 
   return (
@@ -77,7 +77,7 @@ export default function TeamReportLayout({ kind, children }: { kind: TeamKind; c
           )}
           <Link
             to="/queue"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-medium text-[#244A70] shadow-2xs transition-colors hover:border-[#B8C7D9] hover:bg-[#F4F7FB]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-medium text-link shadow-2xs transition-colors hover:border-[#B8C7D9] hover:bg-[#F4F7FB]"
           >
             <span>View conversion queue</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -153,12 +153,12 @@ export default function TeamReportLayout({ kind, children }: { kind: TeamKind; c
         )}
 
         {canReport && !teams.isFetching && !teams.isError && teams.data?.length === 0 && (
-          <div className="rounded-lg border border-dashed border-[#DCE3EC] bg-[#F4F7FB]/60 px-6 py-8 text-center flex flex-col items-center justify-center">
-            <div className="w-10 h-10 rounded-md bg-[#EEF1F6] text-[#8491A3] flex items-center justify-center mb-3">
-              <Users className="w-5 h-5" />
-            </div>
-            <h3 className="text-sm font-semibold text-[#17263A] tracking-tight">No authorized teams assigned</h3>
-            <p role="status" className="text-xs sm:text-sm text-[#8491A3] mt-1 max-w-md leading-relaxed">
+          <div className="border-t border-[#DCE3EC] pt-6 pb-4 px-4 text-center flex flex-col items-center justify-center">
+            <h2 className="text-sm font-semibold text-[#17263A] tracking-tight inline-flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#5B6B7F] shrink-0" aria-hidden="true" />
+              <span>No authorized teams assigned</span>
+            </h2>
+            <p role="status" className="text-xs sm:text-sm text-[#5B6B7F] mt-1.5 max-w-md leading-relaxed">
               No authorized {kind === 'SALES' ? 'Sales' : 'Conversion'} teams in this organization. An authorized administrator must explicitly assign your management scope.
             </p>
           </div>

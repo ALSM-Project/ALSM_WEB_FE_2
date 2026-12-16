@@ -81,9 +81,6 @@ export const CobolTranspilerWorkbench: React.FC<CobolTranspilerWorkbenchProps> =
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#17263A]">
               Internal Transpiler Pipeline Passes 
             </h3>
-            <p className="text-[11px] text-[#8491A3] mt-0.5">
-              Deterministic AST compiler pipeline for COBOL → Java Spring Boot transpilation
-            </p>
           </div>
         </div>
         <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">

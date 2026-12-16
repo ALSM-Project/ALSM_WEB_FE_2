@@ -247,7 +247,7 @@ export const AiSuggestedFixModal: React.FC<AiSuggestedFixModalProps> = ({
               maxLength={400}
               disabled={busy}
               placeholder="e.g., Preserve managed screen field bindings and numeric precision"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus"
             />
           </div>
           <Button

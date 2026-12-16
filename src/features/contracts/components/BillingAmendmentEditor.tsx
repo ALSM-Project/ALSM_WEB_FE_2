@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { apiClient } from '@/services/api/apiClient';
+import { NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import type { BillingOverview } from './ContractBillingPanel';
 import { PaymentScheduleBuilder, schedulePayload, type ContractTerm, type Mode, type ScheduleDraft, type StageDraft } from './PaymentScheduleBuilder';
 
@@ -7,7 +8,7 @@ export function BillingAmendmentEditor({ overview, contractId, refresh, term }: 
   overview: BillingOverview; contractId: string; refresh: () => Promise<void>; term: ContractTerm;
 }) {
   const [draft, setDraft] = useState<ScheduleDraft | null>(null);
-  const [totalVnd, setTotalVnd] = useState(overview.totalVnd);
+  const [totalVnd, setTotalVnd] = useState<NumericDraft>(overview.totalVnd);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,6 +32,12 @@ export function BillingAmendmentEditor({ overview, contractId, refresh, term }: 
     setError('');
     try {
       if (action === 'PROPOSE' && draft) {
+        const totalErr = validateNumericDraft(totalVnd, { required: true, min: 1, integer: true, label: 'Revised total (VND)' });
+        if (totalErr || typeof totalVnd !== 'number') {
+          setError(totalErr || 'Enter a valid revised total.');
+          setBusy(false);
+          return;
+        }
         await apiClient.post(base, { action, reason, totalVnd, terms: schedulePayload(draft, totalVnd, term) });
         setDraft(null);
       } else {
@@ -48,15 +55,27 @@ export function BillingAmendmentEditor({ overview, contractId, refresh, term }: 
       <p>Version {overview.pendingAmendment.version} · {overview.pendingAmendment.status} · {overview.pendingAmendment.reason}</p>
       <p>{overview.pendingAmendment.terms.totalVnd.toLocaleString()} VND · Grace {overview.pendingAmendment.terms.graceDays} days</p>
       {overview.canReview && overview.pendingAmendment.status === 'PROPOSED' &&
-        <button type="button" disabled={busy} className="font-semibold text-[#244A70]" onClick={() => { void send('APPROVE'); }}>Approve for customer acceptance</button>}
+        <button type="button" disabled={busy} className="font-semibold text-link" onClick={() => { void send('APPROVE'); }}>Approve for customer acceptance</button>}
     </> : overview.canPropose && !draft &&
-      <button type="button" className="font-semibold text-[#244A70]" onClick={begin}>Propose a schedule amendment</button>}
+      <button type="button" className="font-semibold text-link" onClick={begin}>Propose a schedule amendment</button>}
     {draft && <div className="space-y-3">
       <p>Keep issued and activation stages unchanged.</p>
-      <label className="block">Revised total (VND)<input className="ml-2 rounded border border-slate-300 p-1" type="number" min={1} value={totalVnd} onChange={event => setTotalVnd(Number(event.target.value))} /></label>
+      <div className="max-w-xs">
+        <NumericInput
+          label="Revised total (VND)"
+          value={totalVnd}
+          onValueChange={setTotalVnd}
+          integer
+          min={1}
+          required
+          validateOnBlur
+          formatThousandsOnBlur
+          className="rounded border-slate-300 p-1.5 text-sm"
+        />
+      </div>
       <label className="block">Reason<input className="ml-2 rounded border border-slate-300 p-1" maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label>
-      <PaymentScheduleBuilder draft={draft} onChange={setDraft} totalVnd={totalVnd} milestones={overview.milestones} term={term} />
-      <button type="button" disabled={busy || !reason.trim()} className="mr-3 font-semibold text-[#244A70]" onClick={() => { void send('PROPOSE'); }}>Submit proposal</button>
+      <PaymentScheduleBuilder draft={draft} onChange={setDraft} totalVnd={typeof totalVnd === 'number' ? totalVnd : 0} milestones={overview.milestones} term={term} />
+      <button type="button" disabled={busy || !reason.trim()} className="mr-3 font-semibold text-link" onClick={() => { void send('PROPOSE'); }}>Submit proposal</button>
       <button type="button" disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
     </div>}
   </div>;

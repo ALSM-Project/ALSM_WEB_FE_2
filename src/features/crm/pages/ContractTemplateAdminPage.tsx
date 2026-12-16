@@ -128,7 +128,7 @@ export const ContractTemplateAdminPage: React.FC = () => {
           <p className="mt-1 text-sm text-slate-600">Create immutable draft versions. Legal content is supplied by ALSM and must be approved by a different authorized reviewer.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => navigate('/sales/contracts')} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+          <button type="button" onClick={() => navigate('/sales/contracts')} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover">
             <ArrowRight className="h-4 w-4" /> Create a contract
           </button>
           <button type="button" onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
@@ -147,7 +147,7 @@ export const ContractTemplateAdminPage: React.FC = () => {
         <form noValidate onSubmit={(event) => void createVersion(event)} className="space-y-4 rounded-xl border bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-semibold text-slate-900">Create a template version</h2>
-            <button type="button" onClick={() => { setSelectedTemplateId(''); pendingTemplateId.current = crypto.randomUUID(); }} className="text-xs font-medium text-blue-700 hover:underline">New template</button>
+            <button type="button" onClick={() => { setSelectedTemplateId(''); pendingTemplateId.current = crypto.randomUUID(); }} className="text-xs font-medium text-link hover:underline">New template</button>
           </div>
           {selectedTemplateId && (
             <label className="block text-xs font-medium text-slate-700">Template to version
@@ -178,9 +178,9 @@ export const ContractTemplateAdminPage: React.FC = () => {
                 <textarea aria-label={`Section ${index + 1} text`} placeholder="Plain text contract clause supplied by Legal" value={section.body} onChange={(event) => updateSection(index, 'body', event.target.value)} maxLength={20000} required rows={4} className="w-full rounded-lg border px-3 py-2 text-sm" />
               </fieldset>
             ))}
-            {sections.length < 40 && <button type="button" onClick={() => setSections((current) => [...current, { heading: '', body: '' }])} className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"><Plus className="h-3.5 w-3.5" /> Add section</button>}
+            {sections.length < 40 && <button type="button" onClick={() => setSections((current) => [...current, { heading: '', body: '' }])} className="inline-flex items-center gap-1 text-xs font-medium text-link hover:underline"><Plus className="h-3.5 w-3.5" /> Add section</button>}
           </div>
-          <button type="submit" disabled={submitting || loading || selectedLatest?.status === 'DRAFT'} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{submitting ? 'Saving…' : 'Save immutable draft'}</button>
+          <button type="submit" disabled={submitting || loading || selectedLatest?.status === 'DRAFT'} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">{submitting ? 'Saving…' : 'Save immutable draft'}</button>
         </form>
 
         <section className="rounded-xl border bg-white p-4 shadow-sm">

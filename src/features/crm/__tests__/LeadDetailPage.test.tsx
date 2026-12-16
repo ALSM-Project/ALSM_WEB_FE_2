@@ -267,7 +267,7 @@ describe('LeadDetailPage - Redesigned Enterprise CRM Experience', () => {
     fireEvent.click(screen.getByRole('button', { name: /Scheduled Demos/i }));
     await waitFor(() => {
       expect(screen.getByText('CICS BMS to React 19 Walkthrough')).toBeInTheDocument();
-      expect(screen.getByText('Join Room')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Join room' })).toBeInTheDocument();
     });
 
     // 3. Quotes tab

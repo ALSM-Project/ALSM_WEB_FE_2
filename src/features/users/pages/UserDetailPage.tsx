@@ -186,7 +186,7 @@ export const UserDetailPage: React.FC = () => {
       <div className="space-y-4">
         <button
           onClick={() => navigate('/admin/users')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#244A70] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to User Directory
@@ -213,7 +213,7 @@ export const UserDetailPage: React.FC = () => {
         <div className="space-y-1">
           <button
             onClick={() => navigate('/admin/users')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#244A70] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to User Directory</span>
@@ -332,7 +332,7 @@ export const UserDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleCopyId}
-                    className="p-1 hover:bg-[#EEF1F6] rounded text-[#244A70] transition-colors cursor-pointer"
+                    className="p-1 hover:bg-[#EEF1F6] rounded text-link transition-colors cursor-pointer"
                     title="Copy User ID"
                   >
                     {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -437,7 +437,7 @@ export const UserDetailPage: React.FC = () => {
                   size="sm"
                   onClick={handleSaveRoles}
                   disabled={isSavingRoles || !hasUnsavedChanges || !canManageRoles}
-                  className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-4"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs px-4"
                 >
                   {isSavingRoles ? 'Saving...' : 'Save Role Assignments'}
                 </Button>
@@ -472,7 +472,7 @@ export const UserDetailPage: React.FC = () => {
                           checked={isAssigned}
                           disabled={!canManageRoles}
                           onChange={() => {}}
-                          className="mt-0.5 rounded text-[#244A70] focus:ring-[#244A70] cursor-pointer"
+                          className="mt-0.5 rounded text-[#244A70] focus:ring-focus cursor-pointer"
                         />
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -540,7 +540,7 @@ export const UserDetailPage: React.FC = () => {
             <select
               value={lockDuration}
               onChange={(e) => setLockDuration(e.target.value)}
-              className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             >
               <option value="24_HOURS">24 Hours (Temporary Hold)</option>
               <option value="7_DAYS">7 Days (Security Audit)</option>

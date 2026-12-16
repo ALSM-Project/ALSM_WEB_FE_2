@@ -200,7 +200,7 @@ export const MenuTreeItem: React.FC<MenuTreeItemProps> = ({
 
           <DynamicIcon
             name={item.icon}
-            className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#244A70]' : 'text-slate-600'}`}
+            className={`w-4 h-4 shrink-0 ${isSelected ? 'text-link' : 'text-slate-600'}`}
           />
 
           <span className="truncate font-semibold text-xs flex-1 min-w-0" title={item.label}>{item.label}</span>
@@ -288,7 +288,7 @@ export const MenuTreeItem: React.FC<MenuTreeItemProps> = ({
                       onToggleDropdown(null);
                       onAddChild(item.id);
                     }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-[#F8FAFC] flex items-center space-x-2 text-[#244A70]"
+                    className="w-full text-left px-3 py-1.5 hover:bg-[#F8FAFC] flex items-center space-x-2 text-link"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Child</span>

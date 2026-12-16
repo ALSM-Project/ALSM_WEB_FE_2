@@ -6,7 +6,6 @@ import {
   Building2,
   ShieldCheck,
   Zap,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   FileCheck,
@@ -15,7 +14,7 @@ import {
   Monitor,
   Send,
 } from 'lucide-react';
-import { Button, Card, Badge } from '@/shared/ui';
+import { Button, Card, Badge, NumericInput, validateNumericDraft, commitNumericDraft, type NumericDraft } from '@/shared/ui';
 import { contractsApi } from '../api/contracts.api';
 import { PaymentScheduleBuilder, commercialTotal, initialSchedule, schedulePayload } from '../components/PaymentScheduleBuilder';
 import type {
@@ -36,7 +35,7 @@ const contractTypes = {
 } as const;
 type WizardServiceMode = keyof typeof contractTypes;
 type RequiredCustomerField = 'companyName' | 'taxId' | 'representativeName' | 'representativeTitle' | 'contactEmail' | 'businessAddress';
-const customerInputClass = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70] aria-[invalid=true]:border-rose-500';
+const customerInputClass = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus aria-[invalid=true]:border-rose-500';
 
 const STEPS = [
   { id: 1, title: 'Select Customer', subtitle: 'Customer & Organization' },
@@ -122,22 +121,39 @@ export const CreateContractWizardPage: React.FC = () => {
     ],
   });
 
+  const [quotaDrafts, setQuotaDrafts] = useState<{
+    screensQuota: NumericDraft;
+    programsQuota: NumericDraft;
+    storageGb: NumericDraft;
+  }>({
+    screensQuota: 500,
+    programsQuota: 200,
+    storageGb: 50,
+  });
+
   // Step 4: Commercial Terms
-  const [subtotal, setSubtotal] = useState<number>(500000000); // 500M VND default
+  const [subtotal, setSubtotal] = useState<NumericDraft>(500000000); // 500M VND default
   const [currency, setCurrency] = useState<string>('VND');
-  const [discountPercent, setDiscountPercent] = useState<number>(0);
-  const [vatRate, setVatRate] = useState<number>(10);
+  const [discountPercent, setDiscountPercent] = useState<NumericDraft>(0);
+  const [vatRate, setVatRate] = useState<NumericDraft>(10);
   const [paymentMethod, setPaymentMethod] = useState<string>('Bank Wire Transfer');
   const paymentTermsDays = 'Per the agreed payment schedule';
   const [schedule, setSchedule] = useState(initialSchedule);
   const [showScheduleErrors, setShowScheduleErrors] = useState(false);
   const [bankAccountInfo] = useState<string>('');
 
-  // Computed Commercials
-  const discountAmount = Math.round((subtotal * discountPercent) / 100);
-  const afterDiscount = subtotal - discountAmount;
-  const vatAmount = Math.round((afterDiscount * vatRate) / 100);
-  const finalTotal = afterDiscount + vatAmount;
+  // Computed Commercials (safe when editing state is empty)
+  const hasValidCommercials =
+    typeof subtotal === 'number' &&
+    Number.isFinite(subtotal) &&
+    typeof discountPercent === 'number' &&
+    Number.isFinite(discountPercent) &&
+    typeof vatRate === 'number' &&
+    Number.isFinite(vatRate);
+  const discountAmount = hasValidCommercials ? Math.round((subtotal * discountPercent) / 100) : null;
+  const afterDiscount = hasValidCommercials && discountAmount !== null ? subtotal - discountAmount : null;
+  const vatAmount = hasValidCommercials && afterDiscount !== null ? Math.round((afterDiscount * vatRate) / 100) : null;
+  const finalTotal = hasValidCommercials && afterDiscount !== null && vatAmount !== null ? afterDiscount + vatAmount : null;
 
   // Step 5: Clauses & Milestones
   const [selectedClauses, setSelectedClauses] = useState<ContractClause[]>([]);
@@ -245,6 +261,11 @@ export const CreateContractWizardPage: React.FC = () => {
 
             if (targetLead.estimatedScreens || targetLead.estimatedPrograms) {
               setScope((prev) => ({
+                ...prev,
+                screensQuota: targetLead.estimatedScreens || prev.screensQuota,
+                programsQuota: targetLead.estimatedPrograms || prev.programsQuota,
+              }));
+              setQuotaDrafts((prev) => ({
                 ...prev,
                 screensQuota: targetLead.estimatedScreens || prev.screensQuota,
                 programsQuota: targetLead.estimatedPrograms || prev.programsQuota,
@@ -462,10 +483,64 @@ export const CreateContractWizardPage: React.FC = () => {
     return true;
   };
 
-  const validateBillingTerms = () => {
+  const validateQuotasAndCommercials = (): {
+    screensQuota: number;
+    programsQuota: number;
+    storageGb: number;
+    subtotalVal: number;
+    discountVal: number;
+    vatVal: number;
+  } | null => {
+    const quotaChecks = [
+      validateNumericDraft(quotaDrafts.screensQuota, { required: true, integer: true, min: 1, label: 'Screen Conversion Quota' }),
+      validateNumericDraft(quotaDrafts.programsQuota, { required: true, integer: true, min: 1, label: 'Programs Limit' }),
+      validateNumericDraft(quotaDrafts.storageGb, { required: true, integer: true, min: 1, label: 'Storage Limit (GB)' }),
+    ].filter(Boolean);
+
+    if (quotaChecks.length > 0) {
+      setCurrentStep(3);
+      setErrorMsg(quotaChecks[0] as string);
+      return null;
+    }
+
+    const commercialChecks = [
+      validateNumericDraft(subtotal, { required: true, min: 0, label: 'Contract Value (Subtotal)' }),
+      validateNumericDraft(discountPercent, { required: true, min: 0, max: 100, label: 'Discount Rate (%)' }),
+      validateNumericDraft(vatRate, { required: true, min: 0, max: 100, label: 'VAT Tax Rate (%)' }),
+    ].filter(Boolean);
+
+    if (commercialChecks.length > 0) {
+      setCurrentStep(4);
+      setErrorMsg(commercialChecks[0] as string);
+      return null;
+    }
+
+    const screensQuota = commitNumericDraft(quotaDrafts.screensQuota);
+    const programsQuota = commitNumericDraft(quotaDrafts.programsQuota);
+    const storageGb = commitNumericDraft(quotaDrafts.storageGb);
+    const subtotalVal = commitNumericDraft(subtotal);
+    const discountVal = commitNumericDraft(discountPercent);
+    const vatVal = commitNumericDraft(vatRate);
+
+    if (
+      screensQuota === undefined ||
+      programsQuota === undefined ||
+      storageGb === undefined ||
+      subtotalVal === undefined ||
+      discountVal === undefined ||
+      vatVal === undefined
+    ) {
+      setErrorMsg('Please enter valid numeric values for quotas and commercial terms.');
+      return null;
+    }
+
+    return { screensQuota, programsQuota, storageGb, subtotalVal, discountVal, vatVal };
+  };
+
+  const validateBillingTerms = (subtotalVal: number, discountVal: number, vatVal: number) => {
     try {
       if (currency !== 'VND') throw new Error('Payment schedules use VND.');
-      const terms = schedulePayload(schedule, commercialTotal(subtotal, discountPercent, vatRate), { effectiveDate, endDate });
+      const terms = schedulePayload(schedule, commercialTotal(subtotalVal, discountVal, vatVal), { effectiveDate, endDate });
       setShowScheduleErrors(false);
       setErrorMsg(null);
       return terms;
@@ -479,7 +554,13 @@ export const CreateContractWizardPage: React.FC = () => {
 
   const handleCreateDraft = async (submitForReviewDirectly: boolean = false) => {
     if (!validateCustomer()) return;
-    const billingTerms = validateBillingTerms();
+    const validatedNumbers = validateQuotasAndCommercials();
+    if (!validatedNumbers) return;
+    const billingTerms = validateBillingTerms(
+      validatedNumbers.subtotalVal,
+      validatedNumbers.discountVal,
+      validatedNumbers.vatVal,
+    );
     if (!billingTerms) return;
     try {
       setSubmitting(true);
@@ -506,12 +587,17 @@ export const CreateContractWizardPage: React.FC = () => {
         effectiveDate,
         endDate,
         customer: sanitizedCustomer,
-        scope,
+        scope: {
+          ...scope,
+          screensQuota: validatedNumbers.screensQuota,
+          programsQuota: validatedNumbers.programsQuota,
+          storageGb: validatedNumbers.storageGb,
+        },
         commercialTerms: {
-          totalValue: subtotal,
+          totalValue: validatedNumbers.subtotalVal,
           currency,
-          discountPercent,
-          vatRate,
+          discountPercent: validatedNumbers.discountVal,
+          vatRate: validatedNumbers.vatVal,
           paymentStructure: schedule.mode === 'MILESTONE' ? 'MILESTONE_BASED' : schedule.mode,
           bankAccountInfo,
           paymentTermsDays,
@@ -599,7 +685,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 onClick={() => isCompleted && setCurrentStep(s.id)}
                 className={`flex items-start gap-2 px-2 py-2 border-b-2 transition-all ${
                   isCurrent
-                    ? 'border-[#244A70] bg-blue-50/40'
+                    ? 'border-brand-accent bg-brand-surface/40'
                     : isCompleted
                     ? 'cursor-pointer border-emerald-500/60 hover:bg-slate-50'
                     : 'border-transparent'
@@ -617,7 +703,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : s.id}
                 </div>
                 <div className="min-w-0">
-                  <div className={`text-xs font-bold truncate ${isCurrent ? 'text-[#244A70]' : isCompleted ? 'text-slate-800' : 'text-slate-700'}`}>
+                  <div className={`text-xs font-bold truncate ${isCurrent ? 'text-link' : isCompleted ? 'text-slate-800' : 'text-slate-700'}`}>
                     {s.title}
                   </div>
                   <div className="text-xs text-slate-600 truncate">{s.subtitle}</div>
@@ -657,7 +743,7 @@ export const CreateContractWizardPage: React.FC = () => {
             {/* Informative Guidance Banner for Sales */}
             {selectedLeadId ? (
               <div className="border-l-2 border-[#244A70] bg-blue-50/50 pl-4 pr-3 py-2.5 text-blue-900 flex items-start gap-3">
-                <Sparkles className="w-5 h-5 text-[#244A70] shrink-0 mt-0.5" />
+                <FileCheck className="w-5 h-5 text-[#244A70] shrink-0 mt-0.5" />
                 <div className="space-y-1 text-xs">
                   <div className="font-bold text-[#244A70] flex items-center gap-2 flex-wrap">
                     <span>New Enterprise Contract from CRM Lead</span>
@@ -711,7 +797,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   value={selectedLeadId}
                   disabled={resolvingOrganization}
                   onChange={(e) => { void handleSelectLead(e.target.value); }}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="">-- Choose CRM Lead --</option>
                   {leadList.map((lead) => (
@@ -798,7 +884,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     value={customer.contactPerson || ''}
                     onChange={(e) => setCustomer({ ...customer, contactPerson: e.target.value })}
                     placeholder="e.g. Lead contact person"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                   />
                 </div>
 
@@ -824,7 +910,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     value={customer.contactPhone || ''}
                     onChange={(e) => setCustomer({ ...customer, contactPhone: e.target.value })}
                     placeholder="e.g. +84 24 3982 7710"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                   />
                 </div>
 
@@ -918,7 +1004,7 @@ export const CreateContractWizardPage: React.FC = () => {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-bold text-[#17263A] flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-emerald-700" />
+                    <ShieldCheck className="w-4 h-4 text-[#244A70]" />
                     Managed Modernization Services
                   </span>
                   {serviceMode === 'WE_CONVERT_FOR_YOU' && (
@@ -943,7 +1029,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -955,7 +1041,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   id="wizard-contract-type"
                   value={serviceMode}
                   onChange={(event) => handleServiceModeChange(event.currentTarget.value as WizardServiceMode)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   {Object.entries(contractTypes).map(([mode, option]) => <option key={mode} value={mode}>{option.label}</option>)}
                 </select>
@@ -970,7 +1056,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="date"
                   value={effectiveDate}
                   onChange={(e) => setEffectiveDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -983,7 +1069,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -994,7 +1080,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={planTier}
                   onChange={(e) => setPlanTier(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Starter">Starter Conversion Tier</option>
                   <option value="Professional">Professional Tier</option>
@@ -1025,42 +1111,54 @@ export const CreateContractWizardPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Screen Conversion Quota *
-                    </label>
-                    <input
-                      type="number"
-                      value={scope.screensQuota}
-                      onChange={(e) => setScope({ ...scope, screensQuota: Math.max(1, Number(e.target.value)) })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    <NumericInput
+                      label="Screen Conversion Quota *"
+                      value={quotaDrafts.screensQuota}
+                      onValueChange={(val) => {
+                        setQuotaDrafts((prev) => ({ ...prev, screensQuota: val }));
+                        if (typeof val === 'number') setScope((prev) => ({ ...prev, screensQuota: val }));
+                      }}
+                      integer
+                      min={1}
+                      required
+                      validateOnBlur
+                      helperText="Screens to convert"
+                      className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                     />
-                    <span className="text-xs text-slate-600 mt-1 block">Screens to convert</span>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Programs Limit *
-                    </label>
-                    <input
-                      type="number"
-                      value={scope.programsQuota}
-                      onChange={(e) => setScope({ ...scope, programsQuota: Math.max(1, Number(e.target.value)) })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    <NumericInput
+                      label="Programs Limit *"
+                      value={quotaDrafts.programsQuota}
+                      onValueChange={(val) => {
+                        setQuotaDrafts((prev) => ({ ...prev, programsQuota: val }));
+                        if (typeof val === 'number') setScope((prev) => ({ ...prev, programsQuota: val }));
+                      }}
+                      integer
+                      min={1}
+                      required
+                      validateOnBlur
+                      helperText="Backend logic programs"
+                      className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                     />
-                    <span className="text-xs text-slate-600 mt-1 block">Backend logic programs</span>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Storage Limit (GB) *
-                    </label>
-                    <input
-                      type="number"
-                      value={scope.storageGb}
-                      onChange={(e) => setScope({ ...scope, storageGb: Math.max(1, Number(e.target.value)) })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    <NumericInput
+                      label="Storage Limit (GB) *"
+                      value={quotaDrafts.storageGb}
+                      onValueChange={(val) => {
+                        setQuotaDrafts((prev) => ({ ...prev, storageGb: val }));
+                        if (typeof val === 'number') setScope((prev) => ({ ...prev, storageGb: val }));
+                      }}
+                      integer
+                      min={1}
+                      required
+                      validateOnBlur
+                      helperText="Artifacts & logs pool"
+                      className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                     />
-                    <span className="text-xs text-slate-600 mt-1 block">Artifacts &amp; logs pool</span>
                   </div>
                 </div>
 
@@ -1072,7 +1170,7 @@ export const CreateContractWizardPage: React.FC = () => {
                     <select
                       value={scope.supportTier}
                       onChange={(e) => setScope({ ...scope, supportTier: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="Standard Developer SLA (8x5 response)">Standard Developer SLA (8x5 response)</option>
                       <option value="Dedicated Enterprise SLA (2h response)">Dedicated Enterprise SLA (2h response)</option>
@@ -1088,7 +1186,7 @@ export const CreateContractWizardPage: React.FC = () => {
                       type="text"
                       value={scope.slaCommitment}
                       onChange={(e) => setScope({ ...scope, slaCommitment: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     />
                   </div>
                 </div>
@@ -1166,14 +1264,16 @@ export const CreateContractWizardPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Contract Value (Subtotal) *
-                </label>
-                <input
-                  type="number"
+                <NumericInput
+                  label="Contract Value (Subtotal) *"
                   value={subtotal}
-                  onChange={(e) => setSubtotal(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setSubtotal}
+                  allowDecimal={false}
+                  formatThousandsOnBlur
+                  min={0}
+                  required
+                  validateOnBlur
+                  className="bg-slate-50 border-slate-200 rounded-lg font-bold text-slate-800"
                 />
               </div>
 
@@ -1184,7 +1284,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="VND">VND (Vietnam Dong)</option>
                   <option value="USD">USD (US Dollar)</option>
@@ -1192,26 +1292,30 @@ export const CreateContractWizardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Discount Rate (%)
-                </label>
-                <input
-                  type="number"
+                <NumericInput
+                  label="Discount Rate (%)"
                   value={discountPercent}
-                  onChange={(e) => setDiscountPercent(Math.min(100, Math.max(0, Number(e.target.value))))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setDiscountPercent}
+                  allowDecimal
+                  min={0}
+                  max={100}
+                  required
+                  validateOnBlur
+                  className="bg-slate-50 border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  VAT Tax Rate (%)
-                </label>
-                <input
-                  type="number"
+                <NumericInput
+                  label="VAT Tax Rate (%)"
                   value={vatRate}
-                  onChange={(e) => setVatRate(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  onValueChange={setVatRate}
+                  allowDecimal
+                  min={0}
+                  max={100}
+                  required
+                  validateOnBlur
+                  className="bg-slate-50 border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>
@@ -1224,7 +1328,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Bank Wire Transfer">Bank Wire Transfer</option>
                   <option value="Escrow Account">Escrow Account</option>
@@ -1235,7 +1339,7 @@ export const CreateContractWizardPage: React.FC = () => {
             </div>
 
             <PaymentScheduleBuilder draft={schedule} onChange={next => { setSchedule(next); setErrorMsg(null); }}
-              totalVnd={commercialTotal(subtotal, discountPercent, vatRate)} milestones={milestones} showErrors={showScheduleErrors}
+              totalVnd={commercialTotal(typeof subtotal === 'number' ? subtotal : 0, typeof discountPercent === 'number' ? discountPercent : 0, typeof vatRate === 'number' ? vatRate : 0)} milestones={milestones} showErrors={showScheduleErrors}
               term={{ effectiveDate, endDate }} />
 
             {/* Live Calculation Panel */}
@@ -1246,19 +1350,19 @@ export const CreateContractWizardPage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
                   <span className="text-slate-600 block text-xs font-medium">Subtotal</span>
-                  <span className="font-semibold text-slate-800">{formatVnd(subtotal)}</span>
+                  <span className="font-semibold text-slate-800">{typeof subtotal === 'number' ? formatVnd(subtotal) : '—'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 block text-xs font-medium">Discount ({discountPercent}%)</span>
-                  <span className="font-semibold text-rose-700">-{formatVnd(discountAmount)}</span>
+                  <span className="text-slate-600 block text-xs font-medium">Discount ({discountPercent === '' ? '—' : discountPercent}%)</span>
+                  <span className="font-semibold text-rose-700">{discountAmount !== null ? `-${formatVnd(discountAmount)}` : '—'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 block text-xs font-medium">VAT ({vatRate}%)</span>
-                  <span className="font-semibold text-slate-800">+{formatVnd(vatAmount)}</span>
+                  <span className="text-slate-600 block text-xs font-medium">VAT ({vatRate === '' ? '—' : vatRate}%)</span>
+                  <span className="font-semibold text-slate-800">{vatAmount !== null ? `+${formatVnd(vatAmount)}` : '—'}</span>
                 </div>
                 <div>
                   <span className="text-slate-600 block text-xs font-medium">Final Contract Value</span>
-                  <span className="font-extrabold text-emerald-700 text-sm">{formatVnd(finalTotal)}</span>
+                  <span className="font-extrabold text-emerald-700 text-sm">{finalTotal !== null ? formatVnd(finalTotal) : '—'}</span>
                 </div>
               </div>
             </div>
@@ -1307,7 +1411,7 @@ export const CreateContractWizardPage: React.FC = () => {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => {}}
-                          className="rounded text-[#244A70] focus:ring-[#244A70] w-4 h-4 shrink-0"
+                          className="rounded text-[#244A70] focus:ring-focus w-4 h-4 shrink-0"
                         />
                         <span className="text-sm font-bold text-[#17263A]">{clauseTitle}</span>
                       </div>
@@ -1348,7 +1452,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 <select
                   value={internalApprover}
                   onChange={(e) => setInternalApprover(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Commercial Director">Commercial Director (Alice Commercial)</option>
                   <option value="Managing Director">Managing Director (David Pham)</option>
@@ -1364,7 +1468,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="date"
                   value={signatureDeadline}
                   onChange={(e) => setSignatureDeadline(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1376,7 +1480,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="text"
                   value={providerSignatoryName}
                   onChange={(e) => setProviderSignatoryName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1388,7 +1492,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   type="email"
                   value={customer.contactEmail}
                   onChange={(e) => setCustomer({ ...customer, contactEmail: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>
@@ -1480,10 +1584,25 @@ export const CreateContractWizardPage: React.FC = () => {
               disabled={currentStep === 1 && resolvingOrganization}
               onClick={() => {
                 if (currentStep === 1 && !validateCustomer()) return;
-                if (currentStep === 4 && !validateBillingTerms()) return;
+                if (currentStep === 3) {
+                  const quotaErr = [
+                    validateNumericDraft(quotaDrafts.screensQuota, { required: true, integer: true, min: 1, label: 'Screen Conversion Quota' }),
+                    validateNumericDraft(quotaDrafts.programsQuota, { required: true, integer: true, min: 1, label: 'Programs Limit' }),
+                    validateNumericDraft(quotaDrafts.storageGb, { required: true, integer: true, min: 1, label: 'Storage Limit (GB)' }),
+                  ].find(Boolean);
+                  if (quotaErr) {
+                    setErrorMsg(quotaErr);
+                    return;
+                  }
+                }
+                if (currentStep === 4) {
+                  const validatedNumbers = validateQuotasAndCommercials();
+                  if (!validatedNumbers) return;
+                  if (!validateBillingTerms(validatedNumbers.subtotalVal, validatedNumbers.discountVal, validatedNumbers.vatVal)) return;
+                }
                 setCurrentStep((s) => Math.min(7, s + 1));
               }}
-              className="text-xs bg-[#244A70] hover:bg-[#244A70] text-white inline-flex items-center gap-1.5"
+              className="text-xs bg-primary hover:bg-primary-hover text-white inline-flex items-center gap-1.5"
             >
               Continue
               <ArrowRight className="w-3.5 h-3.5" />

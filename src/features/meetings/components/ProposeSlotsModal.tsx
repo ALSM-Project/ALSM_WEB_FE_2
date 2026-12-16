@@ -103,7 +103,7 @@ export const ProposeSlotsModal: React.FC<ProposeSlotsModalProps> = ({
                     type="date"
                     value={slot.date}
                     onChange={(e) => handleSlotChange(idx, 'date', e.target.value)}
-                    className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     required
                   />
                 </div>
@@ -113,7 +113,7 @@ export const ProposeSlotsModal: React.FC<ProposeSlotsModalProps> = ({
                     type="time"
                     value={slot.startTime}
                     onChange={(e) => handleSlotChange(idx, 'startTime', e.target.value)}
-                    className="w-full pl-6 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full pl-6 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     required
                   />
                 </div>
@@ -124,7 +124,7 @@ export const ProposeSlotsModal: React.FC<ProposeSlotsModalProps> = ({
                     type="time"
                     value={slot.endTime}
                     onChange={(e) => handleSlotChange(idx, 'endTime', e.target.value)}
-                    className="w-full pl-6 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full pl-6 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     required
                   />
                 </div>
@@ -161,7 +161,7 @@ export const ProposeSlotsModal: React.FC<ProposeSlotsModalProps> = ({
               onChange={(e) => setMessage(e.target.value)}
               placeholder="e.g. Hi Alice, here are the proposed slots for our technical consultation..."
               rows={3}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
             />
           </div>
 
@@ -169,7 +169,7 @@ export const ProposeSlotsModal: React.FC<ProposeSlotsModalProps> = ({
             <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={isSubmitting} className="bg-[#244A70]">
+            <Button type="submit" variant="primary" size="sm" disabled={isSubmitting} className="bg-primary">
               {isSubmitting ? 'Sending...' : 'Propose Slots'}
             </Button>
           </div>

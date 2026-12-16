@@ -1,9 +1,12 @@
+import { designColors } from './design-colors.js';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
+        ...designColors,
         // Corporate Enterprise Design System (Meridian ERP Reference)
         corporate: {
           sidebar: '#14263F',
@@ -12,15 +15,16 @@ export default {
           workspace: '#EEF1F6',
           header: '#FFFFFF',
           card: '#FFFFFF',
-          primary: '#244A70',
-          primaryHover: '#1B3856',
-          primaryActive: '#13283E',
+          primary: 'var(--color-primary)',
+          primaryHover: 'var(--color-primary-hover)',
+          primaryActive: 'var(--color-primary-active)',
           textPrimary: '#17263A',
           textSecondary: '#8491A3',
           border: '#DCE3EC',
           borderSubtle: '#E8EDF4',
         },
         brand: {
+          ...designColors.brand,
           50: '#F0F4F8',
           100: '#DCE3EC',
           200: '#B8C7D9',
@@ -39,7 +43,7 @@ export default {
           950: '#0D1A2B',
         },
         enterprise: {
-          primary: '#244A70',
+          primary: 'var(--color-primary)',
           sidebar: '#14263F',
           sidebarHover: '#203954',
           sidebarActive: '#29466A',

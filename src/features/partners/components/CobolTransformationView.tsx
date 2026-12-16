@@ -24,15 +24,13 @@ export interface CobolTransformationViewProps {
 
 const SectionTable: React.FC<{
   title: string;
-  subtitle: string;
   headers: string[];
   empty: string;
   rows: React.ReactNode[][];
-}> = ({ title, subtitle, headers, empty, rows }) => (
+}> = ({ title, headers, empty, rows }) => (
   <section className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
     <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
       <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-      <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
     </div>
     {rows.length === 0 ? (
       <p className="p-4 text-xs text-slate-500">{empty}</p>
@@ -142,7 +140,6 @@ export const CobolTransformationView: React.FC<CobolTransformationViewProps> = (
 
       <SectionTable
         title="Data Division → Java Model"
-        subtitle="Each data item of the program and the Java field it became."
         headers={['Level', 'COBOL item', 'PICTURE / USAGE', 'Java type', 'Generated field']}
         empty="No data items could be read."
         rows={transformation.dataItems.map((item) => [
@@ -156,7 +153,6 @@ export const CobolTransformationView: React.FC<CobolTransformationViewProps> = (
 
       <SectionTable
         title="Procedure Division → Java Methods"
-        subtitle="Each COBOL paragraph and the Java method it was turned into."
         headers={['COBOL paragraph', 'Java method']}
         empty="No paragraphs could be read."
         rows={transformation.paragraphs.map((paragraph) => [
@@ -167,7 +163,6 @@ export const CobolTransformationView: React.FC<CobolTransformationViewProps> = (
 
       <SectionTable
         title="Statements Mapping"
-        subtitle="How the COBOL statements used by this program are written in Java."
         headers={['COBOL statement', 'Uses', 'Becomes in Java', 'First use in the program']}
         empty="No statements could be read."
         rows={transformation.statements.map((statement) => [

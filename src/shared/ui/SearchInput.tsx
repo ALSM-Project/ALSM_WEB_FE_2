@@ -17,7 +17,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   onChange,
   onChangeValue,
   onClear,
-  placeholder = 'Search records...',
+  placeholder = 'Search',
   className = '',
   inputClassName = '',
   ...props
@@ -46,7 +46,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         placeholder={placeholder}
         className={twMerge(
           clsx(
-            'w-full h-8 pl-9 pr-8 text-xs bg-white border border-[#DCE3EC] rounded-md text-[#17263A] placeholder-[#8491A3] outline-none transition-colors focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] shadow-2xs',
+            'w-full h-8 pl-9 pr-8 text-xs bg-white border border-[#DCE3EC] rounded-md text-[#17263A] placeholder-[#8491A3] outline-none transition-colors focus:border-focus focus:ring-1 focus:ring-focus shadow-2xs',
             inputClassName
           )
         )}

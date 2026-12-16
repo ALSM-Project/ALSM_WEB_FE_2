@@ -214,7 +214,7 @@ export const LogPhoneCallModal: React.FC<LogPhoneCallModalProps> = ({ lead, onCl
 
           <footer className="flex flex-col-reverse gap-2 border-t border-[#DCE3EC] pt-4 sm:flex-row sm:justify-end">
             <button type="button" onClick={onClose} disabled={isSubmitting} className="rounded-lg border border-[#DCE3EC] bg-white px-4 py-2.5 text-sm font-semibold text-[#17263A] disabled:opacity-50">Cancel</button>
-            <button type="submit" disabled={!canManage || isSubmitting} aria-busy={isSubmitting} className="flex items-center justify-center gap-2 rounded-lg bg-[#244A70] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#244A70] disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={!canManage || isSubmitting} aria-busy={isSubmitting} className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
               {isSubmitting && <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />}
               {isSubmitting ? 'Saving call…' : 'Save call'}
             </button>

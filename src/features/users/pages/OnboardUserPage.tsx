@@ -195,7 +195,7 @@ export const OnboardUserPage: React.FC = () => {
             type="submit"
             form="onboard-user-form"
             disabled={isSubmitting || !confirmAuthorization}
-            className="justify-center rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70]/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold px-4 py-2 shadow-sm flex items-center space-x-1.5"
+            className="justify-center rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer bg-primary hover:bg-primary-hover text-white text-xs font-bold px-4 py-2 shadow-sm flex items-center space-x-1.5"
           >
             <UserPlus className="w-4 h-4" />
             <span>{isSubmitting ? 'Creating Account…' : 'Complete Onboarding'}</span>
@@ -237,9 +237,6 @@ export const OnboardUserPage: React.FC = () => {
                 <h2 className="text-sm font-bold text-[#17263A] uppercase tracking-wider">
                   Staff Member Identity & Coordinates
                 </h2>
-                <p className="text-sm text-[#526071]">
-                  Enter legal name, corporate email address, and organizational unit.
-                </p>
               </div>
             </div>
 
@@ -257,7 +254,7 @@ export const OnboardUserPage: React.FC = () => {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Alex Vance"
-                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
                   />
                 </div>
               </div>
@@ -275,7 +272,7 @@ export const OnboardUserPage: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="alex.vance@acmecorp.com"
-                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
                   />
                 </div>
               </div>
@@ -290,7 +287,7 @@ export const OnboardUserPage: React.FC = () => {
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+                    className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
                   >
                     {DEPARTMENTS.map((dept) => (
                       <option key={dept} value={dept}>
@@ -311,7 +308,7 @@ export const OnboardUserPage: React.FC = () => {
                   value={employeeCode}
                   onChange={(e) => setEmployeeCode(e.target.value)}
                   placeholder="e.g. EMP-2026-089"
-                  className="w-full px-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+                  className="w-full px-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
                 />
               </div>
 
@@ -325,7 +322,7 @@ export const OnboardUserPage: React.FC = () => {
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Senior AST Conversion Engineer"
-                  className="w-full px-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+                  className="w-full px-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
                 />
               </div>
 
@@ -339,7 +336,7 @@ export const OnboardUserPage: React.FC = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+84 988 776 655"
-                  className="w-full px-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A]"
+                  className="w-full px-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
                 />
               </div>
             </div>
@@ -378,13 +375,13 @@ export const OnboardUserPage: React.FC = () => {
                         onClick={() => handleRoleChange(r.id)}
                         className={`p-3 rounded-xl cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-blue-50/80 ring-1 ring-[#244A70]'
+                            ? 'bg-brand-surface/80 ring-1 ring-focus'
                             : 'bg-slate-50/70 hover:bg-slate-100/80'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="font-bold text-sm text-[#17263A] flex items-center gap-1.5">
-                            <KeyRound className={`w-3.5 h-3.5 ${isSelected ? 'text-[#244A70]' : 'text-slate-500'}`} />
+                            <KeyRound className={`w-3.5 h-3.5 ${isSelected ? 'text-link' : 'text-slate-500'}`} />
                             {r.name}
                           </span>
                           {isSelected && <BadgeCheck className="w-4 h-4 text-[#244A70] shrink-0" />}
@@ -408,7 +405,7 @@ export const OnboardUserPage: React.FC = () => {
               <select
                 value={accountStatus}
                 onChange={(e) => setAccountStatus(e.target.value as 'ACTIVE' | 'PENDING_ACTIVATION')}
-                className="w-full px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-1 focus:ring-[#244A70] focus:border-[#244A70] outline-none text-[#17263A]"
+                className="w-full px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-1 focus:ring-focus focus:border-focus outline-none text-[#17263A]"
               >
                 <option value="ACTIVE">Active (Immediate platform access)</option>
                 <option value="PENDING_ACTIVATION">Pending Activation (Awaiting invitation verification)</option>
@@ -438,7 +435,7 @@ export const OnboardUserPage: React.FC = () => {
                   type="checkbox"
                   checked={sendWelcomeEmail}
                   onChange={(e) => setSendWelcomeEmail(e.target.checked)}
-                  className="mt-0.5 rounded text-[#244A70] focus:ring-[#244A70]"
+                  className="mt-0.5 rounded text-[#244A70] focus:ring-focus"
                 />
                 <div>
                   <span className="text-sm font-bold text-[#17263A] block">Send Welcome Invitation Email</span>
@@ -453,7 +450,7 @@ export const OnboardUserPage: React.FC = () => {
                   type="checkbox"
                   checked={requireMfa}
                   onChange={(e) => setRequireMfa(e.target.checked)}
-                  className="mt-0.5 rounded text-[#244A70] focus:ring-[#244A70]"
+                  className="mt-0.5 rounded text-[#244A70] focus:ring-focus"
                 />
                 <div>
                   <span className="text-sm font-bold text-[#17263A] block">Enforce Multi-Factor Authentication (MFA)</span>
@@ -468,7 +465,7 @@ export const OnboardUserPage: React.FC = () => {
                   type="checkbox"
                   checked={enforcePasswordRotation}
                   onChange={(e) => setEnforcePasswordRotation(e.target.checked)}
-                  className="mt-0.5 rounded text-[#244A70] focus:ring-[#244A70]"
+                  className="mt-0.5 rounded text-[#244A70] focus:ring-focus"
                 />
                 <div>
                   <span className="text-sm font-bold text-[#17263A] block">Periodic Password Rotation (90 Days)</span>
@@ -487,7 +484,7 @@ export const OnboardUserPage: React.FC = () => {
                   required
                   checked={confirmAuthorization}
                   onChange={(e) => setConfirmAuthorization(e.target.checked)}
-                  className="mt-0.5 rounded text-[#244A70] focus:ring-[#244A70]"
+                  className="mt-0.5 rounded text-[#244A70] focus:ring-focus"
                 />
                 <span className="text-sm text-[#17263A] font-medium leading-relaxed">
                   I confirm the creation of this staff account and the associated initial role permissions.
@@ -581,7 +578,7 @@ export const OnboardUserPage: React.FC = () => {
                   value={permissionSearch}
                   onChange={(e) => setPermissionSearch(e.target.value)}
                   placeholder="Filter permissions..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 />
               </div>
             </div>

@@ -189,7 +189,7 @@ export const EmployeeWorkQueuePage: React.FC = () => {
             setViewMode('PROJECTS');
             setQueueFilter('MY_QUEUE');
           }}
-          className={`bg-white rounded-lg border p-4 shadow-xs cursor-pointer transition-all hover:border-[#244A70] group ${
+          className={`bg-white rounded-lg border p-4 shadow-xs cursor-pointer transition-all hover:border-brand-accent group ${
             viewMode === 'PROJECTS' ? 'border-[#244A70] ring-1 ring-[#244A70]' : 'border-slate-200'
           }`}
           title="Click to view assigned projects in card view"
@@ -377,7 +377,7 @@ export const EmployeeWorkQueuePage: React.FC = () => {
                 <div
                   key={p.id}
                   onClick={() => navigate(totalItems === 0 ? `/partners/projects/${p.id}` : `/partners/projects/${p.id}/workspace`)}
-                  className="bg-white rounded-lg border border-slate-200 p-4 shadow-xs hover:border-[#244A70] hover:shadow-sm transition-all flex flex-col justify-between cursor-pointer group"
+                  className="bg-white rounded-lg border border-slate-200 p-4 shadow-xs hover:border-brand-accent hover:shadow-sm transition-all flex flex-col justify-between cursor-pointer group"
                 >
                   <div>
                     {/* Top Tag & Partner */}
@@ -433,14 +433,14 @@ export const EmployeeWorkQueuePage: React.FC = () => {
                     <Link
                       to={`/partners/projects/${p.id}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="text-xs font-medium text-slate-500 hover:text-[#244A70] transition-colors"
+                      className="text-xs font-medium text-slate-500 hover:text-link-hover transition-colors"
                     >
                       Project Overview
                     </Link>
                     <Link
                       to={`/partners/projects/${p.id}/workspace`}
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#244A70] text-white hover:bg-[#244A70] text-xs font-medium shadow-xs transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-white hover:bg-primary-hover text-xs font-medium shadow-xs transition-colors"
                     >
                       <span>Open Workspace</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -465,13 +465,13 @@ export const EmployeeWorkQueuePage: React.FC = () => {
                   <th className="py-2.5 px-3.5">Type</th>
                   <th className="py-2.5 px-3.5">Conversion Status</th>
                   <th className="py-2.5 px-3.5">Validation State</th>
-                  <th className="py-2.5 px-3.5 text-right">Actions</th>
+                  <th className="py-2.5 px-3.5 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-500">
+                    <td colSpan={6} className="align-middle py-12 text-center text-slate-500">
                       <div className="flex flex-col items-center justify-center space-y-2">
                         <div className="w-5 h-5 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                         <span className="text-xs">Loading assigned conversion items...</span>
@@ -480,7 +480,7 @@ export const EmployeeWorkQueuePage: React.FC = () => {
                   </tr>
                 ) : displayedItems.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-500">
+                    <td colSpan={6} className="align-middle py-12 text-center text-slate-500">
                       <FileCode className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                       No individual items found matching search criteria.
                     </td>
@@ -524,8 +524,8 @@ export const EmployeeWorkQueuePage: React.FC = () => {
                           {item.validationStatus}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="align-middle py-2.5 px-3.5 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -542,7 +542,7 @@ export const EmployeeWorkQueuePage: React.FC = () => {
                               e.stopPropagation();
                               navigate(`/partners/projects/${item.projectId}/workspace`);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#244A70] text-white hover:bg-[#244A70] text-xs font-medium shadow-xs transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-white hover:bg-primary-hover text-xs font-medium shadow-xs transition-colors"
                           >
                             <span>Workspace</span>
                             <ExternalLink className="w-3 h-3" />

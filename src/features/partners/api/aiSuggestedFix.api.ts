@@ -50,6 +50,9 @@ export interface AiFixSuggestion {
 }
 
 export interface ValidationRunSummary {
+  stale?: boolean;
+  waitReason?: 'AI_QUOTA' | 'TENANT_CAPACITY';
+  executionOutcome?: 'AI_COMPLETED' | 'HEURISTIC_FALLBACK' | 'HEURISTIC_ONLY';
   id: string;
   status: 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
   findingCount: number;

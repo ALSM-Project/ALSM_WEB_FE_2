@@ -68,7 +68,7 @@ export const RecordOutcomeModal: React.FC<RecordOutcomeModalProps> = ({
               onChange={(e) => setSummary(e.target.value)}
               placeholder="e.g. Client verified 120 BMS maps and 45 CICS programs. Main technical blocker is legacy subfile handling. Demonstrated live AST transformation studio..."
               rows={4}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
               required
             />
           </div>
@@ -90,7 +90,7 @@ export const RecordOutcomeModal: React.FC<RecordOutcomeModalProps> = ({
               step={5}
               value={qualificationScore}
               onChange={(e) => setQualificationScore(Number(e.target.value))}
-              className="w-full accent-[#244A70] cursor-pointer"
+              className="w-full accent-primary cursor-pointer"
             />
           </div>
 
@@ -103,7 +103,7 @@ export const RecordOutcomeModal: React.FC<RecordOutcomeModalProps> = ({
               onChange={(e) => setNextSteps(e.target.value)}
               placeholder="e.g. Send formal NDA and Enterprise quotation for 120 screens PoC package."
               rows={2}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
             />
           </div>
 

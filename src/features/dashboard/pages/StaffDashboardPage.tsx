@@ -91,7 +91,7 @@ export const StaffDashboardPage: React.FC = () => {
               onClick={() => setActiveTab('ADMIN')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'ADMIN'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-[#17263A] hover:bg-[#EEF1F6]'
               }`}
             >
@@ -104,7 +104,7 @@ export const StaffDashboardPage: React.FC = () => {
               onClick={() => setActiveTab('TEAM_LEAD')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'TEAM_LEAD'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-[#17263A] hover:bg-[#EEF1F6]'
               }`}
             >
@@ -117,7 +117,7 @@ export const StaffDashboardPage: React.FC = () => {
               onClick={() => setActiveTab('STAFF')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'STAFF'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-[#17263A] hover:bg-[#EEF1F6]'
               }`}
             >
@@ -130,7 +130,7 @@ export const StaffDashboardPage: React.FC = () => {
               onClick={() => setActiveTab('SALES')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'SALES'
-                  ? 'bg-[#244A70] text-white shadow-xs font-bold'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-[#17263A] hover:bg-[#EEF1F6]'
               }`}
             >

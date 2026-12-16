@@ -14,7 +14,6 @@ import {
   Shield,
   ShieldCheck,
   X,
-  Sparkles,
   ExternalLink,
 } from 'lucide-react';
 import { Badge, Button } from '@/shared/ui';
@@ -160,7 +159,7 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                       onClose();
                       navigate(`/admin/billing/usage/${detail.organizationId}`);
                     }}
-                    className="text-xs inline-flex items-center gap-1.5 bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs"
+                    className="text-xs inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white shadow-xs"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     View Full Details
@@ -171,7 +170,7 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                       onClose();
                       navigate(`/admin/billing/usage/${detail.organizationId}/amend-quota`);
                     }}
-                    className="text-xs inline-flex items-center gap-1.5 text-[#244A70] border-[#244A70]/30 hover:bg-blue-50"
+                    className="text-xs inline-flex items-center gap-1.5 text-link border-[#244A70]/30 hover:bg-blue-50"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Amend Quota
@@ -199,7 +198,7 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                 onClick={() => setActiveTab('quotas')}
                 className={`py-3 border-b-2 transition-colors ${
                   activeTab === 'quotas'
-                    ? 'border-[#244A70] text-[#244A70]'
+                    ? 'border-brand-accent text-link'
                     : 'border-transparent hover:text-slate-900'
                 }`}
               >
@@ -210,7 +209,7 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                 onClick={() => setActiveTab('trends')}
                 className={`py-3 border-b-2 transition-colors ${
                   activeTab === 'trends'
-                    ? 'border-[#244A70] text-[#244A70]'
+                    ? 'border-brand-accent text-link'
                     : 'border-transparent hover:text-slate-900'
                 }`}
               >
@@ -221,7 +220,7 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                 onClick={() => setActiveTab('activity')}
                 className={`py-3 border-b-2 transition-colors flex items-center gap-1.5 ${
                   activeTab === 'activity'
-                    ? 'border-[#244A70] text-[#244A70]'
+                    ? 'border-brand-accent text-link'
                     : 'border-transparent hover:text-slate-900'
                 }`}
               >
@@ -235,7 +234,7 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                 onClick={() => setActiveTab('contract')}
                 className={`py-3 border-b-2 transition-colors ${
                   activeTab === 'contract'
-                    ? 'border-[#244A70] text-[#244A70]'
+                    ? 'border-brand-accent text-link'
                     : 'border-transparent hover:text-slate-900'
                 }`}
               >
@@ -246,7 +245,7 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                 onClick={() => setActiveTab('audit')}
                 className={`py-3 border-b-2 transition-colors flex items-center gap-1.5 ${
                   activeTab === 'audit'
-                    ? 'border-[#244A70] text-[#244A70]'
+                    ? 'border-brand-accent text-link'
                     : 'border-transparent hover:text-slate-900'
                 }`}
               >
@@ -389,9 +388,8 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                       <Button
                         variant="primary"
                         onClick={() => navigate('/sales/contracts/new')}
-                        className="text-xs bg-[#244A70] inline-flex items-center gap-1.5"
+                        className="text-xs bg-primary inline-flex items-center gap-1.5"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
                         Upgrade / Amend Plan
                       </Button>
                     </div>
@@ -554,9 +552,8 @@ export const OrganizationUsageDetailDrawer: React.FC<OrganizationUsageDetailDraw
                       <Button
                         variant="primary"
                         onClick={() => navigate('/sales/contracts/new')}
-                        className="text-xs bg-[#244A70] inline-flex items-center gap-1.5"
+                        className="text-xs bg-primary inline-flex items-center gap-1.5"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
                         Upgrade / Amend Plan
                       </Button>
                     </div>

@@ -33,7 +33,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ customItems, className =
               <Link
                 to={item.path}
                 title={item.label}
-                className="hover:text-[#0652CC] text-slate-600 transition-colors truncate max-w-[140px] sm:max-w-[220px] lg:max-w-[320px]"
+                className="hover:text-link-hover text-slate-600 transition-colors truncate max-w-[140px] sm:max-w-[220px] lg:max-w-[320px]"
               >
                 {item.label}
               </Link>

@@ -16,6 +16,8 @@ import {
   Paperclip,
   FileText,
   X,
+  ArrowLeft,
+  PanelRightOpen,
 } from 'lucide-react';
 import {
   conversationsApi,
@@ -79,6 +81,35 @@ export const ConversationsPage: React.FC = () => {
   });
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const hubRef = useRef<HTMLDivElement>(null);
+  const [hubWidth, setHubWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? (window.innerWidth >= 1440 ? 1200 : 880) : 1200,
+  );
+  const [dossierOpen, setDossierOpen] = useState(false);
+  const [mobileShowList, setMobileShowList] = useState(false);
+
+  useEffect(() => {
+    const el = hubRef.current;
+    if (!el) return;
+    const updateWidth = (w: number) => {
+      if (w > 0) setHubWidth((prev) => (Math.abs(prev - w) >= 1 ? w : prev));
+    };
+    updateWidth(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === 'undefined') {
+      const onResize = () => updateWidth(el.getBoundingClientRect().width);
+      window.addEventListener('resize', onResize);
+      return () => window.removeEventListener('resize', onResize);
+    }
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) updateWidth(entry.contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const isWideHub = hubWidth >= 1140;
+  const isSinglePanelHub = hubWidth < 720;
 
   const handleConvertSuccess = (result: ConvertToLeadResult) => {
     setShowConvertModal(false);
@@ -399,9 +430,9 @@ export const ConversationsPage: React.FC = () => {
           {activeLeadIdParam && (
             <button
               onClick={() => setSearchParams({})}
-              className="text-xs text-[#244A70] hover:underline font-medium px-2 py-1"
+              className="text-xs text-link hover:underline font-medium px-2 py-1"
             >
-              Showing filtered lead • Clear filter
+              Clear lead filter
             </button>
           )}
 
@@ -417,7 +448,7 @@ export const ConversationsPage: React.FC = () => {
 
           <button
             onClick={() => setShowNewModal(true)}
-            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#244A70] text-white rounded-xl text-xs font-semibold hover:bg-[#1b3855] transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-[#1b3855] transition-colors shadow-2xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>New Conversation</span>
@@ -425,10 +456,18 @@ export const ConversationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3-Panel Communication Hub */}
-      <div className="bg-white rounded-xl border border-[#DCE3EC] overflow-hidden flex flex-col lg:flex-row h-[740px]">
+      {/* Adaptive Communication Hub (3-panel on wide, 2-panel + Dossier Drawer on laptop, Master-Detail on mobile) */}
+      <div
+        ref={hubRef}
+        className="bg-white rounded-xl border border-[#DCE3EC] overflow-hidden flex h-[calc(100dvh-11rem)] min-h-[540px] max-h-[820px] min-w-0"
+      >
         {/* Left Panel: Conversation Thread List */}
-        <div className="w-full lg:w-80 border-r border-[#DCE3EC] flex flex-col shrink-0 bg-white">
+        {(!isSinglePanelHub || !activeConversation || mobileShowList) && (
+          <div
+            className={`${
+              isSinglePanelHub ? 'w-full' : isWideHub ? 'w-80' : 'w-64'
+            } border-r border-[#DCE3EC] flex flex-col shrink-0 bg-white min-h-0`}
+          >
           {/* Search & Status Filters */}
           <div className="p-3.5 border-b border-[#DCE3EC] space-y-2.5">
             <div className="relative">
@@ -439,7 +478,7 @@ export const ConversationsPage: React.FC = () => {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchConversations()}
                 placeholder="Search conversations..."
-                className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] placeholder:text-slate-600 outline-none transition-all"
+                className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] placeholder:text-slate-600 outline-none transition-all"
               />
             </div>
 
@@ -450,7 +489,7 @@ export const ConversationsPage: React.FC = () => {
                   onClick={() => setStatusFilter(st)}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                     statusFilter === st
-                      ? 'bg-[#244A70] text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-[#F8FAFC] text-slate-700 hover:bg-[#DCE3EC]'
                   }`}
                 >
@@ -478,10 +517,13 @@ export const ConversationsPage: React.FC = () => {
                 return (
                   <button
                     key={conv.id}
-                    onClick={() => handleSelectConversation(conv)}
+                    onClick={() => {
+                      handleSelectConversation(conv);
+                      setMobileShowList(false);
+                    }}
                     className={`w-full text-left p-3.5 transition-colors cursor-pointer flex flex-col gap-1.5 ${
                       isActive
-                        ? 'bg-[#F0F5FA] border-l-4 border-l-[#244A70]'
+                        ? 'bg-brand-surface border-l-4 border-l-brand-accent'
                         : 'hover:bg-slate-50/80'
                     }`}
                   >
@@ -510,30 +552,44 @@ export const ConversationsPage: React.FC = () => {
             )}
           </div>
         </div>
+        )}
 
         {/* Center Panel: Active Conversation & Messages */}
-        {activeConversation ? (
-          <div className="flex-1 flex flex-col bg-white">
+        {(!isSinglePanelHub || (activeConversation && !mobileShowList)) && (
+        activeConversation ? (
+          <div className="flex-1 flex flex-col bg-white min-w-0 min-h-0">
             {/* Conversation Header */}
-            <div className="px-5 py-3.5 border-b border-[#DCE3EC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-bold text-[#17263A] tracking-tight">
+            <div className="px-4 sm:px-5 py-3 border-b border-[#DCE3EC] flex flex-wrap items-center justify-between gap-2.5 bg-white shrink-0">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  {isSinglePanelHub && (
+                    <button
+                      type="button"
+                      onClick={() => setMobileShowList(true)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#DCE3EC] text-xs font-semibold text-[#17263A] hover:bg-slate-50 shrink-0 cursor-pointer"
+                      aria-label="Back to conversations list"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Inbox</span>
+                    </button>
+                  )}
+                  <h2 className="text-sm font-bold text-[#17263A] tracking-tight truncate">
                     {activeConversation.title}
                   </h2>
                 </div>
-                <div className="flex items-center gap-3 mt-1 text-xs text-slate-600">
-                  <span>{activeConversation.customerName} &bull; {activeConversation.customerEmail}</span>
-                  <span className="px-2 py-0.5 rounded text-xs bg-[#EEF1F6] text-[#244A70] font-semibold">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-slate-600">
+                  <span className="truncate">{activeConversation.customerName} &bull; {activeConversation.customerEmail}</span>
+                  <span className="px-2 py-0.5 rounded text-xs bg-[#EEF1F6] text-[#244A70] font-semibold shrink-0">
                     {activeConversation.channel}
                   </span>
                 </div>
               </div>
 
-              {/* Status Selector */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-600">Status:</span>
+              {/* Status Selector & Dossier Drawer Trigger */}
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs font-medium text-slate-600 hidden sm:inline">Status:</span>
                 <select
+                  aria-label="Conversation status"
                   value={activeConversation.status}
                   onChange={(e) => handleStatusChange(e.target.value)}
                   className="py-1 px-2.5 text-xs bg-white border border-[#DCE3EC] rounded-md font-semibold text-[#17263A] outline-none cursor-pointer"
@@ -543,11 +599,22 @@ export const ConversationsPage: React.FC = () => {
                   <option value="WAITING_ON_CUSTOMER">Waiting on Customer</option>
                   <option value="CLOSED">Closed</option>
                 </select>
+                {!isWideHub && (
+                  <button
+                    type="button"
+                    onClick={() => setDossierOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#DCE3EC] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-semibold text-[#244A70] cursor-pointer"
+                    aria-label="Open Lead Dossier"
+                  >
+                    <PanelRightOpen className="w-3.5 h-3.5" />
+                    <span>Details</span>
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Message Thread History */}
-            <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-[#F8FAFC]/40">
+            <div className="flex-1 min-h-0 p-4 sm:p-5 overflow-y-auto space-y-4 bg-[#F8FAFC]/40">
               {messagesLoading ? (
                 <div className="py-12 text-center text-xs text-slate-600">
                   <RefreshCw className="w-5 h-5 mx-auto animate-spin text-[#244A70] mb-2" />
@@ -646,14 +713,14 @@ export const ConversationsPage: React.FC = () => {
             </div>
 
             {/* Composer Box */}
-            <div className="p-4 border-t border-[#DCE3EC] bg-white space-y-2.5">
+            <div className="p-3.5 sm:p-4 border-t border-[#DCE3EC] bg-white space-y-2 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIsInternalNote(false)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                     !isInternalNote
-                      ? 'bg-[#244A70] text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-[#EEF1F6] text-slate-700 hover:bg-[#DCE3EC]'
                   }`}
                 >
@@ -687,7 +754,7 @@ export const ConversationsPage: React.FC = () => {
                   className={`w-full p-3 text-xs rounded-xl border outline-none transition-all resize-none ${
                     isInternalNote
                       ? 'bg-amber-50/40 border-amber-300 focus:border-amber-500'
-                      : 'bg-[#F8FAFC] focus:bg-white border-[#DCE3EC] focus:border-[#244A70]'
+                      : 'bg-[#F8FAFC] focus:bg-white border-[#DCE3EC] focus:border-focus'
                   }`}
                 />
               </div>
@@ -739,7 +806,7 @@ export const ConversationsPage: React.FC = () => {
                   onClick={() => handleSendMessage()}
                   disabled={(!messageText.trim() && pendingAttachments.length === 0) || sending || uploadingAttachment}
                   className={`flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl text-white transition-colors cursor-pointer disabled:opacity-50 shadow-2xs ${
-                    isInternalNote ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#244A70] hover:bg-[#1b3855]'
+                    isInternalNote ? 'bg-amber-600 hover:bg-amber-700' : 'bg-primary hover:bg-[#1b3855]'
                   }`}
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -749,18 +816,18 @@ export const ConversationsPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500 bg-[#F8FAFC]">
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500 bg-[#F8FAFC] min-w-0">
             <MessageSquare className="w-12 h-12 text-slate-300 mb-3" />
             <h2 className="text-base font-bold text-[#17263A]">No conversation selected</h2>
             <p className="text-xs text-slate-600 max-w-sm mt-1">
               Select a conversation from the left panel or initiate a new conversation to begin.
             </p>
           </div>
-        )}
+        ))}
 
-        {/* Right Panel: Lead & Opportunity Context Sidebar */}
-        {activeConversation && (
-          <div className="w-full lg:w-72 border-l border-[#DCE3EC] bg-white flex flex-col divide-y divide-[#DCE3EC] shrink-0">
+        {/* Right Panel: Lead & Opportunity Context Sidebar (Inline on wide screens) */}
+        {isWideHub && activeConversation && (
+          <div className="w-72 border-l border-[#DCE3EC] bg-white flex flex-col divide-y divide-[#DCE3EC] shrink-0 overflow-y-auto">
             <div className="p-4 space-y-2.5">
               <h2 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
                 Lead Dossier
@@ -819,7 +886,7 @@ export const ConversationsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/sales/leads/${activeConversation.leadId}`)}
-                  className="w-full h-9 flex items-center justify-center gap-1.5 px-3.5 text-xs font-bold bg-[#244A70] hover:bg-[#1b3855] text-white rounded-xl transition-colors cursor-pointer"
+                  className="w-full h-9 flex items-center justify-center gap-1.5 px-3.5 text-xs font-bold bg-primary hover:bg-[#1b3855] text-white rounded-xl transition-colors cursor-pointer"
                 >
                   <span>View Full Lead Details</span>
                 </button>
@@ -832,7 +899,7 @@ export const ConversationsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowConvertModal(true)}
-                  className="w-full h-9 flex items-center justify-center gap-1.5 px-3.5 text-xs font-bold bg-[#244A70] hover:bg-[#1b3855] text-white rounded-xl transition-all cursor-pointer"
+                  className="w-full h-9 flex items-center justify-center gap-1.5 px-3.5 text-xs font-bold bg-primary hover:bg-[#1b3855] text-white rounded-xl transition-all cursor-pointer"
                 >
                   <span>Convert to Lead</span>
                 </button>
@@ -841,6 +908,109 @@ export const ConversationsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Lead Dossier Overlay Drawer (Laptop & Mobile) */}
+      {!isWideHub && dossierOpen && activeConversation && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Lead Dossier"
+        >
+          <div
+            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px]"
+            onClick={() => setDossierOpen(false)}
+          />
+          <div className="relative z-10 w-full max-w-sm bg-white h-full shadow-2xl border-l border-[#DCE3EC] flex flex-col">
+            <div className="px-4 py-3 border-b border-[#DCE3EC] flex items-center justify-between bg-slate-50 shrink-0">
+              <h3 className="text-sm font-bold text-[#17263A]">Lead Dossier</h3>
+              <button
+                type="button"
+                onClick={() => setDossierOpen(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 cursor-pointer"
+                aria-label="Close Lead Dossier"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto divide-y divide-[#DCE3EC]">
+              <div className="p-4 space-y-2.5">
+                <p className="text-xs font-bold text-[#17263A]">
+                  {activeConversation.companyName || 'Direct Prospect'}
+                </p>
+                <div className="text-xs text-slate-700 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <User className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>{activeConversation.customerName}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="truncate">{activeConversation.customerEmail}</span>
+                  </div>
+                  {activeConversation.customerPhone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <span>{activeConversation.customerPhone}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="p-4 space-y-2.5">
+                <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider">Assigned Specialist</h4>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#EEF1F6] text-[#244A70] border border-[#DCE3EC] flex items-center justify-center text-xs font-bold shrink-0">
+                    {activeConversation.assignedToName?.charAt(0) || 'S'}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#17263A] truncate">
+                      {activeConversation.assignedToName || 'System Admin'}
+                    </p>
+                    <p className="text-xs text-slate-600 truncate mt-0.5">
+                      {activeConversation.assignedToEmail || 'sales@alsm.dev'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="p-4 space-y-3">
+                {activeConversation.leadId ? (
+                  <>
+                    <div className="flex items-center gap-2.5 text-emerald-800">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold">Converted to CRM Lead</p>
+                        <p className="text-xs text-emerald-700 font-mono truncate">ID: {activeConversation.leadId}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/sales/leads/${activeConversation.leadId}`)}
+                      className="w-full h-9 flex items-center justify-center gap-1.5 px-3.5 text-xs font-bold bg-primary hover:bg-[#1b3855] text-white rounded-xl transition-colors cursor-pointer"
+                    >
+                      <span>View Full Lead Details</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                      This customer inquiry is not yet linked to a CRM opportunity.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDossierOpen(false);
+                        setShowConvertModal(true);
+                      }}
+                      className="w-full h-9 flex items-center justify-center gap-1.5 px-3.5 text-xs font-bold bg-primary hover:bg-[#1b3855] text-white rounded-xl transition-all cursor-pointer"
+                    >
+                      <span>Convert to Lead</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Convert to Lead Modal */}
       {showConvertModal && activeConversation && (
@@ -877,7 +1047,7 @@ export const ConversationsPage: React.FC = () => {
                   value={modalForm.title}
                   onChange={(e) => setModalForm({ ...modalForm, title: e.target.value })}
                   placeholder="e.g. Modernization Architecture Inquiry"
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus"
                 />
               </div>
 
@@ -892,7 +1062,7 @@ export const ConversationsPage: React.FC = () => {
                     value={modalForm.customerName}
                     onChange={(e) => setModalForm({ ...modalForm, customerName: e.target.value })}
                     placeholder="Full name"
-                    className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70]"
+                    className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus"
                   />
                 </div>
                 <div>
@@ -904,7 +1074,7 @@ export const ConversationsPage: React.FC = () => {
                     value={modalForm.companyName}
                     onChange={(e) => setModalForm({ ...modalForm, companyName: e.target.value })}
                     placeholder="Company"
-                    className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70]"
+                    className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus"
                   />
                 </div>
               </div>
@@ -919,7 +1089,7 @@ export const ConversationsPage: React.FC = () => {
                   value={modalForm.customerEmail}
                   onChange={(e) => setModalForm({ ...modalForm, customerEmail: e.target.value })}
                   placeholder="name@company.com"
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus"
                 />
               </div>
 
@@ -932,7 +1102,7 @@ export const ConversationsPage: React.FC = () => {
                   value={modalForm.initialMessage}
                   onChange={(e) => setModalForm({ ...modalForm, initialMessage: e.target.value })}
                   placeholder="First message or internal onboarding memo..."
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-[#244A70]"
+                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus"
                 />
               </div>
 
@@ -946,7 +1116,7 @@ export const ConversationsPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold bg-[#244A70] text-white hover:bg-[#1B3856] rounded-lg cursor-pointer shadow-xs"
+                  className="px-4 py-2 text-xs font-semibold bg-primary text-white hover:bg-primary-hover rounded-lg cursor-pointer shadow-xs"
                 >
                   Create Conversation
                 </button>

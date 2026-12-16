@@ -84,6 +84,6 @@ describe('LiveQueueOrderPanel', () => {
       checkedAt: '2026-12-12T08:00:00Z',
       items: [],
     });
-    expect(await screen.findByText(/The conversion queue is empty/)).toBeInTheDocument();
+    expect(await screen.findByText(/No jobs in queue/i)).toBeInTheDocument();
   });
 });
