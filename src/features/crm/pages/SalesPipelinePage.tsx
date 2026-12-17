@@ -168,7 +168,7 @@ export const SalesPipelinePage: React.FC = () => {
                     <span className={`truncate text-[10px] font-bold uppercase tracking-wide ${stage.tone}`}>{stage.label}</span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${stage.surface} ${stage.tone}`}>{stage.count}</span>
                   </div>
-                  <p className="mt-1 truncate text-xs font-semibold text-[#17263A]">{formatMoney(stage.value)}</p>
+                  <p className="mt-1 truncate text-xs font-semibold text-[#17263A]">Total {formatMoney(stage.value)}</p>
                 </div>
               ))}
             </div>
