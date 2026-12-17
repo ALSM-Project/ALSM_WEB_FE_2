@@ -505,9 +505,19 @@ export const LeadDetailPage: React.FC = () => {
             <div className="text-[#091E42]">
               <span className="font-semibold">Payment Status:</span>{' '}
               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                lead.payment?.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                lead.payment?.status === 'CONFIRMED' || lead.payment?.status === 'WAIVED'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-amber-100 text-amber-800'
               }`}>
-                {lead.payment?.status || (lead.payment?.required ? 'PENDING' : 'WAIVED')}
+                {lead.payment?.status === 'CONFIRMED'
+                  ? 'PAID'
+                  : lead.payment?.status === 'SUBMITTED'
+                    ? 'SUBMITTED'
+                    : lead.payment?.status === 'WAIVED'
+                      ? 'WAIVED'
+                      : lead.payment?.status === 'REJECTED'
+                        ? 'REJECTED'
+                        : lead.payment?.status || (lead.payment?.required ? 'PENDING' : 'WAIVED')}
               </span>
             </div>
             <div className="text-[#091E42]">

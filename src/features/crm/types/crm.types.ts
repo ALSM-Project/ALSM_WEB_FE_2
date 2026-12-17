@@ -192,7 +192,8 @@ export interface ContractInvitationRecord {
 export interface LeadPayment {
   required: boolean;
   amount: number;
-  status: 'PENDING' | 'CONFIRMED' | 'WAIVED';
+  status: 'PENDING' | 'SUBMITTED' | 'CONFIRMED' | 'REJECTED' | 'WAIVED';
+  submittedAt?: string;
   confirmedAt?: string;
   transactionRef?: string;
 }
