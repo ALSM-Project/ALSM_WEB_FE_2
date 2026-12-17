@@ -70,7 +70,7 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`w-full ${maxWidths[effectiveMaxWidth] || 'max-w-2xl'} max-w-[calc(100vw-1.5rem)] bg-white border border-[#DCE3EC] rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90dvh] ${className}`}
+        className={`w-full min-w-0 ${maxWidths[effectiveMaxWidth] || 'max-w-2xl'} bg-white border border-[#DCE3EC] rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90dvh] ${className}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
