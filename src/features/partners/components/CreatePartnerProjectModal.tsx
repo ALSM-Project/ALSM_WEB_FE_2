@@ -73,7 +73,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
     if (type === 'BMS_DSPF_TO_FRONTEND' || type === 'BMS_DSPF_TO_REACT') {
       setTargetFramework('React 19 + Tailwind CSS');
     } else {
-      setTargetFramework('Spring Boot 3.3 / Java 17');
+      setTargetFramework('Spring Boot 3.3 / Java');
     }
   };
 
@@ -128,7 +128,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
       title="Create Partner Modernization Project"
       maxWidth="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit} className="space-y-5">
         <p className="text-xs text-[#8491A3] -mt-2">
           Initiate a modernization project on behalf of an onboarded partner organization.
         </p>
@@ -161,7 +161,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
             <select
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
-              className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
             >
               {availablePartners.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -194,7 +194,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="Outline legacy system characteristics, batch windows, or modernization guidelines..."
-            className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none focus:ring-2 focus:ring-[#244A70]/20 focus:border-[#244A70] resize-none"
+            className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus resize-none"
           />
         </div>
 
@@ -274,7 +274,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
               </div>
               <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-[#DCE3EC]/60">
                 <span className="text-[#8491A3]">Source: COBOL / CBL</span>
-                <span className="font-semibold text-purple-700">Spring Boot 3 + Java 17</span>
+                <span className="font-semibold text-purple-700">Spring Boot 3 + Java</span>
               </div>
             </div>
           </div>
@@ -288,7 +288,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
           <select
             value={targetFramework}
             onChange={(e) => setTargetFramework(e.target.value)}
-            className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-[#244A70]"
+            className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
           >
             {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
               <>
@@ -298,9 +298,9 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
               </>
             ) : (
               <>
-                <option value="Spring Boot 3.3 / Java 17">Spring Boot 3.3 / Java 17 (Virtual Threads)</option>
-                <option value="Quarkus 3 / Java 17">Quarkus 3 / Java 17 (GraalVM Native)</option>
-                <option value="Micronaut 4 / Java 17">Micronaut 4 / Java 17</option>
+                <option value="Spring Boot 3.3 / Java">Spring Boot 3.3 / Java (Virtual Threads)</option>
+                <option value="Quarkus 3 / Java">Quarkus 3 / Java (GraalVM Native)</option>
+                <option value="Micronaut 4 / Java">Micronaut 4 / Java</option>
               </>
             )}
           </select>

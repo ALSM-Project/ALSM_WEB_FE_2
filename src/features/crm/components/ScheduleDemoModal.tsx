@@ -76,7 +76,7 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
       onClose={onClose}
       title={`Schedule Modernization Demo for ${leadCompany}`}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {errorMsg && (
           <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700">
             {errorMsg}
@@ -120,7 +120,7 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
             <select
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value={30}>30 Minutes</option>
               <option value={45}>45 Minutes (Recommended)</option>
@@ -146,7 +146,7 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
             rows={2}
             value={agenda}
             onChange={(e) => setAgenda(e.target.value)}
-            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -157,7 +157,7 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Key technical risks, customer objections to address..."
-            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
 
@@ -174,7 +174,7 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
               size="sm"
               type="submit"
               disabled={submitting}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               {submitting ? 'Scheduling...' : 'Schedule Demo'}
             </Button>

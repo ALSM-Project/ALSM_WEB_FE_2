@@ -61,7 +61,7 @@ export const RescheduleMeetingModal: React.FC<RescheduleMeetingModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               New Date
@@ -72,7 +72,7 @@ export const RescheduleMeetingModal: React.FC<RescheduleMeetingModalProps> = ({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -89,7 +89,7 @@ export const RescheduleMeetingModal: React.FC<RescheduleMeetingModalProps> = ({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                   required
                 />
               </div>
@@ -105,7 +105,7 @@ export const RescheduleMeetingModal: React.FC<RescheduleMeetingModalProps> = ({
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                   required
                 />
               </div>
@@ -121,7 +121,7 @@ export const RescheduleMeetingModal: React.FC<RescheduleMeetingModalProps> = ({
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Customer requested morning slot instead, or sales rep conflict..."
               rows={3}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
               required
             />
           </div>
@@ -130,7 +130,7 @@ export const RescheduleMeetingModal: React.FC<RescheduleMeetingModalProps> = ({
             <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={isSubmitting} className="bg-[#244A70]">
+            <Button type="submit" variant="primary" size="sm" disabled={isSubmitting} className="bg-primary">
               {isSubmitting ? 'Rescheduling...' : 'Submit Reschedule'}
             </Button>
           </div>

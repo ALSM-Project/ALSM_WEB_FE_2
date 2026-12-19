@@ -121,6 +121,7 @@ export interface ContractAmendmentItem {
 }
 
 export interface EnterpriseContract {
+  billingTerms?: Record<string, unknown>;
   id: string;
   contractNumber: string;
   title: string;
@@ -240,7 +241,7 @@ export const contractsApi = {
     tab?: string;
     serviceMode?: string;
     search?: string;
-    page?: number;
+    cursor?: string;
     limit?: number;
   }): Promise<{ items: EnterpriseContract[]; pagination: any }> => {
     try {
@@ -248,16 +249,27 @@ export const contractsApi = {
       if (params?.tab) query.set('tab', params.tab);
       if (params?.serviceMode) query.set('serviceMode', params.serviceMode);
       if (params?.search) query.set('search', params.search);
-      if (params?.page) query.set('page', params.page.toString());
+      if (params?.cursor) query.set('cursor', params.cursor);
       if (params?.limit) query.set('limit', params.limit.toString());
       const qs = query.toString();
       const url = `/enterprise-contracts${qs ? `?${qs}` : ''}`;
       const res = await apiClient.get<any>(url);
       if (res && Array.isArray(res.items)) return res;
-      if (Array.isArray(res)) return { items: res, pagination: { total: res.length, page: 1, limit: 15 } };
-      return { items: [], pagination: { total: 0, page: 1, limit: 15 } };
+      if (Array.isArray(res)) {
+        return {
+          items: res,
+          pagination: { limit: 15, nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+        };
+      }
+      return {
+        items: [],
+        pagination: { limit: 15, nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+      };
     } catch {
-      return { items: [], pagination: { total: 0, page: 1, limit: 15 } };
+      return {
+        items: [],
+        pagination: { limit: 15, nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+      };
     }
   },
 
@@ -354,8 +366,14 @@ export const contractsApi = {
     return apiClient.get<{ templates: any[]; clauses: ContractClause[] }>('/enterprise-contracts/templates');
   },
 
-  getSelectableCustomers: async (): Promise<{ organizations: any[]; leads: any[] }> => {
-    return apiClient.get<{ organizations: any[]; leads: any[] }>('/enterprise-contracts/customers');
+  getSelectableCustomers: (selection: { leadId?: string; organizationId?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (selection.leadId) query.set('leadId', selection.leadId);
+    if (selection.organizationId) query.set('organizationId', selection.organizationId);
+    const search = query.toString();
+    return apiClient.get<{ organizations: any[]; leads: any[]; recommendedOrganizationId?: string }>(
+      `/enterprise-contracts/customers${search ? `?${search}` : ''}`,
+    );
   },
 
   getPdf: (contractId: string, download = false): Promise<Blob> => {

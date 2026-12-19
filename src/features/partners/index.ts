@@ -26,3 +26,5 @@ export * from './pages/staff/UploadSourceFilesPage';
 export * from './pages/staff/PartnerProjectWorkspacePage';
 export * from './pages/staff/PartnerProjectsPage';
 export * from './pages/staff/ConversionItemReviewPage';
+export * from './pages/staff/PartnerFieldMappingPage';
+export * from './pages/staff/PartnerMethodMappingPage';

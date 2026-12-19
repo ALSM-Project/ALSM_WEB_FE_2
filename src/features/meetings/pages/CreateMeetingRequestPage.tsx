@@ -24,6 +24,7 @@ import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { useNavigation } from '@/context/NavigationContext';
+import { NumericInput, type NumericDraft } from '@/shared/ui/NumericInput';
 import { meetingRequestsApi } from '../api/meeting-requests.api';
 import { crmApi } from '@/features/crm/api/crm.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
@@ -130,6 +131,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
   const [relationshipTypeFilter, setRelationshipTypeFilter] = useState<string>('ALL');
   const [accountPage, setAccountPage] = useState<number>(1);
   const [accountPageSize, setAccountPageSize] = useState<number>(5);
+  const [dossierExpanded, setDossierExpanded] = useState<boolean>(false);
 
   // Auto-fetch lead if ID is provided but details are missing
   useEffect(() => {
@@ -351,8 +353,8 @@ export const CreateMeetingRequestPage: React.FC = () => {
   const [requestedTime, setRequestedTime] = useState('');
 
   const [legacySystemType, setLegacySystemType] = useState('IBM 3270 BMS');
-  const [estimatedScreens, setEstimatedScreens] = useState<number>(50);
-  const [estimatedPrograms, setEstimatedPrograms] = useState<number>(10);
+  const [estimatedScreens, setEstimatedScreens] = useState<NumericDraft>(50);
+  const [estimatedPrograms, setEstimatedPrograms] = useState<NumericDraft>(10);
   const [estimatedProjectScale, setEstimatedProjectScale] = useState<'SMALL' | 'MEDIUM' | 'LARGE' | 'ENTERPRISE'>('MEDIUM');
   const [expectedTimeline, setExpectedTimeline] = useState('Q1 2027');
   const [businessRequirements, setBusinessRequirements] = useState(queryRequirements);
@@ -449,24 +451,23 @@ export const CreateMeetingRequestPage: React.FC = () => {
       )}
 
       {/* Main Content: 2-Column Responsive Layout */}
-      <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Form Cards (8 cols) */}
-          <div className="lg:col-span-8 space-y-6">
+      <form noValidate onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Form Cards (8 cols on xl+) */}
+          <div className="xl:col-span-8 min-w-0 space-y-6">
             {/* Card 1: Customer Profile */}
-            <Card className="border border-[#DCE3EC] bg-white shadow-2xs rounded-xl p-6">
+            <Card className="border border-[#DCE3EC] bg-white shadow-2xs rounded-xl p-4 sm:p-6">
               <div className="space-y-6">
-                <div className="flex items-center justify-between pb-3 border-b border-[#F4F7FB]">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#EEF1F6] flex items-center justify-center text-[#244A70]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#F4F7FB]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#EEF1F6] flex items-center justify-center text-[#244A70] shrink-0">
                       <User className="w-4 h-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h2 className="text-base font-bold text-[#17263A]">1. Customer & Enterprise Profile</h2>
-                      <p className="text-xs text-[#8491A3]">Primary client contact, corporate relationship tier, and account directory</p>
                     </div>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${RELATIONSHIP_TIERS[customerType].badgeClass}`}>
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold border whitespace-nowrap shrink-0 self-start sm:self-center ${RELATIONSHIP_TIERS[customerType].badgeClass}`}>
                     {RELATIONSHIP_TIERS[customerType].label} • {RELATIONSHIP_TIERS[customerType].badge}
                   </span>
                 </div>
@@ -492,7 +493,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       aria-label="Customer Relationship Type"
                       value={customerType}
                       onChange={(e) => setCustomerType(e.target.value as CustomerType)}
-                      className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A] font-medium"
+                      className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
                     >
                       <option value="PROSPECT">New Prospect (Lead Qualification & Discovery)</option>
                       <option value="EXISTING_CUSTOMER">Existing Enterprise Customer (Active Production Client)</option>
@@ -501,7 +502,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                   </div>
 
                   {/* 3 Interactive Tier Selection Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 pt-1">
                     {(['PROSPECT', 'EXISTING_CUSTOMER', 'PARTNER'] as CustomerType[]).map((tierKey) => {
                       const tier = RELATIONSHIP_TIERS[tierKey];
                       const isSelected = customerType === tierKey;
@@ -513,7 +514,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                           onClick={() => setCustomerType(tierKey)}
                           className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                             isSelected
-                              ? 'bg-blue-50/70 border-[#244A70] ring-1 ring-[#244A70] shadow-xs'
+                              ? 'bg-brand-surface/70 border-brand-accent ring-1 ring-focus shadow-xs'
                               : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
                           }`}
                         >
@@ -556,16 +557,16 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
                 {/* ── Section B: Registered Enterprise Accounts & Leads Directory ── */}
                 <div className="space-y-3 pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Briefcase className="w-4 h-4 text-[#244A70]" />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Briefcase className="w-4 h-4 text-[#244A70] shrink-0" />
                       <label className="text-xs font-bold text-[#17263A] uppercase tracking-wider block">
                         Registered Accounts Directory (Auto-Fill)
                       </label>
                     </div>
                     {selectedAccount && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                        <Check className="w-3 h-3 text-emerald-600" />
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <Check className="w-3 h-3 text-emerald-600 shrink-0" />
                         Account Selected: {selectedAccount.companyName}
                       </span>
                     )}
@@ -582,7 +583,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                           value={accountSearchTerm}
                           onChange={(e) => setAccountSearchTerm(e.target.value)}
                           placeholder="Search account by company, contact person, email, or domain..."
-                          className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-[#244A70] text-[#17263A]"
+                          className="w-full h-8 pl-9 pr-8 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                         />
                         {accountSearchTerm && (
                           <button
@@ -612,19 +613,19 @@ export const CreateMeetingRequestPage: React.FC = () => {
                   </div>
 
                   {/* Directory Table and Dossier Panel Grid */}
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-                    {/* Accounts Table (8 cols on xl) */}
-                    <div className="xl:col-span-8 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                      <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#17263A] flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-[#244A70]" />
+                  <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4 items-start">
+                    {/* Accounts Table (full width below 2xl, 8 cols on 2xl) */}
+                    <div className="2xl:col-span-8 min-w-0 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                      <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-[#17263A] flex flex-wrap items-center gap-1.5 min-w-0">
+                          <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
                           <span>Enterprise Accounts & Leads Roster</span>
-                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200 whitespace-nowrap shrink-0">
                             {filteredAccounts.length} Accounts
                           </span>
                           {loadingAccounts && (
-                            <span className="text-[11px] text-blue-600 flex items-center gap-1 font-medium ml-1">
-                              <Clock className="w-3 h-3 animate-spin" /> Loading...
+                            <span className="text-[11px] text-blue-600 flex items-center gap-1 font-medium ml-1 whitespace-nowrap">
+                              <Clock className="w-3 h-3 animate-spin shrink-0" /> Loading...
                             </span>
                           )}
                         </span>
@@ -642,11 +643,11 @@ export const CreateMeetingRequestPage: React.FC = () => {
                           <table className="w-full text-left text-xs border-collapse">
                             <thead className="bg-[#F8FAFC] text-[#8491A3] font-bold text-[10px] uppercase tracking-wider border-b border-[#DCE3EC]">
                               <tr>
-                                <th className="py-2.5 px-3">Account / Company</th>
-                                <th className="py-2.5 px-2">Relationship Type</th>
-                                <th className="py-2.5 px-2">Contact Details</th>
-                                <th className="py-2.5 px-2">Industry</th>
-                                <th className="py-2.5 px-3 text-right">Action</th>
+                                <th className="py-2.5 px-3 min-w-[170px]">Account / Company</th>
+                                <th className="hidden sm:table-cell py-2.5 px-2 whitespace-nowrap">Relationship Type</th>
+                                <th className="hidden md:table-cell py-2.5 px-2 min-w-[160px]">Contact Details</th>
+                                <th className="hidden xl:table-cell py-2.5 px-2">Industry</th>
+                                <th className="py-2.5 px-3 text-center whitespace-nowrap">Action</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#DCE3EC]">
@@ -661,13 +662,13 @@ export const CreateMeetingRequestPage: React.FC = () => {
                                     onClick={() => handleSelectAccount(acc)}
                                     className={`cursor-pointer transition-colors ${
                                       isSelected
-                                        ? 'bg-blue-50/70 border-l-4 border-l-[#244A70]'
+                                        ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent'
                                         : 'hover:bg-slate-50'
                                     }`}
                                   >
                                     {/* Company & Contact */}
                                     <td className="py-2.5 px-3">
-                                      <div className="flex items-center gap-2">
+                                      <div className="flex items-center gap-2 min-w-0">
                                         <div
                                           className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-[11px] uppercase shrink-0 ${
                                             isSelected ? 'bg-[#244A70] text-white' : 'bg-slate-200 text-slate-700'
@@ -675,36 +676,36 @@ export const CreateMeetingRequestPage: React.FC = () => {
                                         >
                                           {acc.companyName.charAt(0)}
                                         </div>
-                                        <div>
-                                          <div className="font-bold text-[#17263A] text-xs leading-tight">{acc.companyName}</div>
-                                          <div className="text-[10px] text-[#8491A3]">{acc.fullName}</div>
+                                        <div className="min-w-0">
+                                          <div className="font-bold text-[#17263A] text-xs leading-tight truncate max-w-[180px]">{acc.companyName}</div>
+                                          <div className="text-[11px] text-[#64748B] truncate max-w-[180px]">{acc.fullName}</div>
                                         </div>
                                       </div>
                                     </td>
 
                                     {/* Relationship Tier Badge */}
-                                    <td className="py-2.5 px-2">
-                                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${tier.badgeClass}`}>
+                                    <td className="hidden sm:table-cell py-2.5 px-2 whitespace-nowrap">
+                                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${tier.badgeClass}`}>
                                         {tier.label}
                                       </span>
                                     </td>
 
                                     {/* Contact Details */}
-                                    <td className="py-2.5 px-2 text-[11px] text-slate-600">
-                                      <div className="font-mono text-[10px] text-slate-800">{acc.email}</div>
-                                      <div className="text-[10px] text-slate-500">{acc.phone || '-'}</div>
+                                    <td className="hidden md:table-cell py-2.5 px-2 text-[11px] text-slate-600">
+                                      <div className="font-mono text-[11px] text-slate-800 truncate max-w-[180px]">{acc.email}</div>
+                                      <div className="text-[11px] text-slate-500">{acc.phone || '-'}</div>
                                     </td>
 
                                     {/* Industry / Domain */}
-                                    <td className="py-2.5 px-2 text-[11px] text-slate-600">
+                                    <td className="hidden xl:table-cell py-2.5 px-2 text-[11px] text-slate-600">
                                       <span className="truncate block max-w-[120px]">{acc.industry || 'Enterprise'}</span>
                                     </td>
 
                                     {/* Action Button */}
-                                    <td className="py-2.5 px-3 text-right">
+                                    <td className="align-middle py-2.5 px-3 text-center whitespace-nowrap">
                                       {isSelected ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#244A70] text-white rounded text-[10px] font-semibold">
-                                          <Check className="w-3 h-3 stroke-[3]" />
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#244A70] text-white rounded-md text-xs font-semibold whitespace-nowrap">
+                                          <Check className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
                                           Selected
                                         </span>
                                       ) : (
@@ -714,7 +715,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                                             e.stopPropagation();
                                             handleSelectAccount(acc);
                                           }}
-                                          className="px-2 py-0.5 bg-white border border-[#DCE3EC] hover:border-[#244A70] text-[#17263A] hover:text-[#244A70] rounded text-[10px] font-medium transition-colors cursor-pointer"
+                                          className="inline-flex items-center justify-center px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-brand-accent text-[#17263A] hover:text-link-hover rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                                         >
                                           Autofill
                                         </button>
@@ -779,14 +780,24 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Dossier Card: Selected Customer & Relationship Profile (4 cols on xl) */}
-                    <div className="xl:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5 shadow-2xs">
-                      <div className="font-bold text-xs text-[#17263A] flex items-center gap-1.5 pb-2 border-b border-slate-200">
-                        <UserCheck className="w-4 h-4 text-[#244A70]" />
-                        <span>Customer Relationship Dossier</span>
-                      </div>
+                    {/* Dossier Card: Selected Customer & Relationship Profile (collapsible below 2xl, 4 cols on 2xl) */}
+                    <div className="2xl:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5 shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => setDossierExpanded((prev) => !prev)}
+                        className="w-full font-bold text-xs text-[#17263A] flex items-center justify-between gap-1.5 pb-2 border-b border-slate-200 cursor-pointer 2xl:cursor-default"
+                        aria-expanded={dossierExpanded}
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <UserCheck className="w-4 h-4 text-[#244A70] shrink-0" />
+                          <span>Customer Relationship Dossier</span>
+                        </span>
+                        <span className="2xl:hidden text-[11px] font-semibold text-[#244A70]">
+                          {dossierExpanded ? 'Hide' : 'Show'}
+                        </span>
+                      </button>
 
-                      <div className="space-y-2.5 text-xs">
+                      <div className={`${dossierExpanded ? 'block' : 'hidden 2xl:block'} space-y-2.5 text-xs`}>
                         <div className="flex items-start gap-2.5">
                           <div className="w-8 h-8 rounded-lg bg-[#244A70] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs mt-0.5">
                             {companyName ? companyName.charAt(0) : 'C'}
@@ -862,7 +873,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                           placeholder="e.g. Tran Van A"
                           className={`w-full pl-9 pr-3 py-2 text-xs bg-white border ${
                             errors.fullName ? 'border-rose-500' : 'border-[#DCE3EC]'
-                          } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]`}
+                          } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus`}
                         />
                       </div>
                       {errors.fullName && <p className="text-[11px] text-rose-600 mt-1">{errors.fullName}</p>}
@@ -882,7 +893,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                           placeholder="e.g. Vietcombank Core"
                           className={`w-full pl-9 pr-3 py-2 text-xs bg-white border ${
                             errors.companyName ? 'border-rose-500' : 'border-[#DCE3EC]'
-                          } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]`}
+                          } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus`}
                         />
                       </div>
                       {errors.companyName && <p className="text-[11px] text-rose-600 mt-1">{errors.companyName}</p>}
@@ -902,7 +913,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                           placeholder="contact@company.com"
                           className={`w-full pl-9 pr-3 py-2 text-xs bg-white border ${
                             errors.email ? 'border-rose-500' : 'border-[#DCE3EC]'
-                          } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]`}
+                          } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus`}
                         />
                       </div>
                       {errors.email && <p className="text-[11px] text-rose-600 mt-1">{errors.email}</p>}
@@ -920,7 +931,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+84 988 888 888"
-                          className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                          className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                         />
                       </div>
                     </div>
@@ -957,7 +968,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     placeholder="e.g. Modernization feasibility study for Core Banking screens"
                     className={`w-full px-3.5 py-2 text-xs bg-white border ${
                       errors.topic ? 'border-rose-500' : 'border-[#DCE3EC]'
-                    } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]`}
+                    } rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus`}
                   />
                   {errors.topic && <p className="text-[11px] text-rose-600 mt-1">{errors.topic}</p>}
                 </div>
@@ -970,7 +981,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <select
                       value={consultationType}
                       onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="SALES_SERVICE">Sales & Service Consultation</option>
                       <option value="LEGACY_MODERNIZATION">Legacy System Modernization Consultation</option>
@@ -988,7 +999,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <select
                       value={priority}
                       onChange={(e) => setPriority(e.target.value as MeetingPriority)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="LOW">Low (Standard Cadence)</option>
                       <option value="MEDIUM">Medium (Normal SLA 24h)</option>
@@ -1005,7 +1016,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       type="date"
                       value={requestedDate}
                       onChange={(e) => setRequestedDate(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     />
                   </div>
 
@@ -1017,7 +1028,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       type="time"
                       value={requestedTime}
                       onChange={(e) => setRequestedTime(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     />
                   </div>
                 </div>
@@ -1034,7 +1045,6 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-[#17263A]">3. Legacy System Scope & Architecture</h2>
-                      <p className="text-xs text-[#8491A3]">Mainframe architecture, scale estimates, and requirements</p>
                     </div>
                   </div>
                   <span className="text-[11px] font-semibold text-[#244A70] bg-[#EEF1F6] px-2 py-0.5 rounded">
@@ -1050,7 +1060,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <select
                       value={legacySystemType}
                       onChange={(e) => setLegacySystemType(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="IBM 3270 BMS">IBM 3270 BMS</option>
                       <option value="AS/400 DSPF">AS/400 DSPF (IBM i)</option>
@@ -1061,28 +1071,26 @@ export const CreateMeetingRequestPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
-                      Estimated Screens
-                    </label>
-                    <input
-                      type="number"
+                    <NumericInput
+                      label="Estimated Screens"
+                      integer
                       min={0}
+                      validateOnBlur
                       value={estimatedScreens}
-                      onChange={(e) => setEstimatedScreens(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      onValueChange={setEstimatedScreens}
+                      className="text-xs border-[#DCE3EC] rounded-lg text-slate-900"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
-                      Estimated Programs
-                    </label>
-                    <input
-                      type="number"
+                    <NumericInput
+                      label="Estimated Programs"
+                      integer
                       min={0}
+                      validateOnBlur
                       value={estimatedPrograms}
-                      onChange={(e) => setEstimatedPrograms(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      onValueChange={setEstimatedPrograms}
+                      className="text-xs border-[#DCE3EC] rounded-lg text-slate-900"
                     />
                   </div>
 
@@ -1093,7 +1101,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <select
                       value={estimatedProjectScale}
                       onChange={(e) => setEstimatedProjectScale(e.target.value as any)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="SMALL">Small (1-20 screens)</option>
                       <option value="MEDIUM">Medium (20-100 screens)</option>
@@ -1111,7 +1119,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       value={expectedTimeline}
                       onChange={(e) => setExpectedTimeline(e.target.value)}
                       placeholder="e.g. Q1 2027"
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     />
                   </div>
                 </div>
@@ -1125,15 +1133,15 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     onChange={(e) => setBusinessRequirements(e.target.value)}
                     placeholder="Key modernization expectations, existing mainframe pain points, target web/cloud technology, security constraints..."
                     rows={4}
-                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#DCE3EC] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70] resize-none"
+                    className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#DCE3EC] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus resize-none"
                   />
                 </div>
               </div>
             </Card>
           </div>
 
-          {/* Right Column: Sticky Summary & Actions (4 cols) */}
-          <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
+          {/* Right Column: Sticky Summary & Actions (4 cols on xl+, stacked below on < xl) */}
+          <div className="xl:col-span-4 min-w-0 space-y-6 xl:sticky xl:top-6">
             <Card className="border border-[#DCE3EC] bg-white shadow-2xs rounded-xl p-6 space-y-5">
               <div className="pb-3 border-b border-[#F4F7FB] flex items-center justify-between">
                 <span className="text-xs font-bold text-[#17263A] uppercase tracking-wider">

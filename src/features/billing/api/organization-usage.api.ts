@@ -23,7 +23,7 @@ export const organizationUsageApi = {
     health?: UsageHealthStatus;
     organizationType?: string;
     scope?: string;
-    page?: number;
+    cursor?: string;
     limit?: number;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
@@ -35,7 +35,7 @@ export const organizationUsageApi = {
     if (params?.health) qs.append('health', params.health);
     if (params?.organizationType) qs.append('organizationType', params.organizationType);
     if (params?.scope) qs.append('scope', params.scope);
-    if (params?.page) qs.append('page', String(params.page));
+    if (params?.cursor) qs.append('cursor', params.cursor);
     if (params?.limit) qs.append('limit', String(params.limit));
     if (params?.sortBy) qs.append('sortBy', params.sortBy);
     if (params?.sortOrder) qs.append('sortOrder', params.sortOrder);

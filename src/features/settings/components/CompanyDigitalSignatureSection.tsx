@@ -393,7 +393,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                   onClick={() => setActiveTab('draw')}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
                     activeTab === 'draw'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#526071] hover:text-[#17263A]'
                   }`}
                 >
@@ -404,7 +404,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                   onClick={() => setActiveTab('upload')}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
                     activeTab === 'upload'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#526071] hover:text-[#17263A]'
                   }`}
                 >
@@ -415,7 +415,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                   onClick={() => setActiveTab('type')}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
                     activeTab === 'type'
-                      ? 'bg-[#244A70] text-white shadow-2xs'
+                      ? 'bg-primary text-white shadow-2xs'
                       : 'text-[#526071] hover:text-[#17263A]'
                   }`}
                 >
@@ -465,7 +465,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                     type="button"
                     onClick={applyDrawnSignature}
                     disabled={!hasCanvasContent}
-                    className="h-8 px-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#244A70] hover:bg-[#244A70] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                    className="h-8 px-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Apply this signature</span>
@@ -486,7 +486,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                 />
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="p-6 border-2 border-dashed border-[#B8C7D9] hover:border-[#244A70] rounded-lg bg-white text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-2"
+                  className="p-6 border-2 border-dashed border-[#B8C7D9] hover:border-brand-accent rounded-lg bg-white text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-2"
                 >
                   <div className="p-2.5 rounded-full bg-[#EEF1F6] text-[#244A70]">
                     <Upload className="w-5 h-5" />
@@ -507,14 +507,14 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                       type="checkbox"
                       checked={autoRemoveBg}
                       onChange={(e) => setAutoRemoveBg(e.target.checked)}
-                      className="w-3.5 h-3.5 rounded text-[#244A70] focus:ring-[#244A70]"
+                      className="w-3.5 h-3.5 rounded text-[#244A70] focus:ring-focus"
                     />
                     <span>Auto-remove white background (Transparent Alpha Background)</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-xs font-semibold text-[#244A70] hover:underline"
+                    className="text-xs font-semibold text-link hover:underline"
                   >
                     Choose another file
                   </button>
@@ -535,12 +535,12 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                       value={typedName}
                       onChange={(e) => setTypedName(e.target.value)}
                       placeholder="Signer full name"
-                      className="flex-1 h-9 px-3 text-xs rounded-lg border border-[#DCE3EC] focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-none"
+                      className="flex-1 h-9 px-3 text-xs rounded-lg border border-[#DCE3EC] focus:border-focus focus:ring-1 focus:ring-focus outline-none"
                     />
                     <button
                       type="button"
                       onClick={applyTypedSignature}
-                      className="h-9 px-3.5 text-xs font-semibold text-white bg-[#244A70] hover:bg-[#244A70] rounded-lg transition-colors cursor-pointer"
+                      className="h-9 px-3.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer"
                     >
                       Generate signature
                     </button>
@@ -610,7 +610,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
               <button
                 type="button"
                 onClick={generateDefaultOfficialSeal}
-                className="text-xs text-[#244A70] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs text-link hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Generate Standard ALSM Seal
@@ -890,7 +890,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
               <select
                 value={signingMethod}
                 onChange={(e) => setSigningMethod(e.target.value as any)}
-                className="w-full h-9 px-2.5 text-xs rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:border-[#244A70] outline-none"
+                className="w-full h-9 px-2.5 text-xs rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:border-focus outline-none"
               >
                 <option value="cloud_ca">Cloud CA / SmartCA Remote Signing (Automated API - Recommended)</option>
                 <option value="hsm">HSM Dedicated Hardware Server (High Volume)</option>
@@ -904,7 +904,7 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
                 type="button"
                 onClick={handleTestCAConnection}
                 disabled={isVerifyingCA}
-                className="w-full h-8 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#244A70] bg-white border border-[#244A70]/30 hover:bg-[#EEF1F6]/50 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full h-8 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-link bg-white border border-[#244A70]/30 hover:bg-[#EEF1F6]/50 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
               >
                 {isVerifyingCA ? (
                   <>

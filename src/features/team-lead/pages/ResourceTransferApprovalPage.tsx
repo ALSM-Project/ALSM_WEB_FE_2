@@ -193,7 +193,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
           </Button>
           <Link
             to="/team-lead/resource-transfers/new"
-            className="inline-flex items-center justify-center font-medium rounded-md transition-colors bg-[#244A70] hover:bg-[#244A70] text-white text-xs h-9 px-3.5 shadow-xs"
+            className="inline-flex items-center justify-center font-medium rounded-md transition-colors bg-primary hover:bg-primary-hover text-white text-xs h-9 px-3.5 shadow-xs"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>New Transfer Request</span>
@@ -234,7 +234,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
       )}
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-white border border-[#DCE3EC] shadow-2xs">
           <span className="text-xs font-bold text-[#526071] uppercase tracking-wider block">Total Requests</span>
           <div className="text-2xl font-extrabold text-[#17263A] mt-2">{totalCount}</div>
@@ -322,7 +322,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
             placeholder="Search projects, staff, reason..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-[#244A70]"
+            className="w-full pl-9 pr-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-focus"
           />
         </div>
       </div>
@@ -339,13 +339,13 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                 <th className="py-3.5 px-4 sm:px-5">Reason & Briefing</th>
                 <th className="py-3.5 px-4 sm:px-5">Requested By</th>
                 <th className="py-3.5 px-4 sm:px-5">Status</th>
-                <th className="py-3.5 px-4 sm:px-5 text-right">Actions</th>
+                <th className="py-3.5 px-4 sm:px-5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 px-6 text-center text-sm text-[#526071]">
+                  <td colSpan={7} className="align-middle py-12 px-6 text-center text-sm text-[#526071]">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <RefreshCw className="w-5 h-5 text-[#244A70] animate-spin" />
                       <span>Loading transfer requests...</span>
@@ -354,7 +354,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                 </tr>
               ) : filteredRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 px-6 text-center text-[#526071]">
+                  <td colSpan={7} className="align-middle py-12 px-6 text-center text-[#526071]">
                     <ArrowRightLeft className="w-8 h-8 mx-auto text-slate-400 mb-2" />
                     <p className="font-semibold text-[#17263A] text-sm">No transfer requests found</p>
                     <p className="text-sm text-[#526071] mt-1">
@@ -451,7 +451,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                     </td>
 
                     {/* Actions */}
-                    <td className="py-4 px-4 sm:px-5 text-right space-x-2 whitespace-nowrap">
+                    <td className="align-middle py-4 px-4 sm:px-5 text-center space-x-2 whitespace-nowrap">
                       <Button
                         variant="secondary"
                         onClick={(e) => {
@@ -505,7 +505,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                   setItemsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="rounded-lg border border-[#DCE3EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none focus:border-[#244A70] cursor-pointer"
+                className="rounded-lg border border-[#DCE3EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none focus:border-focus cursor-pointer"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -556,7 +556,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
         size="md"
       >
         {approveTarget && (
-          <form onSubmit={handleApproveSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleApproveSubmit} className="space-y-4 text-xs">
             {approvalError && (
               <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-medium flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -604,7 +604,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                 value={approvalNote}
                 onChange={(e) => setApprovalNote(e.target.value)}
                 placeholder="e.g. Approved during sprint capacity reallocation. All items transition immediately."
-                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 
@@ -615,7 +615,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                   type="checkbox"
                   checked={approvalConfirmed}
                   onChange={(e) => setApprovalConfirmed(e.target.checked)}
-                  className="mt-0.5 rounded border-amber-300 text-[#244A70] focus:ring-[#244A70]"
+                  className="mt-0.5 rounded border-amber-300 text-[#244A70] focus:ring-focus"
                 />
                 <span className="text-xs text-amber-900 font-medium leading-relaxed">
                   I confirm the approval of this resource ownership transfer. The assignment will immediately update in workspace and be recorded in the immutable audit trail.
@@ -649,7 +649,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
         size="md"
       >
         {rejectTarget && (
-          <form onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
             {rejectError && (
               <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 font-medium flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -671,7 +671,7 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder="e.g. Proposed engineer has reached maximum capacity or project remains in milestone delivery."
-                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs text-[#17263A] outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 

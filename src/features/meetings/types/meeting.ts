@@ -41,5 +41,11 @@ export interface UpdateMeetingRequest {
 
 export interface ListMeetingsResponse {
   items: Meeting[];
-  total: number;
+  limit?: number;
+  pagination: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }

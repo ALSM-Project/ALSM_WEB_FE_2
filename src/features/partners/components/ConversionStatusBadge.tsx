@@ -41,9 +41,9 @@ export const ConversionStatusBadge: React.FC<{ status: ItemConversionStatus }> =
   return (
     <span
       data-status={status}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-bold tracking-wide ${style.className}`}
+      className={`inline-flex items-center justify-center shrink-0 w-max gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold leading-5 tracking-wide whitespace-nowrap ${style.className}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} aria-hidden="true" />
+      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${style.dot}`} aria-hidden="true" />
       {style.label}
     </span>
   );

@@ -33,7 +33,7 @@ export const leadsApi = {
     if (params?.priority) qs.append('priority', params.priority);
     if (params?.assignedToUserId) qs.append('assignedToUserId', params.assignedToUserId);
     if (params?.search) qs.append('search', params.search);
-    if (params?.page) qs.append('page', String(params.page));
+    if (params?.cursor) qs.append('cursor', params.cursor);
     if (params?.limit) qs.append('limit', String(params.limit));
     if (params?.sortBy) qs.append('sortBy', params.sortBy);
     if (params?.sortOrder) qs.append('sortOrder', params.sortOrder);

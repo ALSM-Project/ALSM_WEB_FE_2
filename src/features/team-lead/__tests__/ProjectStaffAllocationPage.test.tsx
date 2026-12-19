@@ -78,7 +78,7 @@ describe('ProjectStaffAllocationPage - Detailed Staff Allocation', () => {
     expect(screen.getByText('Alpha Financial Corp')).toBeInTheDocument();
 
     // Roster count and employees
-    expect(screen.getByText('Eligible Conversion Staff Roster')).toBeInTheDocument();
+    expect(screen.getByText(/Eligible Conversion Staff \(/i)).toBeInTheDocument();
     expect(screen.getByText('Alex Mercer')).toBeInTheDocument();
     expect(screen.getByText('David Chen')).toBeInTheDocument();
     expect(screen.getByText('Elena Rostova')).toBeInTheDocument();

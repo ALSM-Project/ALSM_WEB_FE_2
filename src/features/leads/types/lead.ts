@@ -114,7 +114,7 @@ export interface ListLeadsParams {
   priority?: LeadPriority;
   assignedToUserId?: string;
   search?: string;
-  page?: number;
+  cursor?: string;
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
@@ -122,7 +122,13 @@ export interface ListLeadsParams {
 
 export interface ListLeadsResponse {
   items: Lead[];
-  total: number;
+  limit?: number;
+  pagination: {
+    nextCursor: string | null;
+    previousCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
   statusCounts: Record<string, number>;
 }
 

@@ -31,6 +31,6 @@ export interface ListInvoicesQuery {
   organizationId?: string;
   status?: InvoiceStatus;
   search?: string;
-  page?: number;
+  cursor?: string;
   limit?: number;
 }

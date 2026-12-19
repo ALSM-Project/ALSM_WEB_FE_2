@@ -3,15 +3,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   FolderKanban, Users, Search, RefreshCw, AlertCircle,
   Building2,
-  ShieldCheck, Check, UserPlus, Sparkles, ArrowRightLeft,
-  ChevronLeft, ChevronRight
+  ShieldCheck, Check, UserPlus, CheckCircle2, ArrowRightLeft,
+  ChevronLeft, ChevronRight, MoreHorizontal
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { adminApi } from '@/features/admin/api/admin.api';
 import { contractsApi } from '@/features/contracts/api/contracts.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
-import { StatusBadge } from '@/shared/ui/Badge';
+import { Badge, StatusBadge, TableActions, TableActionItem } from '@/shared/ui';
+import { AdaptiveKpiGrid } from '@/shared/ui/AdaptiveKpiGrid';
+import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 
 export const TeamLeadProjectsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -29,6 +31,7 @@ export const TeamLeadProjectsPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState<boolean>(false);
 
   const fetchData = async () => {
     try {
@@ -208,40 +211,75 @@ export const TeamLeadProjectsPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1 border-b border-slate-200/80">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Employee Allocation
-            </h1>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
-              Managed Modernization Services
-            </span>
-          </div>
-
+      {/* Top Header (Adaptive: Secondary links collapse to More menu below xl) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 whitespace-nowrap">
+            Employee Allocation
+          </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/team-lead/resource-transfers"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all h-9"
+            className="hidden xl:inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all h-9 whitespace-nowrap"
           >
             <ArrowRightLeft className="w-4 h-4 text-[#244A70]" />
-            Transfer Approvals
+            <span>Transfer Approvals</span>
           </Link>
           <Link
             to="/admin/projects"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all h-9"
+            className="hidden xl:inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all h-9 whitespace-nowrap"
           >
             <ShieldCheck className="w-4 h-4 text-[#244A70]" />
-            Admin Allocation
+            <span>Admin Allocation</span>
           </Link>
+
+          {/* Overflow Menu on Laptop/Tablet (< xl) */}
+          <div className="relative xl:hidden">
+            <button
+              type="button"
+              onClick={() => setHeaderMenuOpen((prev) => !prev)}
+              aria-expanded={headerMenuOpen}
+              aria-label="More navigation actions"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 h-9 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 cursor-pointer"
+            >
+              <MoreHorizontal className="w-4 h-4 text-[#244A70]" />
+              <span>More</span>
+            </button>
+            {headerMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-20" onClick={() => setHeaderMenuOpen(false)} />
+                <div className="absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30 text-xs">
+                  <Link
+                    to="/team-lead/resource-transfers"
+                    onClick={() => setHeaderMenuOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50 font-medium"
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5 text-[#244A70]" />
+                    <span>Transfer Approvals</span>
+                  </Link>
+                  <Link
+                    to="/admin/projects"
+                    onClick={() => setHeaderMenuOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50 font-medium"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#244A70]" />
+                    <span>Admin Allocation</span>
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+
           <button
+            type="button"
             onClick={fetchData}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all h-9 cursor-pointer"
+            aria-label="Refresh projects"
+            title="Refresh"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 h-9 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#244A70]' : ''}`} />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
       </div>
@@ -254,8 +292,8 @@ export const TeamLeadProjectsPage: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Metric Cards - Clickable to filter & inspect */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Metric Cards - Container-Aware Adaptive Grid */}
+      <AdaptiveKpiGrid maxColumns={4} minCardWidth={210}>
         <div
           role="button"
           tabIndex={0}
@@ -264,22 +302,18 @@ export const TeamLeadProjectsPage: React.FC = () => {
             setViewScope('ALL');
             setSearchTerm('');
           }}
-          className={`bg-white rounded-2xl border p-5 shadow-2xs cursor-pointer transition-all hover:border-[#244A70] group ${
+          className={`bg-white rounded-2xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-brand-accent group ${
             staffFilter === 'ALL' && viewScope === 'ALL' ? 'border-[#244A70] ring-1 ring-[#244A70] bg-blue-50/20' : 'border-[#DCE3EC]'
           }`}
           title="Click to view all supervised managed projects"
         >
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-bold text-xs uppercase tracking-wider text-[#8491A3] group-hover:text-[#244A70] transition-colors">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="font-bold text-xs uppercase tracking-wider text-[#8491A3] group-hover:text-[#244A70] transition-colors truncate">
               Supervised Projects
             </span>
-            <FolderKanban className="w-4 h-4 text-slate-400 group-hover:text-[#244A70] transition-colors" />
+            <FolderKanban className="w-4 h-4 text-slate-400 group-hover:text-[#244A70] transition-colors shrink-0" />
           </div>
           <div className="text-2xl font-extrabold text-slate-900 tracking-tight mt-2">{totalAssignedProjects}</div>
-          <div className="flex items-center justify-between text-xs text-slate-500 mt-2 pt-2 border-t border-slate-100">
-            <span>Managed Modernization</span>
-            <span className="text-[#244A70] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">View all &rarr;</span>
-          </div>
         </div>
 
         <div
@@ -288,22 +322,18 @@ export const TeamLeadProjectsPage: React.FC = () => {
           onClick={() => {
             setStaffFilter('UNALLOCATED');
           }}
-          className={`rounded-2xl border p-5 shadow-2xs cursor-pointer transition-all hover:border-amber-400 group bg-white ${
+          className={`rounded-2xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-amber-400 group bg-white ${
             staffFilter === 'UNALLOCATED' ? 'border-amber-500 ring-1 ring-amber-500 bg-amber-50/20' : 'border-[#DCE3EC]'
           }`}
           title="Click to view projects awaiting staff allocation"
         >
-          <div className="flex items-center justify-between text-xs text-amber-800">
-            <span className="font-bold text-xs uppercase tracking-wider text-amber-800">
-              Awaiting Staff Allocation
+          <div className="flex items-center justify-between gap-2 text-xs text-amber-800">
+            <span className="font-bold text-xs uppercase tracking-wider text-amber-800 truncate">
+              Needs Staff
             </span>
-            <UserPlus className="w-4 h-4 text-amber-600" />
+            <UserPlus className="w-4 h-4 text-amber-600 shrink-0" />
           </div>
           <div className="text-2xl font-extrabold text-amber-700 tracking-tight mt-2">{unallocatedStaffCount}</div>
-          <div className="flex items-center justify-between text-xs text-amber-700/90 mt-2 pt-2 border-t border-amber-100/60">
-            <span>Ready to be assigned to engineers</span>
-            <span className="font-semibold text-amber-800 opacity-0 group-hover:opacity-100 transition-opacity">Assign staff &rarr;</span>
-          </div>
         </div>
 
         <div
@@ -312,22 +342,18 @@ export const TeamLeadProjectsPage: React.FC = () => {
           onClick={() => {
             setStaffFilter('ALLOCATED');
           }}
-          className={`bg-white rounded-2xl border p-5 shadow-2xs cursor-pointer transition-all hover:border-emerald-400 group ${
+          className={`bg-white rounded-2xl border p-4 shadow-2xs cursor-pointer transition-all hover:border-emerald-400 group ${
             staffFilter === 'ALLOCATED' ? 'border-emerald-500 ring-1 ring-emerald-500 bg-emerald-50/20' : 'border-[#DCE3EC]'
           }`}
           title="Click to view projects with staff assigned"
         >
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-bold text-xs uppercase tracking-wider text-[#8491A3] group-hover:text-emerald-700 transition-colors">
-              Conversion Staff Assigned
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="font-bold text-xs uppercase tracking-wider text-[#475569] group-hover:text-emerald-700 transition-colors truncate">
+              Staff Assigned
             </span>
-            <Users className="w-4 h-4 text-emerald-600" />
+            <Users className="w-4 h-4 text-emerald-600 shrink-0" />
           </div>
           <div className="text-2xl font-extrabold text-slate-900 tracking-tight mt-2">{allocatedStaffCount}</div>
-          <div className="flex items-center justify-between text-xs text-slate-500 mt-2 pt-2 border-t border-slate-100">
-            <span>Currently in conversion queues</span>
-            <span className="text-emerald-600 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">View assigned &rarr;</span>
-          </div>
         </div>
 
         <div
@@ -336,68 +362,54 @@ export const TeamLeadProjectsPage: React.FC = () => {
           onClick={() => {
             setSearchTerm('READY');
           }}
-          className="bg-white rounded-2xl border border-[#DCE3EC] p-5 shadow-2xs cursor-pointer transition-all hover:border-indigo-400 group"
+          className="bg-white rounded-2xl border border-[#DCE3EC] p-4 shadow-2xs cursor-pointer transition-all hover:border-brand-muted group"
           title="Click to view projects ready for review"
         >
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-bold text-xs uppercase tracking-wider text-[#8491A3] group-hover:text-indigo-700 transition-colors">
-              Ready for Final Review
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="font-bold text-xs uppercase tracking-wider text-[#475569] group-hover:text-[#244A70] transition-colors truncate">
+              Ready for Review
             </span>
-            <Sparkles className="w-4 h-4 text-indigo-600" />
+            <CheckCircle2 className="w-4 h-4 text-[#244A70] shrink-0" />
           </div>
           <div className="text-2xl font-extrabold text-slate-900 tracking-tight mt-2">{readyForReviewCount}</div>
-          <div className="flex items-center justify-between text-xs text-slate-500 mt-2 pt-2 border-t border-slate-100">
-            <span>Conversions complete &amp; validated</span>
-            <span className="text-indigo-600 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">Review &rarr;</span>
-          </div>
         </div>
-      </div>
+      </AdaptiveKpiGrid>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      <FilterToolbar
+        compactBelow={860}
+        hasActiveFilters={Boolean(searchTerm || staffFilter !== 'ALL')}
+        onResetFilters={() => {
+          setSearchTerm('');
+          setStaffFilter('ALL');
+        }}
+        className="mb-0"
+      >
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none shrink-0" />
           <input
             type="text"
             placeholder="Search by project name, partner, or staff member..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#244A70] focus:border-transparent transition-all shadow-xs"
+            className="w-full h-8 pl-9 pr-3.5 text-xs bg-white border border-[#DCE3EC] rounded-xl text-slate-900 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent transition-all"
           />
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs self-start sm:self-auto">
-          <button
-            onClick={() => setStaffFilter('ALL')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
-              staffFilter === 'ALL' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            All Projects ({totalAssignedProjects})
-          </button>
-          <button
-            onClick={() => setStaffFilter('UNALLOCATED')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
-              staffFilter === 'UNALLOCATED' ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <span>Needs Staff</span>
-            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-              {unallocatedStaffCount}
-            </span>
-          </button>
-          <button
-            onClick={() => setStaffFilter('ALLOCATED')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
-              staffFilter === 'ALLOCATED' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Staff Assigned ({allocatedStaffCount})
-          </button>
-        </div>
-      </div>
+        <ResponsiveOptionFilter
+          label="Status"
+          ariaLabel="Allocation status filter"
+          collapseBelow={860}
+          showIcon={false}
+          value={staffFilter}
+          onChange={(st) => setStaffFilter(st as 'ALL' | 'UNALLOCATED' | 'ALLOCATED')}
+          options={[
+            { value: 'ALL', label: `All Projects (${totalAssignedProjects})` },
+            { value: 'UNALLOCATED', label: `Needs Staff (${unallocatedStaffCount})` },
+            { value: 'ALLOCATED', label: `Staff Assigned (${allocatedStaffCount})` },
+          ]}
+        />
+      </FilterToolbar>
 
       {/* Scope Toggles */}
       <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
@@ -438,29 +450,28 @@ export const TeamLeadProjectsPage: React.FC = () => {
 
       {/* Projects Table */}
       <div className="bg-white rounded-2xl border border-[#DCE3EC] shadow-2xs overflow-x-auto">
-        <table className="w-full min-w-[1050px] text-left border-collapse text-xs">
+        <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#DCE3EC] bg-[#F8FAFC] text-xs font-bold text-[#8491A3] uppercase tracking-wider">
-              <th className="py-3.5 px-4 whitespace-nowrap">Modernization Project</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Partner Client</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Conversion Target</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Progress &amp; Status</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Assigned Team Lead</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Assigned Conversion Staff</th>
-              <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[300px]">Engineering Actions</th>
+            <tr className="border-b border-[#DCE3EC] bg-[#F8FAFC] text-[11px] font-semibold text-[#475569] uppercase tracking-wider">
+              <th className="py-3 px-3 text-left whitespace-nowrap">Modernization Project</th>
+              <th className="py-3 px-3 text-left whitespace-nowrap">Conversion Target</th>
+              <th className="py-3 px-3 text-center whitespace-nowrap">Progress &amp; Status</th>
+              <th className="py-3 px-3 text-left whitespace-nowrap">Assigned Team Lead</th>
+              <th className="py-3 px-3 text-left whitespace-nowrap">Assigned Conversion Staff</th>
+              <th className="py-3 px-3 text-center align-middle whitespace-nowrap xl:sticky xl:right-0 xl:z-10 bg-[#F8FAFC] border-l border-[#DCE3EC]/60">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-slate-500">
+                <td colSpan={6} className="align-middle text-center py-12 text-slate-500">
                   <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#244A70] mb-2" />
                   Loading managed modernization projects...
                 </td>
               </tr>
             ) : filteredProjects.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-slate-500">
+                <td colSpan={6} className="align-middle text-center py-12 text-slate-500">
                   <FolderKanban className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                   <p className="font-semibold text-slate-700">
                     {!isPlatformAdmin
@@ -480,8 +491,44 @@ export const TeamLeadProjectsPage: React.FC = () => {
               paginatedProjects.map((p) => {
                 const totalItems = (p.screensTotal || 0) + (p.programsTotal || 0);
                 const completedItems = (p.screensCompleted || 0) + (p.programsCompleted || 0);
-                const progressPct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : (p.progressPct || 0);
+                const hasValidProgress = totalItems > 0;
+                const progressPct = hasValidProgress ? Math.round((completedItems / totalItems) * 100) : 0;
                 const hasStaff = !!p.assignedStaffId;
+                const partnerLabel =
+                  p.partnerName && p.partnerName !== 'Not linked to a partner'
+                    ? p.partnerName
+                    : 'Enterprise Client';
+                const rowActions: TableActionItem[] = [
+                  {
+                    key: 'allocate',
+                    label: hasStaff ? 'Reallocate Staff' : 'Allocate Staff',
+                    icon: <Users className="w-3.5 h-3.5" />,
+                    variant: hasStaff ? 'outline' : 'primary',
+                    primary: true,
+                    className: 'min-w-[126px]',
+                    title: hasStaff ? 'Reallocate Conversion Staff (Detailed Page)' : 'Allocate Conversion Staff (Detailed Page)',
+                    to: `/team-lead/projects/${p.id}/allocate`,
+                    onClick: () => navigate(`/team-lead/projects/${p.id}/allocate`),
+                  },
+                  {
+                    key: 'detail',
+                    label: 'Detail',
+                    icon: <FolderKanban className="w-3.5 h-3.5" />,
+                    variant: 'outline',
+                    title: 'View Project Specifications, Files & Deliverables',
+                    to: `/partners/projects/${p.id}`,
+                    onClick: () => navigate(`/partners/projects/${p.id}`),
+                  },
+                  {
+                    key: 'transfer',
+                    label: 'Transfer',
+                    icon: <ArrowRightLeft className="w-3.5 h-3.5" />,
+                    variant: 'outline',
+                    title: 'Transfer Project Responsibility',
+                    to: `/team-lead/projects/${p.id}/transfer`,
+                    onClick: () => navigate(`/team-lead/projects/${p.id}/transfer`),
+                  },
+                ];
 
                 return (
                   <tr
@@ -489,144 +536,95 @@ export const TeamLeadProjectsPage: React.FC = () => {
                     onClick={() => navigate(`/partners/projects/${p.id}`)}
                     className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                   >
-                    {/* Modernization Project */}
-                    <td className="py-3.5 px-4">
+                    {/* Modernization Project & Partner Client */}
+                    <td className="py-3 px-3 align-middle max-w-[240px]">
                       <div className="font-bold text-slate-900 group-hover:text-[#244A70] transition-colors text-xs">
                         <Link
                           to={`/partners/projects/${p.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="hover:underline flex items-center gap-1.5"
-                          title="View Project Specifications & Details"
+                          className="hover:underline inline-flex items-center gap-1.5 max-w-full"
+                          title={p.name}
                         >
-                          <FolderKanban className="w-4 h-4 text-[#244A70] shrink-0" />
-                          <span>{p.name}</span>
+                          <FolderKanban className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+                          <span className="truncate">{p.name}</span>
                         </Link>
                       </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs font-mono text-slate-500">{p.id}</span>
-                        {p.contractNumber && (
-                          <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-blue-50 text-[#244A70] border border-blue-200 font-medium">
-                            {p.contractNumber}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Partner Client */}
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
-                        <div>
-                          <div className="font-bold text-slate-900 text-xs">
-                            {p.partnerName && p.partnerName !== 'Not linked to a partner'
-                              ? p.partnerName
-                              : 'Enterprise Client'}
-                          </div>
-                          <div className="text-xs font-mono text-slate-500 mt-0.5">
-                            {p.partnerId || p.organizationId}
-                          </div>
-                        </div>
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 max-w-full" title={partnerLabel}>
+                        <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span className="truncate">{partnerLabel}</span>
                       </div>
                     </td>
 
                     {/* Conversion Target */}
-                    <td className="py-3.5 px-4">
-                      <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-xs font-mono font-medium text-slate-800">
-                        {p.targetFramework}
-                      </span>
-                      <div className="text-xs text-slate-500 mt-1">
-                        {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL -> Java' : 'BMS/DSPF -> React'}
+                    <td className="py-3 px-3 align-middle text-left whitespace-nowrap">
+                      <span className="text-xs text-slate-600">{p.targetFramework}</span>
+                      <div className="text-[11px] text-slate-500 mt-1 whitespace-nowrap">
+                        {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                       </div>
                     </td>
 
                     {/* Progress & Status */}
-                    <td className="py-3.5 px-4">
-                      <div className="space-y-1.5">
+                    <td className="py-3 px-3 align-middle text-center whitespace-nowrap">
+                      <div className="inline-flex flex-col items-center gap-1.5">
                         <StatusBadge status={p.status} />
-                        <div className="flex items-center gap-2 text-xs text-slate-600">
-                          <div className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-600 tabular-nums">
+                          <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                             <div
-                              className="h-full bg-[#244A70] rounded-full"
+                              className="h-full bg-[#244A70] rounded-full transition-all"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>
-                          <span className="font-mono text-xs">
-                            {completedItems}/{totalItems} ({progressPct}%)
+                          <span className="font-mono">
+                            {hasValidProgress ? `${completedItems}/${totalItems} (${progressPct}%)` : '0/0'}
                           </span>
                         </div>
                       </div>
                     </td>
 
                     {/* Assigned Team Lead */}
-                    <td className="py-3.5 px-4">
-                      <div className="text-slate-800 font-medium flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-md bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
+                    <td className="py-3 px-3 align-middle text-left max-w-[150px]">
+                      <div
+                        className="text-slate-800 font-medium inline-flex items-center gap-1.5 max-w-full"
+                        title={p.assignedTeamLeadName || 'Unassigned'}
+                      >
+                        <div className="w-5 h-5 rounded-md bg-blue-100 text-[#244A70] flex items-center justify-center text-[10px] font-bold shrink-0">
                           {(p.assignedTeamLeadName || 'TL').charAt(0)}
                         </div>
-                        <span className="text-xs font-medium text-slate-900">{p.assignedTeamLeadName || <span className="text-slate-500 italic">Unassigned</span>}</span>
+                        <span className="text-xs font-medium text-slate-900 truncate">
+                          {p.assignedTeamLeadName || <span className="text-slate-500 italic">Unassigned</span>}
+                        </span>
                       </div>
                     </td>
 
                     {/* Assigned Conversion Staff */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-3 align-middle text-left max-w-[165px]">
                       {hasStaff ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold shrink-0">
+                        <div className="inline-flex items-center gap-1.5 max-w-full" title={p.assignedStaffName}>
+                          <div className="w-5 h-5 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center text-[10px] font-bold shrink-0">
                             {(p.assignedStaffName || 'CS').charAt(0)}
                           </div>
-                          <div>
-                            <div className="font-bold text-slate-900 flex items-center gap-1 text-xs">
-                              {p.assignedStaffName}
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 flex items-center gap-1 text-xs">
+                              <span className="truncate">{p.assignedStaffName}</span>
+                              <Check className="w-3 h-3 text-emerald-600 shrink-0" />
                             </div>
-                            <span className="text-xs text-slate-500">Conversion Staff</span>
+                            <span className="text-[10px] text-slate-500 block truncate">Conversion Staff</span>
                           </div>
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          Awaiting Staff Allocation
-                        </span>
+                        <Badge variant="warning">
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                          <span>Awaiting Staff Allocation</span>
+                        </Badge>
                       )}
                     </td>
 
-                    {/* Actions */}
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap min-w-[300px]">
-                      <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {/* Allocate Staff -> directly navigates to /team-lead/projects/:projectId/allocate */}
-                        <Link
-                          to={`/team-lead/projects/${p.id}/allocate`}
-                          title={hasStaff ? 'Reallocate Conversion Staff (Detailed Page)' : 'Allocate Conversion Staff (Detailed Page)'}
-                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all h-8 shadow-xs ${
-                            hasStaff
-                              ? 'border border-[#DCE3EC] bg-white text-slate-800 hover:bg-slate-50'
-                              : 'bg-[#244A70] text-white hover:bg-[#1B3856]'
-                          }`}
-                        >
-                          <Users className="w-3.5 h-3.5 shrink-0" />
-                          <span className="whitespace-nowrap">{hasStaff ? 'Reallocate Staff' : 'Allocate Staff'}</span>
-                        </Link>
-
-                        {/* Project Details -> navigates to /partners/projects/:projectId */}
-                        <Link
-                          to={`/partners/projects/${p.id}`}
-                          title="View Project Specifications, Files & Deliverables"
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border border-blue-200 bg-blue-50 text-[#244A70] hover:bg-blue-100 transition-all h-8 shadow-xs"
-                        >
-                          <FolderKanban className="w-3.5 h-3.5 shrink-0" />
-                          <span className="whitespace-nowrap">Detail</span>
-                        </Link>
-
-                        {/* Transfer Ownership -> navigates to /team-lead/projects/:projectId/transfer */}
-                        <Link
-                          to={`/team-lead/projects/${p.id}/transfer`}
-                          title="Transfer Project Responsibility"
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border border-[#DCE3EC] bg-white text-slate-800 hover:bg-slate-50 hover:text-[#244A70] transition-all h-8 shadow-xs"
-                        >
-                          <ArrowRightLeft className="w-3.5 h-3.5 shrink-0 text-[#244A70]" />
-                          <span className="whitespace-nowrap">Transfer</span>
-                        </Link>
-                      </div>
+                    {/* Actions (1 Primary Action + More menu; center-aligned; sticky only on xl+ to prevent data overlap) */}
+                    <td
+                      className="py-3 px-3 align-middle text-center whitespace-nowrap xl:sticky xl:right-0 xl:z-10 bg-white group-hover:bg-slate-50 border-l border-slate-100"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <TableActions actions={rowActions} maxVisible={1} />
                     </td>
                   </tr>
                 );
@@ -643,7 +641,7 @@ export const TeamLeadProjectsPage: React.FC = () => {
               <select
                 value={pageSize}
                 onChange={(e) => setPageSize(Number(e.target.value))}
-                className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#244A70] cursor-pointer"
+                className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:border-focus cursor-pointer"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>

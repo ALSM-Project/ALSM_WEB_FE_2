@@ -48,7 +48,7 @@ export const TeamLeadOverview: React.FC = () => {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* ── KPI Row: Consistent 4-Column Grid ──────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Total Team Projects */}
         <StatCard
           label="Team Projects"
@@ -207,7 +207,7 @@ export const TeamLeadOverview: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/team-lead/projects')}
-                      className="text-xs font-semibold text-[#244A70] hover:text-[#1B3856] hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-link hover:text-link-hover hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       Assign Engineer &rarr;
                     </button>

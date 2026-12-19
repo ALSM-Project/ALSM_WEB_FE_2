@@ -63,9 +63,9 @@ export const PartnerStatusBadge: React.FC<PartnerStatusBadgeProps> = ({ status }
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${bg}`}
+      className={`inline-flex items-center justify-center shrink-0 w-max gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold leading-5 border whitespace-nowrap ${bg}`}
     >
-      <span className={`w-2 h-2 rounded-full ${dot}`} />
+      <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
       {label}
     </span>
   );

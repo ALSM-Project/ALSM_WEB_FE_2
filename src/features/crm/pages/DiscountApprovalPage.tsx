@@ -4,7 +4,7 @@ import {
   AlertTriangle, Eye, Info, Send, Plus
 } from 'lucide-react';
 import { crmApi, PendingDiscountDto, LeadDto } from '../api/crm.api';
-import { Button, Modal } from '@/shared/ui';
+import { Button, Modal, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import { formatVnd } from '@/shared/utils/currency';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
@@ -52,8 +52,8 @@ export const DiscountApprovalPage: React.FC = () => {
   const [newContactEmail, setNewContactEmail] = useState<string>('');
   const [createPlan, setCreatePlan] = useState<string>('Enterprise Tier 1');
   const [createScope, setCreateScope] = useState<string>('120 COBOL CICS screens & 45 Batch jobs');
-  const [createBasePrice, setCreateBasePrice] = useState<number>(85000000);
-  const [createDiscountPercent, setCreateDiscountPercent] = useState<number>(20);
+  const [createBasePrice, setCreateBasePrice] = useState<NumericDraft>(85000000);
+  const [createDiscountPercent, setCreateDiscountPercent] = useState<NumericDraft>(20);
   const [createDiscountReason, setCreateDiscountReason] = useState<string>('');
   const [createLoading, setCreateLoading] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -93,6 +93,14 @@ export const DiscountApprovalPage: React.FC = () => {
 
   const handleCreateDiscountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const numErr = [
+      validateNumericDraft(createBasePrice, { required: true, min: 1000000, label: 'Base Price (VND)' }),
+      validateNumericDraft(createDiscountPercent, { required: true, min: 1, max: 99, label: 'Requested Discount (%)' }),
+    ].find(Boolean);
+    if (numErr || typeof createBasePrice !== 'number' || typeof createDiscountPercent !== 'number') {
+      setCreateError(numErr || 'Enter a valid base price and discount percentage.');
+      return;
+    }
     if (!createDiscountReason.trim() && createDiscountPercent >= 15) {
       setCreateError('A justification rationale is required for discounts of 15% or higher.');
       return;
@@ -266,7 +274,7 @@ export const DiscountApprovalPage: React.FC = () => {
               loadAvailableLeads();
               setShowCreateModal(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#244A70] hover:bg-[#244A70] text-white px-4 py-2 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white px-4 py-2 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Request Discount</span>
@@ -322,7 +330,7 @@ export const DiscountApprovalPage: React.FC = () => {
             onClick={() => setStatusFilter(tab.key as any)}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               statusFilter === tab.key
-                ? 'bg-[#244A70] text-white shadow-2xs'
+                ? 'bg-primary text-white shadow-2xs'
                 : 'bg-white border border-[#DCE3EC] text-[#17263A] hover:bg-[#F8FAFC]'
             }`}
           >
@@ -363,21 +371,21 @@ export const DiscountApprovalPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-4">Request # & Account</th>
-                <th className="py-3.5 px-4">Sales Rep</th>
-                <th className="py-3.5 px-4">Quote Scope</th>
-                <th className="py-3.5 px-4">Base Fee</th>
-                <th className="py-3.5 px-4">Discount</th>
-                <th className="py-3.5 px-4">Proposed Price</th>
-                <th className="py-3.5 px-4">Status & Authority</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Request # & Account</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Sales Rep</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Quote Scope</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Base Fee</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Discount</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Proposed Price</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status & Authority</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500 font-medium">
+                  <td colSpan={8} className="align-middle py-12 text-center text-slate-500 font-medium">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Checking approval queue...</span>
@@ -385,10 +393,10 @@ export const DiscountApprovalPage: React.FC = () => {
                   </td>
                 </tr>
               ) : loadError ? (
-                <tr><td colSpan={8} className="py-12 text-center text-rose-700 font-medium">Discount requests are unavailable.</td></tr>
+                <tr><td colSpan={8} className="align-middle py-12 text-center text-rose-700 font-medium">Discount requests are unavailable.</td></tr>
               ) : filteredDiscounts.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500 font-medium">
+                  <td colSpan={8} className="align-middle py-12 text-center text-slate-500 font-medium">
                     <ShieldCheck className="w-8 h-8 mx-auto text-emerald-500/60 mb-2" />
                     No discount requests matching current filter.
                   </td>
@@ -403,56 +411,56 @@ export const DiscountApprovalPage: React.FC = () => {
 
                   return (
                     <tr key={item.quote.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="py-4 px-4">
-                        <div className="font-mono text-xs font-semibold text-blue-700">{item.requestId}</div>
+                      <td className="py-3 px-4 align-middle">
+                        <div className="font-mono text-xs font-semibold text-blue-700 whitespace-nowrap">{item.requestId}</div>
                         <div className="font-bold text-xs text-[#17263A] mt-0.5">{item.leadCompany}</div>
                         <div className="text-xs text-slate-500 font-medium">{item.leadContact}</div>
                       </td>
-                      <td className="py-4 px-4 text-[#17263A]">
-                        <div className="font-semibold text-xs text-[#17263A]">{item.assignedToName}</div>
-                        <div className="text-xs text-slate-500 font-medium">Enterprise Rep</div>
+                      <td className="py-3 px-4 align-middle text-left text-[#17263A]">
+                        <div className="font-semibold text-xs text-[#17263A] whitespace-nowrap">{item.assignedToName}</div>
+                        <div className="text-xs text-slate-500 font-medium whitespace-nowrap">Enterprise Rep</div>
                       </td>
-                      <td className="py-4 px-4">
-                        <div className="text-[#17263A] font-semibold text-xs">{item.quote.plan}</div>
-                        <div className="text-xs font-mono text-slate-500 font-medium">{item.quote.quoteNumber}</div>
+                      <td className="py-3 px-4 align-middle text-left">
+                        <div className="text-[#17263A] font-semibold text-xs whitespace-nowrap">{item.quote.plan}</div>
+                        <div className="text-xs font-mono text-slate-500 font-medium whitespace-nowrap">{item.quote.quoteNumber}</div>
                       </td>
-                      <td className="py-4 px-4 font-semibold text-xs text-slate-700">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-semibold text-xs text-slate-700">
                         {formatVnd(item.originalPrice)}
                       </td>
-                      <td className="py-4 px-4">
-                        <span className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-block ${
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
+                        <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap ${
                           isExceedingLimit ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-blue-100 text-blue-800 border border-blue-200'
                         }`}>
                           {item.discountPercent}% (-{formatVnd(item.discountAmount)})
                         </span>
                       </td>
-                      <td className="py-4 px-4 font-bold text-xs text-emerald-800 font-mono">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-bold text-xs text-emerald-800 font-mono">
                         {formatVnd(item.proposedFinalPrice)}
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                         {isApproved && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 inline-block">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center whitespace-nowrap">
                             Approved
                           </span>
                         )}
                         {isRejected && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 inline-block">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center whitespace-nowrap">
                             Rejected
                           </span>
                         )}
                         {isHigherApproval && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 inline-block" title="Exceeds standard 20% manager limit">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center whitespace-nowrap" title="Exceeds standard 20% manager limit">
                             Requires VP Approval
                           </span>
                         )}
                         {isPending && !isExceedingLimit && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200 inline-block">
+                          <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200 inline-flex items-center whitespace-nowrap">
                             Pending Review
                           </span>
                         )}
                       </td>
-                      <td className="py-4 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1.5">
                           <Button
                             variant="outline"
                             size="sm"
@@ -497,7 +505,7 @@ export const DiscountApprovalPage: React.FC = () => {
                                     size="sm"
                                     disabled={actionLoading}
                                     onClick={() => handleEscalateToVP(item)}
-                                    className="text-xs bg-[#244A70] hover:bg-[#1B3856] py-1 text-white cursor-pointer"
+                                    className="text-xs bg-primary hover:bg-primary-hover py-1 text-white cursor-pointer"
                                     title="Escalate to VP of Sales for >20% authorization"
                                   >
                                     <Send className="w-3.5 h-3.5 mr-1" />
@@ -646,7 +654,7 @@ export const DiscountApprovalPage: React.FC = () => {
                         type="button"
                         variant="primary"
                         size="sm"
-                        className="bg-[#244A70] hover:bg-[#1B3856] text-white"
+                        className="bg-primary hover:bg-primary-hover text-white"
                         onClick={() => handleEscalateToVP(detailItem)}
                       >
                         Escalate to VP
@@ -730,7 +738,7 @@ export const DiscountApprovalPage: React.FC = () => {
           onClose={actionLoading ? () => undefined : () => setRejectItem(null)}
           title="Reject Discount Request"
         >
-          <form onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleRejectSubmit} className="space-y-4 text-xs">
             <p className="text-[#8491A3]">
               Specify why the requested discount of{' '}
               <strong className="text-[#17263A]">{rejectItem.discountPercent}%</strong> for{' '}
@@ -749,7 +757,7 @@ export const DiscountApprovalPage: React.FC = () => {
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder="e.g. Exceeds allowable gross margin for Tier 2 scope; recommend maximum 12% discount or multi-year commitment."
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-[#DCE3EC]">
@@ -775,9 +783,9 @@ export const DiscountApprovalPage: React.FC = () => {
         <Modal
           isOpen={showCreateModal}
           onClose={createLoading ? () => undefined : () => setShowCreateModal(false)}
-          title="Create New Commercial Discount Request"
+          title="Request discount"
         >
-          <form onSubmit={handleCreateDiscountSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleCreateDiscountSubmit} className="space-y-4 text-xs">
             {createError && (
               <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-between">
                 <span>{createError}</span>
@@ -793,7 +801,7 @@ export const DiscountApprovalPage: React.FC = () => {
               <select
                 value={selectedLeadId}
                 onChange={(e) => setSelectedLeadId(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 {availableLeads.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -814,7 +822,7 @@ export const DiscountApprovalPage: React.FC = () => {
                     value={newCompanyName}
                     onChange={(e) => setNewCompanyName(e.target.value)}
                     placeholder="e.g. VietinBank Core Banking"
-                    className="w-full text-xs p-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full text-xs p-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-focus"
                   />
                 </div>
                 <div>
@@ -824,7 +832,7 @@ export const DiscountApprovalPage: React.FC = () => {
                     value={newContactEmail}
                     onChange={(e) => setNewContactEmail(e.target.value)}
                     placeholder="architect@vietinbank.vn"
-                    className="w-full text-xs p-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                    className="w-full text-xs p-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-focus"
                   />
                 </div>
               </div>
@@ -837,7 +845,7 @@ export const DiscountApprovalPage: React.FC = () => {
                 <select
                   value={createPlan}
                   onChange={(e) => handlePlanSelection(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                  className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   <option value="Enterprise Tier 1">Enterprise Tier 1 (120 COBOL/BMS)</option>
                   <option value="Enterprise Tier 2">Enterprise Tier 2 (350 COBOL/Batch)</option>
@@ -847,15 +855,16 @@ export const DiscountApprovalPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#17263A] mb-1">Base Price (VND) *</label>
-                <input
-                  type="number"
+                <NumericInput
+                  label="Base Price (VND) *"
+                  integer
                   min={1000000}
-                  step={500000}
                   required
+                  validateOnBlur
+                  formatThousandsOnBlur
                   value={createBasePrice}
-                  onChange={(e) => setCreateBasePrice(Number(e.target.value) || 0)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] font-mono focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                  onValueChange={setCreateBasePrice}
+                  className="text-xs p-2.5 rounded-xl border-[#DCE3EC] font-mono"
                 />
               </div>
             </div>
@@ -868,7 +877,7 @@ export const DiscountApprovalPage: React.FC = () => {
                 value={createScope}
                 onChange={(e) => setCreateScope(e.target.value)}
                 placeholder="Scope details (screen counts, batch programs, target language)..."
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 
@@ -876,7 +885,7 @@ export const DiscountApprovalPage: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-semibold text-[#17263A]">Requested Discount (%) *</label>
-                <span className="font-mono font-bold text-xs text-[#244A70]">{createDiscountPercent}%</span>
+                <span className="font-mono font-bold text-xs text-[#244A70]">{createDiscountPercent === '' ? '—' : `${createDiscountPercent}%`}</span>
               </div>
               <div className="flex items-center gap-2 mb-2">
                 {[10, 15, 20, 25, 30].map((pct) => (
@@ -886,7 +895,7 @@ export const DiscountApprovalPage: React.FC = () => {
                     onClick={() => setCreateDiscountPercent(pct)}
                     className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                       createDiscountPercent === pct
-                        ? 'bg-[#244A70] text-white border-[#244A70]'
+                        ? 'bg-primary text-white border-[#244A70]'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
@@ -894,13 +903,15 @@ export const DiscountApprovalPage: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <input
-                type="number"
+              <NumericInput
+                allowDecimal
                 min={1}
                 max={99}
+                required
+                validateOnBlur
                 value={createDiscountPercent}
-                onChange={(e) => setCreateDiscountPercent(Math.min(99, Math.max(1, Number(e.target.value) || 0)))}
-                className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] font-mono focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                onValueChange={setCreateDiscountPercent}
+                className="text-xs p-2 rounded-xl border-[#DCE3EC] font-mono"
               />
             </div>
 
@@ -908,29 +919,29 @@ export const DiscountApprovalPage: React.FC = () => {
             <div className="pt-3 border-t border-slate-200 space-y-1.5 font-mono text-xs">
               <div className="flex justify-between text-slate-600">
                 <span>Baseline Price:</span>
-                <span>{formatVnd(createBasePrice)}</span>
+                <span>{typeof createBasePrice === 'number' ? formatVnd(createBasePrice) : '—'}</span>
               </div>
               <div className="flex justify-between text-amber-700 font-semibold">
-                <span>Discount ({createDiscountPercent}%):</span>
-                <span>-{formatVnd(Math.round(createBasePrice * (createDiscountPercent / 100)))}</span>
+                <span>Discount ({createDiscountPercent === '' ? '—' : createDiscountPercent}%):</span>
+                <span>{typeof createBasePrice === 'number' && typeof createDiscountPercent === 'number' ? `-${formatVnd(Math.round(createBasePrice * (createDiscountPercent / 100)))}` : '—'}</span>
               </div>
               <div className="flex justify-between text-[#17263A] font-bold border-t border-slate-200 pt-1.5">
                 <span>Proposed Client Fee:</span>
-                <span className="text-emerald-700 font-extrabold">{formatVnd(Math.round(createBasePrice * (1 - createDiscountPercent / 100)))}</span>
+                <span className="text-emerald-700 font-extrabold">{typeof createBasePrice === 'number' && typeof createDiscountPercent === 'number' ? formatVnd(Math.round(createBasePrice * (1 - createDiscountPercent / 100))) : '—'}</span>
               </div>
             </div>
 
             {/* Threshold Notice Callout */}
             <div className={`border-l-2 pl-3 py-1 text-xs leading-relaxed ${
-              createDiscountPercent > MANAGER_LIMIT
+              typeof createDiscountPercent === 'number' && createDiscountPercent > MANAGER_LIMIT
                 ? 'border-purple-500 text-purple-900'
-                : createDiscountPercent >= 15
+                : typeof createDiscountPercent === 'number' && createDiscountPercent >= 15
                 ? 'border-amber-500 text-amber-900'
                 : 'border-blue-500 text-blue-900'
             }`}>
-              {createDiscountPercent > MANAGER_LIMIT ? (
+              {typeof createDiscountPercent === 'number' && createDiscountPercent > MANAGER_LIMIT ? (
                 <span><strong>Requires Executive VP Approval:</strong> Discounts above {MANAGER_LIMIT}% exceed Sales Manager authority and will route into the VP Review Queue.</span>
-              ) : createDiscountPercent >= 15 ? (
+              ) : typeof createDiscountPercent === 'number' && createDiscountPercent >= 15 ? (
                 <span><strong>Requires Sales Manager Review:</strong> Discounts from 15% to {MANAGER_LIMIT}% will be routed directly to the Manager Approval queue.</span>
               ) : (
                 <span><strong>Standard Representative Authority:</strong> Discounts under 15% will be automatically authorized upon submission.</span>
@@ -940,15 +951,15 @@ export const DiscountApprovalPage: React.FC = () => {
             {/* Justification Rationale */}
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-1">
-                Commercial Justification / Rationale {createDiscountPercent >= 15 ? '*' : '(Optional)'}
+                Commercial Justification / Rationale {typeof createDiscountPercent === 'number' && createDiscountPercent >= 15 ? '*' : '(Optional)'}
               </label>
               <textarea
                 rows={2}
-                required={createDiscountPercent >= 15}
+                required={typeof createDiscountPercent === 'number' && createDiscountPercent >= 15}
                 value={createDiscountReason}
                 onChange={(e) => setCreateDiscountReason(e.target.value)}
                 placeholder="e.g. Upfront 3-year multi-phase core banking modernization agreement with 100+ program commitment."
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-[#244A70]"
+                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] focus:outline-none focus:ring-2 focus:ring-focus"
               />
             </div>
 
@@ -962,7 +973,7 @@ export const DiscountApprovalPage: React.FC = () => {
                 variant="primary"
                 size="sm"
                 disabled={createLoading}
-                className="bg-[#244A70] hover:bg-[#244A70] text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 {createLoading ? 'Submitting Request...' : 'Submit Discount Request'}
               </Button>

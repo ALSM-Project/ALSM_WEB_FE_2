@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatVnd } from '@/shared/utils/currency';
+import { notify } from '@/shared/ui/Toast';
+import { normalizeApiError } from '@/shared/utils/normalizeApiError';
 import {
   TrendingUp,
   DollarSign,
@@ -68,8 +70,8 @@ export const SalesOverview: React.FC = () => {
       );
       setTimeout(() => setActionSuccess(null), 5000);
     },
-    onError: (err: any) => {
-      alert(`Error: ${err.message || 'Unable to update discount decision'}`);
+    onError: (err: unknown) => {
+      notify.error(normalizeApiError(err, 'Unable to update discount decision').message);
     },
   });
 
@@ -137,7 +139,7 @@ export const SalesOverview: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={() => navigate('/sales/contracts')}
-            className="text-xs font-semibold shadow-xs bg-[#244A70] hover:bg-[#1B3856]"
+            className="text-xs font-semibold shadow-xs bg-primary hover:bg-primary-hover"
           >
             <FileText className="w-3.5 h-3.5 shrink-0" />
             <span>View All Contracts</span>
@@ -155,13 +157,13 @@ export const SalesOverview: React.FC = () => {
       </div>
 
       {/* ── KPI Row: Revenue & Sales Performance ───────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Monthly Revenue */}
         <div
           role="button"
           tabIndex={0}
           onClick={() => navigate('/sales/reports')}
-          className="bg-white border border-[#DCE3EC] rounded-2xl p-5 shadow-2xs cursor-pointer group hover:border-[#244A70] transition-colors"
+          className="bg-white border border-[#DCE3EC] rounded-2xl p-5 shadow-2xs cursor-pointer group hover:border-brand-accent transition-colors"
           title="View revenue analytics"
         >
           <div className="flex items-center justify-between">
@@ -186,7 +188,7 @@ export const SalesOverview: React.FC = () => {
           role="button"
           tabIndex={0}
           onClick={() => navigate('/sales/pipeline')}
-          className="bg-white border border-[#DCE3EC] rounded-2xl p-5 shadow-2xs cursor-pointer group hover:border-[#244A70] transition-colors"
+          className="bg-white border border-[#DCE3EC] rounded-2xl p-5 shadow-2xs cursor-pointer group hover:border-brand-accent transition-colors"
           title="View sales pipeline funnel"
         >
           <div className="flex items-center justify-between">
@@ -271,9 +273,6 @@ export const SalesOverview: React.FC = () => {
               <Target className="w-4 h-4 text-[#244A70]" />
               <span>Sales Pipeline &amp; Stage Distribution</span>
             </h2>
-            <p className="text-xs text-[#8491A3] mt-0.5">
-              Breakdown of prospective clients across qualification, demo, and contract negotiation stages.
-            </p>
           </div>
           <Button
             variant="outline"
@@ -418,9 +417,6 @@ export const SalesOverview: React.FC = () => {
                   <Calendar className="w-4 h-4 text-[#244A70]" />
                   <span>Upcoming &amp; Priority Activities</span>
                 </h2>
-                <p className="text-xs text-[#8491A3] mt-0.5">
-                  Scheduled consultations, follow-up calls, and daily client engagement tasks.
-                </p>
               </div>
               <Button
                 variant="outline"

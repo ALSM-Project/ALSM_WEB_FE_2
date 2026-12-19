@@ -6,7 +6,45 @@ import { apiClient } from '@/services/api/apiClient';
 describe('Section 3.11: CRM & Sales Lead-to-Customer Activation Workflow', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Offline in unit test'));
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+      const leadMatch = url.match(/^\/sales\/crm\/leads\/([^/]+)$/);
+      if (leadMatch) {
+        const lead = crmStore.getLeadById(decodeURIComponent(leadMatch[1]));
+        if (!lead) throw new Error('Lead not found');
+        return lead as any;
+      }
+      throw new Error('Offline in unit test');
+    });
+    vi.spyOn(apiClient, 'post').mockImplementation(async (url: string, data?: any) => {
+      if (url === '/sales/crm/leads') {
+        return crmStore.createLead(data) as any;
+      }
+      const interactionMatch = url.match(/^\/sales\/crm\/leads\/([^/]+)\/interactions$/);
+      if (interactionMatch) {
+        const leadId = decodeURIComponent(interactionMatch[1]);
+        crmStore.logInteraction(leadId, data);
+        return crmStore.getLeadById(leadId) as any;
+      }
+      const demoMatch = url.match(/^\/sales\/crm\/leads\/([^/]+)\/demos$/);
+      if (demoMatch) {
+        const leadId = decodeURIComponent(demoMatch[1]);
+        crmStore.scheduleDemo(leadId, data);
+        return crmStore.getLeadById(leadId) as any;
+      }
+      throw new Error(`Unmocked POST ${url}`);
+    });
+    vi.spyOn(apiClient, 'patch').mockImplementation(async (url: string, data?: any) => {
+      const stageMatch = url.match(/^\/sales\/crm\/leads\/([^/]+)\/stage$/);
+      if (stageMatch) {
+        return crmStore.updateLeadStage(
+          decodeURIComponent(stageMatch[1]),
+          data.stage,
+          data.notes,
+          data.nextFollowUpAt,
+        ) as any;
+      }
+      throw new Error(`Unmocked PATCH ${url}`);
+    });
   });
 
   afterEach(() => {

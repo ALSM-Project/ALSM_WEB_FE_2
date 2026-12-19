@@ -32,16 +32,17 @@ import {
   InternalWorkingFileItem,
 } from '../../api/partners.api';
 import { PartnerProject, PartnerConversionItem, FieldMappingRule } from '../../types/partner.types';
-import { PartnerStatusBadge } from '../../components/PartnerStatusBadge';
+import { confirmDialog } from '@/shared/ui/ConfirmationDialog';
 import { ConversionStatusBadge } from '../../components/ConversionStatusBadge';
 import { ProgressBar } from '../../components/ProgressBar';
 import { ExportDialog } from '../../components/ExportDialog';
 import { EditMappingModal } from '../../components/EditMappingModal';
 import { CobolTranspilerWorkbench } from '../../components/CobolTranspilerWorkbench';
-import { Button, ModernizationWorkflow, StatusBadge } from '@/shared/ui';
+import { PartnerDataMigrationPanel } from '@/features/data-migration/components/PartnerDataMigrationPanel';
+import { Button, ModernizationWorkflow, StatusBadge, WorkspaceHeader, type WorkspaceHeaderAction, type WorkspaceStatusTone } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useBreadcrumbEntity } from '@/hooks/useBreadcrumb';
-import { resolveWorkspace, WORKSPACE_METADATA } from '../../utils/conversionTypeResolver';
+import { resolveWorkspace } from '../../utils/conversionTypeResolver';
 import { UnsupportedProjectState } from '../../components/UnsupportedProjectState';
 
 /** Refresh cadence while any item of a server project is still converting. */
@@ -81,7 +82,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
   // 3. STAFF_WORKING_FILES: Private ALSM working files & internal drafts
   // 4. DELIVERABLES_PIPELINE: Deliverable candidate preparation, lead review, & admin publish
   const [workspaceMode, setWorkspaceMode] = useState<
-    'CONVERSION_ENGINE' | 'CUSTOMER_INPUT_FILES' | 'STAFF_WORKING_FILES' | 'DELIVERABLES_PIPELINE'
+    'CONVERSION_ENGINE' | 'CUSTOMER_INPUT_FILES' | 'STAFF_WORKING_FILES' | 'DELIVERABLES_PIPELINE' | 'DATA_MIGRATION'
   >(initialMode);
 
   useEffect(() => {
@@ -310,7 +311,13 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
 
   const handleDeleteWorkingFile = async (fileId: string, fileName: string) => {
     if (!projectId) return;
-    if (!window.confirm(`Delete internal working file "${fileName}"?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'Delete Internal Working File',
+      description: `Delete internal working file "${fileName}"? This action cannot be undone.`,
+      confirmLabel: 'Delete File',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await partnersApi.deleteInternalWorkingFile(projectId, fileId);
       setWorkingFiles((prev) => prev.filter((f) => f._id !== fileId && f.id !== fileId));
@@ -374,9 +381,13 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
   };
 
   const handlePublishDeliverable = async (deliv: PartnerDeliverableItem) => {
-    if (!window.confirm(`Publish deliverable "${deliv.title}" (${deliv.version}) to the Web3 Customer Portal? Once published, customers can immediately download and sign off.`)) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: 'Publish Deliverable to Customer Portal',
+      description: `Publish deliverable "${deliv.title}" (${deliv.version}) to the Web3 Customer Portal? Once published, customers can immediately download and sign off.`,
+      confirmLabel: 'Publish Deliverable',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
     try {
       const published = await partnersApi.publishDeliverable(deliv.id);
       setDeliverables((prev) => prev.map((d) => (d.id === published.id ? published : d)));
@@ -399,7 +410,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
     return (
       <div className="w-full bg-white p-8 text-center rounded-xl border border-[#DCE3EC] space-y-3">
         <p className="text-sm font-semibold text-[#17263A]">Project not found</p>
-        <Link to="/partners/projects" className="text-xs font-semibold text-[#244A70] hover:underline">
+        <Link to="/partners/projects" className="text-xs font-semibold text-link hover:underline">
           Return to Partner Projects List
         </Link>
       </div>
@@ -418,7 +429,62 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
   }
 
   const isCobol = workspace === 'PROGRAMS';
-  const workspaceMeta = WORKSPACE_METADATA[workspace];
+
+  const statusMeta = (() => {
+    switch (String(project.status)) {
+      case 'COMPLETED':
+        return { label: 'Completed', tone: 'success' as WorkspaceStatusTone };
+      case 'IN_PROGRESS':
+      case 'PROCESSING':
+        return { label: 'Processing', tone: 'info' as WorkspaceStatusTone };
+      case 'REVIEW_REQUIRED':
+        return { label: 'Review Required', tone: 'warning' as WorkspaceStatusTone };
+      case 'FAILED':
+        return { label: 'Failed', tone: 'danger' as WorkspaceStatusTone };
+      default:
+        return { label: 'Not Started', tone: 'neutral' as WorkspaceStatusTone };
+    }
+  })();
+
+  const partnerOrgName =
+    project.partnerName && project.partnerName !== 'Not linked to a partner'
+      ? project.partnerName
+      : undefined;
+
+  const headerActions: WorkspaceHeaderAction[] = [
+    ...(hasPermission('partner_project.manage_files')
+      ? [
+          {
+            key: 'upload' as const,
+            label: 'Upload',
+            fullLabel: 'Upload Sources',
+            onClick: () => navigate(`/partners/projects/${project.id}/upload`),
+          },
+        ]
+      : []),
+    ...(hasPermission('partner_project.start_conversion')
+      ? [
+          {
+            key: 'convert' as const,
+            label: 'Convert All',
+            fullLabel: 'Run All Conversions',
+            onClick: handleRunAll,
+            loading: runningBulk,
+            disabled: runningBulk,
+          },
+        ]
+      : []),
+    ...(hasPermission('conversion_result.export')
+      ? [
+          {
+            key: 'export' as const,
+            label: 'Export',
+            fullLabel: 'Export Code Bundle',
+            onClick: () => setIsExportDialogOpen(true),
+          },
+        ]
+      : []),
+  ];
 
   // Domain lists for conversion queue strictly isolated by conversion type
   const activeDomainList = isCobol
@@ -458,74 +524,42 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
 
   return (
     <div className="w-full space-y-6">
-      {/* ── 1. Header Toolbar ───────────────────────────────────────────────── */}
-      <div className="bg-white border border-[#DCE3EC] rounded-xl p-5 shadow-2xs space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-        
-
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-xs font-semibold text-[#244A70] bg-[#E8F1FF] px-2.5 py-0.5 rounded-full border border-[#D4E3FC]">
-                Contract 2: Managed Modernization Services
-              </span>
-              <h1 className="text-xl font-bold text-[#17263A] tracking-tight">{workspaceMeta.title}</h1>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                {project.name}
-              </span>
-              <PartnerStatusBadge status={project.status} type="project" />
-              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#244A70] border border-blue-200">
-                {project.targetFramework}
-              </span>
-              {project.isExported && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Export Bundle Released
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-[#526071] mt-1 max-w-[65ch]">
-              {workspaceMeta.description} • Partner: <strong className="text-[#17263A]">{project.partnerName}</strong>
-            </p>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="flex items-center gap-2.5 flex-wrap">
-            {hasPermission('partner_project.manage_files') && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(`/partners/projects/${project.id}/upload`)}
-                className="text-xs flex items-center gap-1.5"
-              >
-                <UploadCloud className="w-3.5 h-3.5" /> Upload Sources
-              </Button>
-            )}
-
-            {hasPermission('partner_project.start_conversion') && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRunAll}
-                isLoading={runningBulk}
-                disabled={runningBulk}
-                className="text-xs flex items-center gap-1.5 border-[#244A70] text-[#244A70] hover:bg-blue-50"
-              >
-                <Play className="w-3.5 h-3.5" /> Run All Conversions
-              </Button>
-            )}
-
-            {hasPermission('conversion_result.export') && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setIsExportDialogOpen(true)}
-                className="text-xs flex items-center gap-1.5 bg-[#244A70] hover:bg-[#1B3856]"
-              >
-                <Package className="w-3.5 h-3.5" /> Export Code Bundle
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+      {/* ── 1. Compact Enterprise Workspace Header ──────────────────────────── */}
+      <WorkspaceHeader
+        title={isCobol ? 'Programs Workspace' : 'Screens Workspace'}
+        statusLabel={statusMeta.label}
+        statusTone={statusMeta.tone}
+        isBundleReleased={Boolean(project.isExported)}
+        organizationName={partnerOrgName}
+        serviceModelShort="Managed Services"
+        serviceModelFull="Contract 2: Managed Modernization Services"
+        conversionFlow={isCobol ? 'COBOL → Java' : 'BMS/DSPF → React'}
+        projectName={project.name}
+        details={[
+          { label: 'Project', value: project.name },
+          ...(partnerOrgName ? [{ label: 'Partner', value: partnerOrgName }] : []),
+          { label: 'Service Model', value: 'Contract 2: Managed Modernization Services' },
+          { label: 'Target Framework', value: project.targetFramework },
+          {
+            label: 'Technology Stack',
+            value: isCobol ? 'Java • Spring Boot 3' : 'React 19 • TypeScript • Tailwind CSS',
+          },
+          {
+            label: 'Release Status',
+            value: project.isExported ? 'Bundle Released' : 'Not Released',
+          },
+        ]}
+        actions={headerActions}
+        primaryActionKey={
+          workspaceMode === 'DATA_MIGRATION'
+            ? null
+            : project.status === 'COMPLETED'
+            ? 'export'
+            : items.length === 0
+            ? 'upload'
+            : 'convert'
+        }
+      />
 
       {actionError && (
         <div
@@ -574,7 +608,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
           onClick={() => setWorkspaceMode('CUSTOMER_INPUT_FILES')}
           className={`flex items-center gap-2 py-2 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             workspaceMode === 'CUSTOMER_INPUT_FILES'
-              ? 'bg-[#244A70] text-white shadow-2xs'
+              ? 'bg-primary text-white shadow-2xs'
               : 'text-[#526071] hover:bg-[#F4F7FB]'
           }`}
         >
@@ -592,7 +626,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
           onClick={() => setWorkspaceMode('CONVERSION_ENGINE')}
           className={`flex items-center gap-2 py-2 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             workspaceMode === 'CONVERSION_ENGINE'
-              ? 'bg-[#244A70] text-white shadow-2xs'
+              ? 'bg-primary text-white shadow-2xs'
               : 'text-[#526071] hover:bg-[#F4F7FB]'
           }`}
         >
@@ -610,7 +644,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
           onClick={() => setWorkspaceMode('STAFF_WORKING_FILES')}
           className={`flex items-center gap-2 py-2 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             workspaceMode === 'STAFF_WORKING_FILES'
-              ? 'bg-[#244A70] text-white shadow-2xs'
+              ? 'bg-primary text-white shadow-2xs'
               : 'text-[#526071] hover:bg-[#F4F7FB]'
           }`}
         >
@@ -628,7 +662,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
           onClick={() => setWorkspaceMode('DELIVERABLES_PIPELINE')}
           className={`flex items-center gap-2 py-2 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             workspaceMode === 'DELIVERABLES_PIPELINE'
-              ? 'bg-[#244A70] text-white shadow-2xs'
+              ? 'bg-primary text-white shadow-2xs'
               : 'text-[#526071] hover:bg-[#F4F7FB]'
           }`}
         >
@@ -640,6 +674,21 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
             {deliverables.length}
           </span>
         </button>
+
+        {isCobol && (
+          <button
+            type="button"
+            onClick={() => setWorkspaceMode('DATA_MIGRATION')}
+            className={`flex items-center gap-2 py-2 px-3.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              workspaceMode === 'DATA_MIGRATION'
+                ? 'bg-primary text-white shadow-2xs'
+                : 'text-[#526071] hover:bg-[#F4F7FB]'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5 text-sky-600" />
+            <span>Data migration</span>
+          </button>
+        )}
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════════
@@ -695,7 +744,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
-              className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-3.5 shadow-2xs cursor-pointer transition-all hover:border-[#244A70] ${
+              className={`text-left bg-white border p-4 rounded-xl flex items-center space-x-3.5 shadow-2xs cursor-pointer transition-all hover:border-brand-accent ${
                 statusFilter === 'ALL' ? 'border-[#244A70] ring-2 ring-blue-100 bg-blue-50/20' : 'border-[#DCE3EC]'
               }`}
             >
@@ -780,7 +829,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                 placeholder={`Search ${isCobol ? 'programs' : 'screens'} by name or source...`}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full h-8 pl-9 pr-4 bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#244A70] text-[#17263A] placeholder-[#526071]"
+                className="w-full h-8 pl-9 pr-4 bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-focus text-[#17263A] placeholder-[#526071]"
               />
             </div>
 
@@ -788,7 +837,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-8 bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] text-xs font-semibold rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-[#244A70] w-full sm:w-auto"
+                className="h-8 bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] text-xs font-semibold rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-focus w-full sm:w-auto"
               >
                 <option value="ALL">Status: All</option>
                 <option value="READY">Ready / Pending</option>
@@ -803,29 +852,21 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
           {/* Full-Width Enterprise Data Table */}
           <div className="bg-white border border-[#DCE3EC] rounded-xl overflow-hidden shadow-2xs">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[950px] text-left text-xs table-fixed">
-                <colgroup>
-                  <col className="w-[28%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[12%]" />
-                  <col className="w-[18%]" />
-                </colgroup>
-                <thead className="bg-white text-[#526071] font-bold uppercase tracking-wider text-xs border-b border-[#DCE3EC]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#F8FAFC] text-[#526071] font-semibold uppercase tracking-wider text-[11px] border-b border-[#DCE3EC]">
                   <tr>
-                    <th className="py-3.5 px-4">{isCobol ? 'PROGRAM NAME' : 'SCREEN MAP NAME'}</th>
-                    <th className="py-3.5 px-4">LEGACY SOURCE</th>
-                    <th className="py-3.5 px-4">STATUS</th>
-                    <th className="py-3.5 px-4">VALIDATION</th>
-                    <th className="py-3.5 px-4 text-center">ATTEMPTS</th>
-                    <th className="py-3.5 px-4 text-center">ACTIONS</th>
+                    <th className="py-3 px-2.5 xl:px-4 text-left whitespace-nowrap">{isCobol ? 'PROGRAM NAME' : 'SCREEN MAP NAME'}</th>
+                    <th className="hidden lg:table-cell py-3 px-2.5 xl:px-4 text-left whitespace-nowrap">LEGACY SOURCE</th>
+                    <th className="py-3 px-2.5 xl:px-4 text-center whitespace-nowrap">STATUS</th>
+                    <th className="hidden xl:table-cell py-3 px-2.5 xl:px-4 text-center whitespace-nowrap">VALIDATION</th>
+                    <th className="hidden 2xl:table-cell py-3 px-4 text-right whitespace-nowrap">ATTEMPTS</th>
+                    <th className="py-3 px-2.5 xl:px-4 text-right whitespace-nowrap">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
                   {items.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 px-6 text-center text-[#526071]">
+                      <td colSpan={6} className="align-middle py-12 px-6 text-center text-[#526071]">
                         <div className="max-w-md mx-auto space-y-3">
                           <div className="w-12 h-12 rounded-xl bg-[#EEF1F6] text-[#244A70] flex items-center justify-center mx-auto">
                             <UploadCloud className="w-6 h-6" />
@@ -839,14 +880,14 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                               variant="primary"
                               size="sm"
                               onClick={() => navigate(`/partners/projects/${project.id}/upload`)}
-                              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-semibold px-3 py-1.5 flex items-center gap-1.5 shadow-xs"
+                              className="bg-primary hover:bg-primary-hover text-white text-xs font-semibold px-3 py-1.5 flex items-center gap-1.5 shadow-xs"
                             >
                               <UploadCloud className="w-3.5 h-3.5" />
                               <span>Upload Source Files</span>
                             </Button>
                             <Link
                               to={`/partners/projects/${project.id}`}
-                              className="text-xs font-semibold text-[#244A70] hover:underline px-3 py-1.5"
+                              className="text-xs font-semibold text-link hover:underline px-3 py-1.5"
                             >
                               View Golden Path &rarr;
                             </Link>
@@ -856,7 +897,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                     </tr>
                   ) : filteredItems.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 px-4 text-center text-[#526071]">
+                      <td colSpan={6} className="align-middle py-12 px-4 text-center text-[#526071]">
                         <FileCode className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                         <p className="font-semibold text-sm text-[#17263A]">No assets match your search or filter</p>
                         <p className="text-xs mt-1">Try resetting the status filter or search keyword.</p>
@@ -869,8 +910,8 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                         onClick={() => navigate(`/partners/projects/${project.id}/items/${item.id}/review`)}
                         className="hover:bg-blue-50/40 transition-colors cursor-pointer group"
                       >
-                        <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#17263A]">
-                          <div className="flex items-center space-x-2.5 min-w-0">
+                        <td className="py-3 px-2.5 xl:px-4 font-mono text-xs font-bold text-[#17263A]">
+                          <div className="flex items-center space-x-2 min-w-0">
                             <FileCode className="w-4 h-4 text-[#244A70] shrink-0" />
                             <div className="min-w-0">
                               <span className="group-hover:text-[#244A70] group-hover:underline block truncate">
@@ -895,29 +936,29 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 text-xs font-semibold text-[#526071] font-mono truncate">
+                        <td className="hidden lg:table-cell py-3 px-2.5 xl:px-4 align-middle text-left text-xs font-semibold text-[#526071] font-mono whitespace-nowrap">
                           {item.type === 'SCREEN' ? 'BMS/DSPF' : 'COBOL'}
                         </td>
 
-                        <td className="py-3.5 px-4">
+                        <td className="py-3 px-2.5 xl:px-4 align-middle text-center whitespace-nowrap">
                           <ConversionStatusBadge status={item.status} />
                         </td>
 
-                        <td className="py-3.5 px-4">
+                        <td className="hidden xl:table-cell py-3 px-2.5 xl:px-4 align-middle text-center whitespace-nowrap">
                           <StatusBadge status={item.validationStatus} />
                         </td>
 
-                        <td className="py-3.5 px-4 text-center text-[#526071]">
+                        <td className="hidden 2xl:table-cell py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap text-[#526071]">
                           {item.attemptCount || 0} / {item.maxAttempts || 3}
                         </td>
 
-                        <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                        <td className="py-3 px-2.5 xl:px-4 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center space-x-1.5 shrink-0 whitespace-nowrap">
                             {hasPermission('conversion_result.manage_mappings') && (
                               <button
                                 type="button"
                                 onClick={() => handleOpenMappingModal(item)}
-                                className="inline-flex items-center space-x-1 text-xs text-[#526071] font-semibold hover:text-[#244A70] bg-[#F8FAFC] px-2.5 py-1.5 rounded-lg border border-[#DCE3EC] transition-colors cursor-pointer"
+                                className="inline-flex items-center space-x-1 text-xs text-[#526071] font-semibold hover:text-link-hover bg-[#F8FAFC] px-2.5 py-1.5 rounded-lg border border-[#DCE3EC] transition-colors cursor-pointer"
                                 title="Inspect Field Mapping"
                               >
                                 <Code2 className="w-3.5 h-3.5" />
@@ -936,7 +977,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                                 className={`inline-flex items-center space-x-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
                                   item.status === 'FAILED' || item.status === 'DEAD_LETTER'
                                     ? 'text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100'
-                                    : 'text-[#244A70] bg-[#EEF1F6] border-blue-200 hover:bg-blue-100'
+                                    : 'text-link bg-[#EEF1F6] border-blue-200 hover:bg-blue-100'
                                 }`}
                                 title="Run Conversion Algorithm"
                               >
@@ -1015,42 +1056,42 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
             <div className="bg-white border border-[#DCE3EC] rounded-xl overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="text-[#526071] font-bold uppercase tracking-wider text-xs border-b border-[#DCE3EC]">
+                <thead className="bg-slate-50 text-[#526071] font-semibold uppercase tracking-wider text-[11px] border-b border-[#DCE3EC]">
                   <tr>
-                    <th className="py-3 px-4">Input File Name</th>
-                    <th className="py-3 px-4">Document / Source Type</th>
-                    <th className="py-3 px-4">Ingestion Status</th>
-                    <th className="py-3 px-4 text-right">Engineer Actions</th>
+                    <th className="py-3 px-4 text-left whitespace-nowrap">Input File Name</th>
+                    <th className="py-3 px-4 text-left whitespace-nowrap">Document / Source Type</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Ingestion Status</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Engineer Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
                   {items.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="py-10 text-center text-sm text-[#526071]">
+                      <td colSpan={4} className="align-middle py-10 text-center text-sm text-[#526071]">
                         Customer has not uploaded input files for this project yet.
                       </td>
                     </tr>
                   ) : (
                     items.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#17263A]">
+                        <td className="py-3 px-4 align-middle font-mono text-xs font-bold text-[#17263A]">
                           <div className="flex items-center gap-2">
                             <FileCode className="w-4 h-4 text-[#244A70] shrink-0" />
-                            <span>{item.sourceFile || item.name}</span>
+                            <span className="whitespace-nowrap">{item.sourceFile || item.name}</span>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
+                        <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200 whitespace-nowrap">
                             {item.type === 'SCREEN' ? 'BMS/DSPF Screen Map' : 'COBOL Procedure / Logic'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" /> Valid Original
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" /> Valid Original
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-2">
                             <button
                               type="button"
                               onClick={() => setPreviewCustomerItem(item)}
@@ -1080,6 +1121,13 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
         </div>
       )}
 
+      {workspaceMode === 'DATA_MIGRATION' && isCobol && projectId && (
+        <PartnerDataMigrationPanel
+          projectId={projectId}
+          uploadCopybookHref={hasPermission('partner_project.manage_files') ? `/partners/projects/${projectId}/upload` : undefined}
+        />
+      )}
+
       {/* ══════════════════════════════════════════════════════════════════════════
           MODE 3: STAFF WORKING FILES (INTERNAL TO ALSM)
          ══════════════════════════════════════════════════════════════════════════ */}
@@ -1106,10 +1154,10 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
               variant="primary"
               size="sm"
               onClick={() => setShowWorkingFileModal(true)}
-              className="text-xs bg-[#244A70] hover:bg-[#1B3856] shrink-0 flex items-center gap-1.5"
+              className="text-xs bg-primary hover:bg-primary-hover shrink-0 flex items-center gap-1.5"
             >
               <FolderPlus className="w-3.5 h-3.5" />
-              <span>+ Create New Draft File</span>
+              <span>Create draft file</span>
             </Button>
           </div>
 
@@ -1124,19 +1172,19 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                     <th className="py-3 px-4">Size</th>
                     <th className="py-3 px-4">Author (Engineer)</th>
                     <th className="py-3 px-4">Saved Date</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
                   {loadingWorkingFiles ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-[#526071]">
+                      <td colSpan={6} className="align-middle py-8 text-center text-[#526071]">
                         Loading internal working files...
                       </td>
                     </tr>
                   ) : workingFiles.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-[#526071] space-y-2">
+                      <td colSpan={6} className="align-middle py-12 text-center text-[#526071] space-y-2">
                         <FileText className="w-8 h-8 text-slate-300 mx-auto" />
                         <p className="font-semibold text-sm text-[#17263A]">No internal working files yet</p>
                         <p className="text-xs text-[#526071]">
@@ -1186,7 +1234,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                           {new Date(wf.createdAt).toLocaleDateString()}
                         </td>
 
-                        <td className="py-3.5 px-4 text-right">
+                        <td className="align-middle py-3.5 px-4 text-center">
                           <button
                             type="button"
                             onClick={() => handleDeleteWorkingFile(wf._id || wf.id || '', wf.name)}
@@ -1228,7 +1276,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                   variant="primary"
                   size="sm"
                   onClick={() => setShowDeliverableModal(true)}
-                  className="text-xs bg-[#244A70] hover:bg-[#1B3856] flex items-center gap-1.5"
+                  className="text-xs bg-primary hover:bg-primary-hover flex items-center gap-1.5"
                 >
                   <Package className="w-3.5 h-3.5" />
                   <span>+ Create Deliverable Candidate</span>
@@ -1269,19 +1317,19 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                     <th className="py-3 px-4">Size</th>
                     <th className="py-3 px-4">Pipeline Status</th>
                     <th className="py-3 px-4">Approval History</th>
-                    <th className="py-3 px-4 text-right">Admin Actions</th>
+                    <th className="py-3 px-4 text-center">Admin Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
                   {loadingDeliverables ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-[#526071]">
+                      <td colSpan={6} className="align-middle py-8 text-center text-[#526071]">
                         Loading deliverables list...
                       </td>
                     </tr>
                   ) : deliverables.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-[#526071] space-y-2">
+                      <td colSpan={6} className="align-middle py-12 text-center text-[#526071] space-y-2">
                         <Package className="w-8 h-8 text-slate-300 mx-auto" />
                         <p className="font-semibold text-sm text-[#17263A]">No deliverable packages yet</p>
                         <p className="text-xs text-[#526071]">
@@ -1354,8 +1402,8 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        <td className="align-middle py-3.5 px-4 text-center">
+                          <div className="flex items-center justify-center gap-1.5 flex-wrap">
                             {/* Team Lead Review Action */}
                             {isTeamLead && (d.status === 'IN_REVIEW' || d.status === 'DRAFT') && (
                               <button
@@ -1390,7 +1438,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                               download
                               target="_blank"
                               rel="noreferrer"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-[#244A70] hover:bg-blue-50 transition-colors"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-link-hover hover:bg-blue-50 transition-colors"
                               title="Download result package"
                             >
                               <Download className="w-3.5 h-3.5" />
@@ -1486,7 +1534,7 @@ PROCEDURE DIVISION.
               </button>
             </div>
 
-            <form onSubmit={handleCreateWorkingFile} className="space-y-3.5">
+            <form noValidate onSubmit={handleCreateWorkingFile} className="space-y-3.5">
               <div>
                 <label className="text-xs font-bold text-[#17263A] block mb-1">
                   File Name <span className="text-rose-600">*</span>
@@ -1497,7 +1545,7 @@ PROCEDURE DIVISION.
                   placeholder="e.g. ast-mapping-notes.json, cobol-audit.md"
                   value={wfName}
                   onChange={(e) => setWfName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1506,7 +1554,7 @@ PROCEDURE DIVISION.
                 <select
                   value={wfCategory}
                   onChange={(e) => setWfCategory(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70] bg-white"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
                 >
                   <option value="WORKING_DRAFT">Working Draft</option>
                   <option value="INTERMEDIATE_CODE">Intermediate Code / Conversion Script</option>
@@ -1522,7 +1570,7 @@ PROCEDURE DIVISION.
                   placeholder="Brief description of usage..."
                   value={wfNotes}
                   onChange={(e) => setWfNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1533,7 +1581,7 @@ PROCEDURE DIVISION.
                   placeholder="// Enter technical analysis or temporary code here..."
                   value={wfContent}
                   onChange={(e) => setWfContent(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70] font-mono"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus font-mono"
                 />
               </div>
 
@@ -1550,7 +1598,7 @@ PROCEDURE DIVISION.
                   size="sm"
                   type="submit"
                   isLoading={isSubmittingWf}
-                  className="text-xs bg-[#244A70] hover:bg-[#1B3856]"
+                  className="text-xs bg-[#244A70] hover:bg-primary-hover"
                 >
                   Save Internal File
                 </Button>
@@ -1578,7 +1626,7 @@ PROCEDURE DIVISION.
               </button>
             </div>
 
-            <form onSubmit={handleCreateDeliverable} className="space-y-3.5">
+            <form noValidate onSubmit={handleCreateDeliverable} className="space-y-3.5">
               <div>
                 <label className="text-xs font-bold text-[#17263A] block mb-1">
                   Deliverable Package Title <span className="text-rose-600">*</span>
@@ -1589,7 +1637,7 @@ PROCEDURE DIVISION.
                   placeholder="e.g. React 19 Frontend Components v1.0"
                   value={delivTitle}
                   onChange={(e) => setDelivTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1602,7 +1650,7 @@ PROCEDURE DIVISION.
                     placeholder="v1.0.0"
                     value={delivVersion}
                     onChange={(e) => setDelivVersion(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70] font-mono"
+                    className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus font-mono"
                   />
                 </div>
 
@@ -1611,9 +1659,10 @@ PROCEDURE DIVISION.
                   <select
                     value={delivPackageType}
                     onChange={(e) => setDelivPackageType(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70] bg-white"
+                    className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
                   >
                     <option value="FULL_MODERNIZATION_PACKAGE">Full Modernization Package</option>
+                    <option value="DATA_MIGRATION_PACKAGE">Full Modernization Bundle (Source, Schema &amp; Data)</option>
                     <option value="FRONTEND_COMPONENTS">React 19 Components</option>
                     <option value="BACKEND_SERVICES">Spring Boot 3 Java</option>
                     <option value="VALIDATION_REPORT">AST Validation Report</option>
@@ -1629,7 +1678,7 @@ PROCEDURE DIVISION.
                   placeholder="Describe acceptance scope, converted screens, and completed checklists..."
                   value={delivDesc}
                   onChange={(e) => setDelivDesc(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 
@@ -1678,7 +1727,7 @@ PROCEDURE DIVISION.
               </button>
             </div>
 
-            <form onSubmit={handleLeadReviewDeliverable} className="space-y-4">
+            <form noValidate onSubmit={handleLeadReviewDeliverable} className="space-y-4">
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -1716,7 +1765,7 @@ PROCEDURE DIVISION.
                   placeholder="Enter AST rule checks, test verification notes, or revision requests..."
                   value={leadNotes}
                   onChange={(e) => setLeadNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
 

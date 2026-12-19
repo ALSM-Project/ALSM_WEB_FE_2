@@ -29,7 +29,7 @@ beforeEach(() => {
 describe('global administration UI follows the persisted-admin API boundary', () => {
   it('denies a support/tenant/role-only reader despite organizations.view', () => {
     render(<PermissionGuard permission="organizations.view" platformAdminOnly><span>Customer members</span></PermissionGuard>);
-    expect(screen.getByText('Access Denied')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Access Restricted' })).toBeInTheDocument();
     expect(screen.queryByText('Customer members')).not.toBeInTheDocument();
   });
   it('permits the admin page only with both the admin marker and operation permission', () => {

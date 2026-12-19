@@ -95,16 +95,11 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
 
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1 border-b border-slate-200/80">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Partner Directory</h1>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
-              {partners.length} Total
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Enterprise partners with active Managed Modernization Services (Contract Type 2) agreements
-          </p>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Partner Directory</h1>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+            {partners.length} Total
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -122,7 +117,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
               variant="primary"
               size="sm"
               onClick={() => setIsRegisterModalOpen(true)}
-              className="flex items-center gap-1.5 bg-[#244A70] hover:bg-[#244A70] text-white text-xs font-medium h-8 shadow-xs"
+              className="flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-medium h-8 shadow-xs"
             >
               <Plus className="w-4 h-4" /> Add Partner
             </Button>
@@ -266,7 +261,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by name, domain, email..."
-            className="w-full h-8 pl-9 pr-3 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-[#244A70] rounded-md text-slate-900 placeholder-slate-400 outline-none focus:ring-1 focus:ring-[#244A70] transition-colors"
+            className="w-full h-8 pl-9 pr-3 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-focus rounded-md text-slate-900 placeholder-slate-400 outline-none focus:ring-1 focus:ring-focus transition-colors"
           />
         </div>
 
@@ -277,7 +272,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-[#244A70] rounded-md px-2.5 text-slate-700 outline-none focus:ring-1 focus:ring-[#244A70] font-medium transition-colors"
+            className="h-8 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-focus rounded-md px-2.5 text-slate-700 outline-none focus:ring-1 focus:ring-focus font-medium transition-colors"
           >
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE">Active</option>
@@ -292,19 +287,19 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
         <div className="overflow-x-auto">
         <table className="alsm-table w-full text-xs text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-              <th className="py-3.5 px-4">Partner Name & Domain</th>
-              <th className="py-3.5 px-4">Engagement Tier</th>
-              <th className="py-3.5 px-4">Assigned Conversion Lead</th>
-              <th className="py-3.5 px-4 text-center">Projects</th>
-              <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 px-4 text-right">Actions</th>
+            <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <th className="py-3 px-4 text-left whitespace-nowrap">Partner Name & Domain</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">Engagement Tier</th>
+              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Conversion Lead</th>
+              <th className="py-3 px-4 text-right whitespace-nowrap">Projects</th>
+              <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
+              <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-500">
+                <td colSpan={6} className="align-middle py-12 text-center text-slate-500">
                   <div className="flex items-center justify-center gap-2">
                     <RefreshCw className="w-4 h-4 animate-spin text-[#244A70]" />
                     <span className="text-xs">Loading partner accounts...</span>
@@ -313,7 +308,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-500">
+                <td colSpan={6} className="align-middle py-12 text-center text-slate-500">
                   <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                   <p className="font-semibold text-sm text-slate-800">No partner organizations found</p>
                   <p className="text-xs text-slate-500 mt-1">Try adjusting your search criteria or register a new partner.</p>
@@ -326,41 +321,40 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                   onClick={() => navigate(`/partners/${partner.id}`)}
                   className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                 >
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-4 align-middle">
                     <div>
                       <button
                         onClick={() => navigate(`/partners/${partner.id}`)}
-                        className="font-semibold text-sm text-slate-900 group-hover:text-[#244A70] hover:underline text-left block transition-colors cursor-pointer"
+                        className="font-semibold text-sm text-slate-900 group-hover:text-link-hover hover:underline text-left block transition-colors cursor-pointer"
                       >
                         {partner.name}
                       </button>
                       <div className="flex items-center gap-2 text-xs text-slate-600 font-medium mt-0.5">
-                        <span className="font-mono">{partner.domain || 'no-domain.com'}</span>
+                        <span className="font-mono whitespace-nowrap">{partner.domain || 'no-domain.com'}</span>
                         <span className="text-slate-300">•</span>
-                        <span>{partner.contactEmail}</span>
+                        <span className="truncate">{partner.contactEmail}</span>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 font-medium text-slate-700">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  <td className="py-3 px-4 align-middle text-left whitespace-nowrap font-medium text-slate-700">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
                       {partner.engagementType || 'Dedicated Modernization'}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                     <div className="font-semibold text-slate-800 text-xs">
                       {partner.assignedStaffName || 'Not assigned'}
                     </div>
                     <span className="text-xs text-slate-500 font-mono font-medium">SLA: 4h response</span>
                   </td>
-                  <td className="py-3.5 px-4 text-center">
+                  <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
                     <span className="font-bold text-sm text-slate-900">{partner.projectCount}</span>
-                    <span className="text-xs text-slate-500 block uppercase font-bold tracking-wider">projects</span>
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
                     <PartnerStatusBadge status={partner.status} type="partner" />
                   </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-1.5">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -368,7 +362,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                           e.stopPropagation();
                           navigate(`/partners/${partner.id}`);
                         }}
-                        className="text-xs text-[#244A70] hover:bg-blue-50/60 transition-colors font-semibold h-7"
+                        className="text-xs text-link hover:bg-blue-50/60 transition-colors font-semibold h-7"
                       >
                         View Details
                       </Button>
@@ -381,7 +375,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                             setSelectedProjectPartner(partner);
                             setIsCreateProjectModalOpen(true);
                           }}
-                          className="text-xs flex items-center gap-1 border-slate-200 text-[#244A70] hover:bg-blue-50/60 font-semibold h-7"
+                          className="text-xs flex items-center gap-1 border-slate-200 text-link hover:bg-blue-50/60 font-semibold h-7"
                         >
                           <Plus className="w-3 h-3" /> New Project
                         </Button>

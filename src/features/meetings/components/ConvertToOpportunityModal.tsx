@@ -53,7 +53,7 @@ export const ConvertToOpportunityModal: React.FC<ConvertToOpportunityModalProps>
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Opportunity Deal Name *
@@ -62,7 +62,7 @@ export const ConvertToOpportunityModal: React.FC<ConvertToOpportunityModalProps>
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               required
             />
           </div>
@@ -79,7 +79,7 @@ export const ConvertToOpportunityModal: React.FC<ConvertToOpportunityModalProps>
                 step={10000000}
                 value={estimatedValue}
                 onChange={(e) => setEstimatedValue(Number(e.target.value))}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
             <p className="text-[11px] text-slate-500 mt-1">
@@ -96,7 +96,7 @@ export const ConvertToOpportunityModal: React.FC<ConvertToOpportunityModalProps>
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Commercial strategy, key decision makers, procurement steps..."
               rows={3}
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus"
             />
           </div>
 

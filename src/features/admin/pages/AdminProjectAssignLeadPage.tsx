@@ -21,6 +21,7 @@ import { workforceApi, WorkforceEmployee } from '@/shared/api/workforce.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
 import { Button, StatusBadge } from '@/shared/ui';
+import { AdaptiveMasterDetailLayout } from '@/shared/ui/AdaptiveMasterDetailLayout';
 
 interface TeamLeadCandidate {
   id: string;
@@ -48,12 +49,12 @@ const DEPARTMENTS = [
 const getLeadSpecializations = (leadId: string, idx: number, leadCandidate?: TeamLeadCandidate): string[] => {
   const specMap: Record<string, string[]> = {
     'lead-01': ['React 19', 'Tailwind CSS', 'Architecture Design'],
-    'lead-02': ['IBM COBOL', 'Spring Boot 3.3', 'Java 17'],
+    'lead-02': ['IBM COBOL', 'Spring Boot 3.3', 'Java'],
     'lead-03': ['Distributed Systems', 'Microservices', 'Spring Cloud'],
     'lead-04': ['AS400 / DSPF', 'AST Parser', 'Next.js'],
     'lead-05': ['AST Parser', 'BMS Screens', 'React 19'],
     'lead-06': ['BMS / DSPF', 'React 19', 'AST Parser'],
-    'lead-07': ['COBOL', 'CICS', 'Java 17'],
+    'lead-07': ['COBOL', 'CICS', 'Java'],
     'lead-08': ['React 19', 'TypeScript', 'Node.js'],
     'lead-09': ['React 19', 'TypeScript', 'Tailwind CSS'],
     'lead-10': ['Cloud Architecture', 'AWS / GCP', 'Microservices'],
@@ -76,7 +77,7 @@ const getLeadSpecializations = (leadId: string, idx: number, leadCandidate?: Tea
     return ['Core Banking Modernization', 'COBOL', 'Spring Boot 3.3'];
   }
 
-  return idx % 2 === 0 ? ['React 19', 'Tailwind CSS'] : ['Spring Boot 3.3', 'Java 17'];
+  return idx % 2 === 0 ? ['React 19', 'Tailwind CSS'] : ['Spring Boot 3.3', 'Java'];
 };
 
 const getWorkloadStatus = (activeWorkload: number) => {
@@ -117,6 +118,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
   const [sendNotification, setSendNotification] = useState<boolean>(true);
   const [requireQaSignoff, setRequireQaSignoff] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState<boolean>(false);
 
   // Filter, Search, & Pagination states
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -472,7 +474,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
             size="sm"
             disabled={isSubmitting || !selectedLeadId}
             isLoading={isSubmitting}
-            className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold px-4 py-2 shadow-sm flex items-center space-x-1.5"
+            className="bg-primary hover:bg-primary-hover text-white text-xs font-bold px-4 py-2 shadow-sm flex items-center space-x-1.5"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{isReassigning ? 'Confirm Reassignment' : 'Allocate to Team Lead'}</span>
@@ -518,7 +520,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
             </div>
           </div>
           <span className="bg-blue-50 text-[#244A70] border border-blue-200 text-xs px-2.5 py-0.5 rounded-full font-bold">
-            {project?.conversionType === 'COBOL_TO_JAVA' ? 'IBM COBOL → Java 17' : 'BMS/DSPF → React 19'}
+            {project?.conversionType === 'COBOL_TO_JAVA' ? 'IBM COBOL → Java' : 'BMS/DSPF → React 19'}
           </span>
         </div>
 
@@ -546,7 +548,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
             <div className="flex items-center space-x-1.5 font-semibold text-slate-800">
               <Code2 className="w-3.5 h-3.5 text-emerald-600" />
               <span className="truncate">
-                {project?.targetFramework || (project?.conversionType === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java 17' : 'React 19 + Tailwind CSS')}
+                {project?.targetFramework || (project?.conversionType === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java' : 'React 19 + Tailwind CSS')}
               </span>
             </div>
           </div>
@@ -589,7 +591,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
       </div>
 
       {/* ── 4. Main Assignment Form ──────────────────────────────────────── */}
-      <form id="assign-lead-form" onSubmit={handleSubmit} className="space-y-6">
+      <form noValidate id="assign-lead-form" onSubmit={handleSubmit} className="space-y-6">
         {/* CARD 1: Team Lead Selection (Full Roster Directory & Profile) */}
         <div className="bg-white border border-[#DCE3EC] rounded-2xl p-6 shadow-2xs space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -624,7 +626,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
               required
               value={selectedLeadId}
               onChange={(e) => setSelectedLeadId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] text-[#17263A] font-medium"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
             >
               <option value="">-- Choose an Authorized Team Lead --</option>
               {teamLeads.map((lead) => (
@@ -636,17 +638,17 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
           </div>
 
           {/* Filter Toolbar */}
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5">
               {/* Search Box */}
-              <div className="sm:col-span-2 relative">
+              <div className="md:col-span-2 relative min-w-0">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search team lead by name, email, employee ID, or department..."
-                  className="w-full text-xs pl-9 pr-8 h-8 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#244A70] transition-colors"
+                  className="w-full text-xs pl-9 pr-8 h-8 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-focus transition-colors"
                 />
                 {searchQuery && (
                   <button
@@ -664,7 +666,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowDeptMenu((prev) => !prev)}
-                  className="w-full h-8 flex items-center justify-between px-2.5 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-[#244A70] text-[#17263A] text-left cursor-pointer"
+                  className="w-full h-8 flex items-center justify-between px-2.5 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-brand-accent text-[#17263A] text-left cursor-pointer"
                 >
                   <span className="truncate">{departmentFilter === 'ALL' ? 'All Departments' : departmentFilter}</span>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
@@ -674,7 +676,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => { setDepartmentFilter('ALL'); setShowDeptMenu(false); }}
-                      className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer ${departmentFilter === 'ALL' ? 'font-bold text-[#244A70] bg-blue-50/50' : 'text-slate-700'}`}
+                      className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer ${departmentFilter === 'ALL' ? 'font-bold text-link bg-blue-50/50' : 'text-slate-700'}`}
                     >
                       All Departments
                     </button>
@@ -683,7 +685,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                         key={dept}
                         type="button"
                         onClick={() => { setDepartmentFilter(dept); setShowDeptMenu(false); }}
-                        className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer ${departmentFilter === dept ? 'font-bold text-[#244A70] bg-blue-50/50' : 'text-slate-700'}`}
+                        className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer ${departmentFilter === dept ? 'font-bold text-link bg-blue-50/50' : 'text-slate-700'}`}
                       >
                         {dept}
                       </button>
@@ -697,7 +699,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowWorkloadMenu((prev) => !prev)}
-                  className="w-full h-8 flex items-center justify-between px-2.5 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-[#244A70] text-[#17263A] text-left cursor-pointer"
+                  className="w-full h-8 flex items-center justify-between px-2.5 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-brand-accent text-[#17263A] text-left cursor-pointer"
                 >
                   <span className="truncate">
                     {workloadFilter === 'ALL' && `All Workloads (${teamLeads.length})`}
@@ -719,7 +721,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                         key={opt.id}
                         type="button"
                         onClick={() => { setWorkloadFilter(opt.id as any); setShowWorkloadMenu(false); }}
-                        className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer ${workloadFilter === opt.id ? 'font-bold text-[#244A70] bg-blue-50/50' : 'text-slate-700'}`}
+                        className={`w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer ${workloadFilter === opt.id ? 'font-bold text-link bg-blue-50/50' : 'text-slate-700'}`}
                       >
                         {opt.label}
                       </button>
@@ -730,294 +732,301 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Directory Table and Selected Profile Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Table (8 cols on lg) */}
-            <div className="lg:col-span-8 bg-white">
-              <div className="px-1 py-2 border-b border-slate-200 flex items-center justify-between text-xs">
-                <span className="font-bold text-[#17263A] flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-[#244A70]" />
-                  <span>Authorized Team Lead Directory</span>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
-                    {filteredLeads.length} Team Leads
+          {/* Directory Table and Selected Profile (Container-Aware Adaptive Layout) */}
+          <AdaptiveMasterDetailLayout
+            stackBelow={960}
+            detailWidth="340px"
+            detailTitle="Selected Team Lead Profile"
+            detailOpen={profileDrawerOpen}
+            onDetailClose={() => setProfileDrawerOpen(false)}
+            master={({ isStacked }) => (
+              <div className="bg-white min-w-0">
+                <div className="px-1 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#17263A] flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+                    <span>Authorized Team Leads ({filteredLeads.length})</span>
                   </span>
-                </span>
-                <span className="text-xs text-slate-600">Click a team lead below to inspect and select</span>
-              </div>
-
-              {filteredLeads.length === 0 ? (
-                <div className="p-8 text-center text-slate-600 text-xs space-y-1">
-                  <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                  <p className="font-semibold text-slate-700">No team leads match the selected criteria.</p>
-                  <p className="text-xs">Try clearing your search query or adjusting your capacity filter.</p>
+                  {isStacked && selectedLead && (
+                    <button
+                      type="button"
+                      onClick={() => setProfileDrawerOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-[#DCE3EC] text-[#244A70] hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>View Profile</span>
+                    </button>
+                  )}
                 </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-white text-slate-600 font-bold text-xs uppercase tracking-wider border-b border-[#DCE3EC]">
-                      <tr>
-                        <th className="py-2.5 px-3">Team Lead</th>
-                        <th className="py-2.5 px-2">Department</th>
-                        <th className="py-2.5 px-2">Specialization & Roles</th>
-                        <th className="py-2.5 px-2">Status & Workload</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#DCE3EC]">
-                      {paginatedLeads.map((lead, idx) => {
-                        const isSelected = selectedLeadId === lead.id;
-                        const isCurrent = project?.assignedTeamLeadId === lead.id;
-                        const wl = getWorkloadStatus(lead.activeWorkload);
-                        const skills = getLeadSpecializations(lead.id, idx, lead);
 
-                        return (
-                          <tr
-                            key={lead.id}
-                            data-testid={`lead-row-${lead.id}`}
-                            onClick={() => setSelectedLeadId(lead.id)}
-                            className={`cursor-pointer transition-colors ${
-                              isSelected
-                                ? 'bg-blue-50/70 border-l-4 border-l-[#244A70]'
-                                : 'hover:bg-slate-50'
-                            }`}
-                          >
-                            {/* Team Lead Identity */}
-                            <td className="py-2.5 px-3">
-                              <div className="flex items-center gap-2.5">
-                                <div
-                                  className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs uppercase shrink-0 ${
+                {filteredLeads.length === 0 ? (
+                  <div className="p-8 text-center text-slate-600 text-xs space-y-1">
+                    <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                    <p className="font-semibold text-slate-700">No team leads match the selected criteria.</p>
+                    <p className="text-xs">Try clearing your search query or adjusting your capacity filter.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-white text-slate-600 font-bold text-xs uppercase tracking-wider border-b border-[#DCE3EC]">
+                        <tr>
+                          <th className="py-2.5 px-3">Team Lead</th>
+                          <th className="py-2.5 px-2">Department</th>
+                          <th className="py-2.5 px-2">Specialization</th>
+                          <th className="py-2.5 px-2">Workload</th>
+                          <th className="py-2.5 px-3 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#DCE3EC]">
+                        {paginatedLeads.map((lead, idx) => {
+                          const isSelected = selectedLeadId === lead.id;
+                          const isCurrent = project?.assignedTeamLeadId === lead.id;
+                          const wl = getWorkloadStatus(lead.activeWorkload);
+                          const skills = getLeadSpecializations(lead.id, idx, lead);
+                          const shortLoadLabel = wl.label.replace(/\s*load$/i, '');
+                          const dotColor = lead.activeWorkload >= 4 ? 'bg-amber-500' : 'bg-emerald-500';
+
+                          return (
+                            <tr
+                              key={lead.id}
+                              data-testid={`lead-row-${lead.id}`}
+                              onClick={() => {
+                                setSelectedLeadId(lead.id);
+                                if (isStacked) setProfileDrawerOpen(true);
+                              }}
+                              className={`cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-brand-surface/70 border-l-4 border-l-brand-accent'
+                                  : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              {/* Team Lead Identity */}
+                              <td className="py-2.5 px-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs uppercase shrink-0 ${
+                                      isSelected
+                                        ? 'bg-[#244A70] text-white shadow-xs'
+                                        : 'bg-slate-200 text-slate-700'
+                                    }`}
+                                  >
+                                    {lead.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-bold text-[#17263A] text-xs truncate">{lead.fullName}</span>
+                                      {isCurrent && (
+                                        <span className="bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded font-semibold shrink-0">
+                                          Current
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-slate-600 font-mono truncate">{lead.email}</div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Department */}
+                              <td className="py-2.5 px-2 text-[#17263A] text-xs">
+                                {lead.department || 'Modernization Engineering'}
+                              </td>
+
+                              {/* Specialization (Compact plain text; full list in Profile) */}
+                              <td className="py-2.5 px-2 text-xs text-slate-600">
+                                <span title={skills.join(', ')}>
+                                  {skills.slice(0, 2).join(', ')}
+                                  {skills.length > 2 ? ` +${skills.length - 2}` : ''}
+                                </span>
+                              </td>
+
+                              {/* Workload Status (Compact single-line indicator) */}
+                              <td className="py-2.5 px-2 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                                  <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
+                                  <span>{shortLoadLabel}</span>
+                                </span>
+                              </td>
+
+                              {/* Action Button */}
+                              <td className="align-middle py-2.5 px-3 text-center whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedLeadId(lead.id);
+                                  }}
+                                  className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
                                     isSelected
-                                      ? 'bg-[#244A70] text-white shadow-xs'
-                                      : 'bg-slate-200 text-slate-700'
+                                      ? 'bg-primary text-white'
+                                      : 'bg-white border border-[#DCE3EC] hover:border-brand-accent text-[#17263A] hover:text-link-hover'
                                   }`}
                                 >
-                                  {lead.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-bold text-[#17263A] text-xs truncate">{lead.fullName}</span>
-                                    {isCurrent && (
-                                      <span className="bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded font-semibold">
-                                        Current
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="text-xs text-slate-600 font-mono truncate">{lead.email}</div>
-                                </div>
-                              </div>
-                            </td>
+                                  {isSelected ? 'Selected' : 'Select'}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
 
-                            {/* Department */}
-                            <td className="py-2.5 px-2 text-[#17263A] text-xs">
-                              {lead.department || 'Modernization Engineering'}
-                            </td>
+                {/* Pagination Bar */}
+                {filteredLeads.length > 0 && (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-1 pt-3 border-t border-[#DCE3EC] bg-white text-xs">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                      <span>Rows:</span>
+                      {[5, 10, 20].map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setPageSize(sz)}
+                          className={`px-2 py-0.5 rounded text-xs font-semibold cursor-pointer ${
+                            pageSize === sz
+                              ? 'bg-primary text-white'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-brand-accent'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                      <span className="mx-0.5">|</span>
+                      <span>
+                        Showing {startIndex + 1} to {endIndex} of {filteredLeads.length} team leads
+                      </span>
+                    </div>
 
-                            {/* Specialization Tags */}
-                            <td className="py-2.5 px-2">
-                              <div className="flex flex-wrap gap-1 max-w-[200px]">
-                                {skills.slice(0, 2).map((sk) => (
-                                  <span
-                                    key={sk}
-                                    className="text-xs bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-slate-700 font-medium"
-                                  >
-                                    {sk}
-                                  </span>
-                                ))}
-                                {skills.length > 2 && (
-                                  <span className="text-xs text-slate-600 font-mono">+{skills.length - 2}</span>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Workload Status */}
-                            <td className="py-2.5 px-2">
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${wl.pillClass}`}
-                              >
-                                {wl.label}
-                              </span>
-                            </td>
-
-                            {/* Action Button */}
-                            <td className="py-2.5 px-3 text-right">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedLeadId(lead.id);
-                                }}
-                                className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
-                                  isSelected
-                                    ? 'bg-[#244A70] text-white'
-                                    : 'bg-white border border-[#DCE3EC] hover:border-[#244A70] text-[#17263A] hover:text-[#244A70]'
-                                }`}
-                              >
-                                {isSelected ? 'Selected' : 'Select'}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* Pagination Bar */}
-              {filteredLeads.length > 0 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-1 pt-3 border-t border-[#DCE3EC] bg-white text-xs">
-                  <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                    <span>Rows:</span>
-                    {[5, 10, 20].map((sz) => (
-                      <button
-                        key={sz}
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs text-slate-600 mr-1.5">
+                        Page {currentPage} of {totalLeadPages}
+                      </span>
+                      <Button
                         type="button"
-                        onClick={() => setPageSize(sz)}
-                        className={`px-2 py-0.5 rounded text-xs font-semibold cursor-pointer ${
-                          pageSize === sz
-                            ? 'bg-[#244A70] text-white'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-[#244A70]'
-                        }`}
+                        variant="outline"
+                        size="sm"
+                        disabled={currentPage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        className="h-7 text-xs px-2 gap-0.5"
                       >
-                        {sz}
-                      </button>
-                    ))}
-                    <span className="mx-0.5">|</span>
-                    <span>
-                      Showing {startIndex + 1} to {endIndex} of {filteredLeads.length} team leads
-                    </span>
+                        <ChevronLeft className="w-3 h-3 shrink-0" />
+                        <span>Prev</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={currentPage >= totalLeadPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalLeadPages, p + 1))}
+                        className="h-7 text-xs px-2 gap-0.5"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-3 h-3 shrink-0" />
+                      </Button>
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs text-slate-600 mr-1.5">
-                      Page {currentPage} of {totalLeadPages}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={currentPage <= 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="h-7 text-xs px-2 gap-0.5"
-                    >
-                      <ChevronLeft className="w-3 h-3 shrink-0" />
-                      <span>Prev</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={currentPage >= totalLeadPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalLeadPages, p + 1))}
-                      className="h-7 text-xs px-2 gap-0.5"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="w-3 h-3 shrink-0" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Dossier Card: Selected Team Lead Profile (4 cols on lg) */}
-            <div className="lg:col-span-4 lg:border-l lg:border-slate-200 lg:pl-5 space-y-3">
-              <div className="font-bold text-xs text-[#17263A] flex items-center justify-between pb-2.5 border-b border-slate-200">
-                <div className="flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-[#244A70]" />
-                  <span>Selected Team Lead Profile</span>
-                </div>
-                {selectedLead && (
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    Ready to Allocate
-                  </span>
                 )}
               </div>
-
-              {selectedLead ? (
-                <div className="space-y-3 text-xs">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#244A70] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
-                      {selectedLead.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-slate-900 text-sm leading-snug truncate">
-                        {selectedLead.fullName}
-                      </h3>
-                      <p className="text-xs text-slate-600 font-mono truncate">{selectedLead.email}</p>
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-[#244A70]">
-                          {selectedLead.roles?.[0] || 'Authorized Team Lead'}
-                        </span>
-                        {selectedLead.employeeCode && (
-                          <span className="text-xs text-slate-600 font-mono">{selectedLead.employeeCode}</span>
-                        )}
-                      </div>
-                    </div>
+            )}
+            detail={
+              <div className="border-l-0 xl:border-l xl:border-slate-200 xl:pl-5 space-y-3">
+                <div className="font-bold text-xs text-[#17263A] flex items-center justify-between pb-2.5 border-b border-slate-200">
+                  <div className="flex items-center gap-1.5">
+                    <UserCheck className="w-4 h-4 text-[#244A70]" />
+                    <span>Selected Team Lead Profile</span>
                   </div>
-
-                  <div className="space-y-2 pt-2.5 border-t border-slate-200 text-xs">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-600">Department:</span>
-                      <span className="font-medium text-slate-800 truncate max-w-[170px]">
-                        {selectedLead.department || 'Modernization Engineering'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-600">Supervised Projects:</span>
-                      <span className="font-bold text-slate-900">
-                        {selectedLead.activeWorkload} active projects
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-600">Workload Status:</span>
-                      <span className={`px-2 py-0.5 rounded text-xs font-bold border ${getWorkloadStatus(selectedLead.activeWorkload).pillClass}`}>
-                        {getWorkloadStatus(selectedLead.activeWorkload).label}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Specialization Tags */}
-                  <div className="pt-2.5 border-t border-slate-200">
-                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1.5">
-                      Core Competencies & Stack:
+                  {selectedLead && (
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      Ready to Allocate
                     </span>
-                    <div className="flex flex-wrap gap-1">
-                      {getLeadSpecializations(selectedLead.id, 0, selectedLead).map((skill) => (
-                        <span key={skill} className="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium">
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                  )}
+                </div>
 
-                  {/* Governance & Authority */}
-                  <div className="pt-2.5 border-t border-slate-200 space-y-1.5">
-                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block">
-                      Supervisory Authority:
-                    </span>
-                    <div className="space-y-1 text-xs text-slate-600">
-                      <div className="flex items-center gap-1.5 text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Authorized to assign conversion engineers</span>
+                {selectedLead ? (
+                  <div className="space-y-3 text-xs">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#244A70] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                        {selectedLead.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
                       </div>
-                      <div className="flex items-center gap-1.5 text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Architecture review & quality gate sign-off</span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-bold text-slate-900 text-sm leading-snug truncate">
+                          {selectedLead.fullName}
+                        </h3>
+                        <p className="text-xs text-slate-600 font-mono truncate">{selectedLead.email}</p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-[#244A70]">
+                            {selectedLead.roles?.[0] || 'Authorized Team Lead'}
+                          </span>
+                          {selectedLead.employeeCode && (
+                            <span className="text-xs text-slate-600 font-mono">{selectedLead.employeeCode}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-2.5 border-t border-slate-200 text-xs">
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-slate-600">Department:</span>
+                        <span className="font-medium text-slate-800 truncate max-w-[170px]">
+                          {selectedLead.department || 'Modernization Engineering'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-slate-600">Supervised Projects:</span>
+                        <span className="font-bold text-slate-900">
+                          {selectedLead.activeWorkload} active projects
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-slate-600">Workload Status:</span>
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold border ${getWorkloadStatus(selectedLead.activeWorkload).pillClass}`}>
+                          {getWorkloadStatus(selectedLead.activeWorkload).label}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Specialization Tags */}
+                    <div className="pt-2.5 border-t border-slate-200">
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1.5">
+                        Core Competencies & Stack:
+                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {getLeadSpecializations(selectedLead.id, 0, selectedLead).map((skill) => (
+                          <span key={skill} className="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium">
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Governance & Authority */}
+                    <div className="pt-2.5 border-t border-slate-200 space-y-1.5">
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                        Supervisory Authority:
+                      </span>
+                      <div className="space-y-1 text-xs text-slate-600">
+                        <div className="flex items-center gap-1.5 text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Authorized to assign conversion engineers</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Architecture review & quality gate sign-off</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="p-8 text-center text-slate-600 space-y-2">
-                  <Users className="w-8 h-8 text-slate-400 mx-auto" />
-                  <p className="text-xs font-semibold text-slate-700">No team lead selected</p>
-                  <p className="text-xs text-slate-600 max-w-[200px] mx-auto">
-                    Select a team lead from the directory table or dropdown above to view their supervisory profile.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
+                ) : (
+                  <div className="p-8 text-center text-slate-600 space-y-2">
+                    <Users className="w-8 h-8 text-slate-400 mx-auto" />
+                    <p className="text-xs font-semibold text-slate-700">No team lead selected</p>
+                    <p className="text-xs text-slate-600 max-w-[200px] mx-auto">
+                      Select a team lead from the directory table or dropdown above to view their supervisory profile.
+                    </p>
+                  </div>
+                )}
+              </div>
+            }
+          />
         </div>
 
         {/* CARD 2: Technical Briefing & Instructions */}
@@ -1042,7 +1051,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
               placeholder="Provide architectural briefing, delivery deadlines, quality priorities, or specific instructions for this project..."
               value={assignmentNote}
               onChange={(e) => setAssignmentNote(e.target.value)}
-              className="w-full text-xs p-3 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/15"
+              className="w-full text-xs p-3 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/15"
             />
           </div>
 
@@ -1083,7 +1092,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                 type="checkbox"
                 checked={allowEngineerDelegation}
                 onChange={(e) => setAllowEngineerDelegation(e.target.checked)}
-                className="rounded text-[#244A70] focus:ring-[#244A70]"
+                className="rounded text-[#244A70] focus:ring-focus"
               />
               <span>Allow Team Lead to assign staff conversion engineers from the workforce roster</span>
             </label>
@@ -1093,7 +1102,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                 type="checkbox"
                 checked={sendNotification}
                 onChange={(e) => setSendNotification(e.target.checked)}
-                className="rounded text-[#244A70] focus:ring-[#244A70]"
+                className="rounded text-[#244A70] focus:ring-focus"
               />
               <span>Send real-time task notifications to the Team Lead's workspace queue</span>
             </label>
@@ -1103,7 +1112,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                 type="checkbox"
                 checked={requireQaSignoff}
                 onChange={(e) => setRequireQaSignoff(e.target.checked)}
-                className="rounded text-[#244A70] focus:ring-[#244A70]"
+                className="rounded text-[#244A70] focus:ring-focus"
               />
               <span>Require Team Lead architectural sign-off before publishing deliverable package</span>
             </label>
@@ -1125,7 +1134,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
               size="sm"
               disabled={isSubmitting || !selectedLeadId}
               isLoading={isSubmitting}
-              className="bg-[#244A70] hover:bg-[#1B3856] text-white text-xs font-bold px-5 py-2.5 shadow-sm flex items-center space-x-1.5"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold px-5 py-2.5 shadow-sm flex items-center space-x-1.5"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{isReassigning ? 'Confirm Reassignment' : 'Allocate to Team Lead'}</span>

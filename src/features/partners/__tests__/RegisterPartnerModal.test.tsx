@@ -45,7 +45,7 @@ describe('RegisterPartnerModal', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Register Partner Organization')).toBeInTheDocument();
-    expect(screen.getByText(/Set up a new enterprise partner workspace/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Set up a new enterprise partner workspace/i)).not.toBeInTheDocument();
 
     // Field labels
     expect(screen.getByLabelText(/Organization \/ Company Name/i)).toBeInTheDocument();

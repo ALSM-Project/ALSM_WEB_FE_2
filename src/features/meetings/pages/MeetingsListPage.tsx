@@ -40,7 +40,7 @@ export const MeetingsListPage: React.FC = () => {
   const navigate = useNavigate();
   const [selectedStatus, setSelectedStatus] = useState<MeetingStatus | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
   const limit = 12;
 
   // Modals state
@@ -60,7 +60,7 @@ export const MeetingsListPage: React.FC = () => {
     isFetching,
   } = useMeetingsList({
     status: selectedStatus,
-    page,
+    cursor,
     limit,
   });
 
@@ -70,8 +70,7 @@ export const MeetingsListPage: React.FC = () => {
   const deleteMeetingMutation = useDeleteMeeting();
 
   const allMeetings = data?.items || [];
-  const total = data?.total || 0;
-  const totalPages = Math.ceil(total / limit);
+  const pagination = data?.pagination;
 
   // Filter by local search query if provided
   const meetings = allMeetings.filter((m) => {
@@ -165,7 +164,7 @@ export const MeetingsListPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => setShowCreateModal(true)}
-            className="gap-1.5 text-xs h-9 px-3.5 rounded-xl text-[#244A70] border border-blue-200 bg-blue-50 hover:bg-blue-100 font-semibold cursor-pointer"
+            className="gap-1.5 text-xs h-9 px-3.5 rounded-xl text-link border border-blue-200 bg-blue-50 hover:bg-blue-100 font-semibold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Quick Room</span>
@@ -175,7 +174,7 @@ export const MeetingsListPage: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={() => navigate('/enterprise/meetings/create')}
-            className="gap-2 text-xs h-9 px-3.5 rounded-xl bg-[#244A70] hover:bg-[#1b3855] text-white font-semibold shadow-2xs cursor-pointer"
+            className="gap-2 text-xs h-9 px-3.5 rounded-xl bg-primary hover:bg-[#1b3855] text-white font-semibold shadow-2xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Create Meeting Room</span>
@@ -218,7 +217,10 @@ export const MeetingsListPage: React.FC = () => {
           </div>
           <div>
             <p className="text-xs text-slate-600 font-bold uppercase tracking-wider">Total Meetings</p>
-            <p className="text-2xl font-extrabold text-[#17263A] mt-1">{total}</p>
+            <p className="text-2xl font-extrabold text-[#17263A] mt-1">
+              {allMeetings.length}
+              {pagination?.hasNextPage ? '+' : ''}
+            </p>
           </div>
         </div>
 
@@ -257,7 +259,7 @@ export const MeetingsListPage: React.FC = () => {
                 aria-selected={isActive}
                 onClick={() => {
                   setSelectedStatus(f.value);
-                  setPage(1);
+                  setCursor(undefined);
                 }}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   isActive
@@ -279,7 +281,7 @@ export const MeetingsListPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search meetings by title, host..."
-            className="w-full h-8 text-xs pl-8 pr-3 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+            className="w-full h-8 text-xs pl-8 pr-3 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-focus"
           />
         </div>
       </div>
@@ -338,7 +340,7 @@ export const MeetingsListPage: React.FC = () => {
               variant="primary"
               size="sm"
               onClick={() => navigate('/enterprise/meetings/create')}
-              className="gap-2 bg-[#244A70] hover:bg-[#1b3855] text-xs h-9 px-4 rounded-xl shadow-2xs font-semibold cursor-pointer"
+              className="gap-2 bg-primary hover:bg-[#1b3855] text-xs h-9 px-4 rounded-xl shadow-2xs font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Schedule Online Meeting</span>
@@ -360,19 +362,18 @@ export const MeetingsListPage: React.FC = () => {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {(pagination?.hasPreviousPage || pagination?.hasNextPage) && (
             <div className="flex items-center justify-between border-t border-[#DCE3EC] pt-4 mt-6">
               <p className="text-xs text-slate-600">
-                Showing page <span className="font-semibold text-slate-900">{page}</span> of{' '}
-                <span className="font-semibold text-slate-900">{totalPages}</span> ({total} meetings)
+                Showing <span className="font-semibold text-slate-900">{meetings.length}</span> meeting(s)
               </p>
               <div className="flex items-center gap-2">
                 <Button
                   id="prev-page-btn"
                   variant="outline"
                   size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={!pagination?.hasPreviousPage || !pagination?.previousCursor}
+                  onClick={() => pagination?.previousCursor && setCursor(pagination.previousCursor)}
                   className="text-xs h-8 px-3 rounded-lg"
                 >
                   Previous
@@ -381,8 +382,8 @@ export const MeetingsListPage: React.FC = () => {
                   id="next-page-btn"
                   variant="outline"
                   size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={!pagination?.hasNextPage || !pagination?.nextCursor}
+                  onClick={() => pagination?.nextCursor && setCursor(pagination.nextCursor)}
                   className="text-xs h-8 px-3 rounded-lg"
                 >
                   Next

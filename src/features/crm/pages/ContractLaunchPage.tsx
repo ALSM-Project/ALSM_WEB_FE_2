@@ -19,7 +19,7 @@ export const ContractLaunchPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    leadsApi.list({ page: 1, limit: 100, sortBy: 'createdAt', sortOrder: 'desc' }).then((response) => {
+    leadsApi.list({ limit: 100, sortBy: 'createdAt', sortOrder: 'desc' }).then((response) => {
       if (active) setLeads(response.items);
     }).catch(() => {
       if (active) setError('Could not load Leads. Please refresh and try again.');
@@ -56,7 +56,7 @@ export const ContractLaunchPage: React.FC = () => {
     setError('');
     try {
       const crmLead = await crmApi.adoptLegacyLead(lead.id);
-      navigate(`/sales/leads/${encodeURIComponent(crmLead.id)}?tab=contracts&action=create`);
+      navigate(`/sales/contracts/new?leadId=${encodeURIComponent(crmLead.id)}`);
     } catch (cause: any) {
       setError(cause?.response?.data?.message || cause?.message || 'Could not link this Lead to the CRM contract workspace.');
     } finally {
@@ -84,7 +84,7 @@ export const ContractLaunchPage: React.FC = () => {
             placeholder="Search company, contact, or email..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full h-9 rounded-xl border border-[#DCE3EC] bg-white pl-9 pr-4 text-xs font-medium text-slate-800 outline-none focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20"
+            className="w-full h-9 rounded-xl border border-[#DCE3EC] bg-white pl-9 pr-4 text-xs font-medium text-slate-800 outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
           />
         </label>
         <p className="text-xs font-medium text-slate-600" aria-live="polite">
@@ -100,13 +100,13 @@ export const ContractLaunchPage: React.FC = () => {
               <p className="text-xs text-slate-500 font-medium">{search.trim() ? 'Clear the search to see all Leads.' : 'Add a Lead from Leads (CRM), then return here to create its contract.'}</p>
               <div className="flex justify-center gap-3 pt-2">
                 {search.trim() && <button type="button" onClick={() => setSearch('')} className="rounded-xl border border-slate-300 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-2xs">Clear search</button>}
-                <button type="button" onClick={() => navigate('/sales/leads')} className="rounded-xl bg-[#244A70] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1B3856] cursor-pointer shadow-2xs">Open Leads (CRM)</button>
+                <button type="button" onClick={() => navigate('/sales/leads')} className="rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer shadow-2xs">Open Leads (CRM)</button>
               </div>
             </div> : (
               <>
                 {error && <div className="border-b border-red-100 bg-red-50 px-5 py-3 text-xs font-medium text-red-700">
                   <p role="alert">{error}</p>
-                  {needsSalesTeam && <Link to="/organisations/teams/manage" className="mt-2 inline-flex font-semibold text-blue-800 underline">{hasPermission('teams.manage') ? 'Open Sales Team Management' : 'How to get Sales Team access'}</Link>}
+                  {needsSalesTeam && <Link to="/organisations/teams/manage" className="mt-2 inline-flex font-semibold text-link underline">{hasPermission('teams.manage') ? 'Open Sales Team Management' : 'How to get Sales Team access'}</Link>}
                 </div>}
                 <ul className="divide-y divide-[#DCE3EC]">
                   {paginatedLeads.map((lead, index) => (
@@ -125,7 +125,7 @@ export const ContractLaunchPage: React.FC = () => {
                         type="button"
                         disabled={busyLeadId === lead.id || lead.status === 'WON' || lead.status === 'LOST'}
                         onClick={() => void openContract(lead)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#244A70] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1B3856] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-primary-hover transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {busyLeadId === lead.id ? 'Preparing…' : lead.status === 'WON' || lead.status === 'LOST' ? 'Not eligible' : 'Create Contract'} <ArrowRight className="h-4 w-4" />
                       </button>
@@ -147,7 +147,7 @@ export const ContractLaunchPage: React.FC = () => {
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none focus:border-[#244A70] cursor-pointer"
+              className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none focus:border-focus cursor-pointer"
             >
               <option value={5}>5</option>
               <option value={10}>10</option>

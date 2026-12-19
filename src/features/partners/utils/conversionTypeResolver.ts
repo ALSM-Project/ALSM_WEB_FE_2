@@ -14,14 +14,14 @@ export const WORKSPACE_METADATA: Record<'PROGRAMS' | 'SCREENS', WorkspaceMetadat
   PROGRAMS: {
     type: 'PROGRAMS',
     title: 'Programs Workspace',
-    description: 'Analyze, convert, validate, and inspect legacy COBOL business logic programs.',
+    description: 'Analyze, convert, validate, and inspect legacy COBOL programs into Java Spring Boot services.',
     sourceLabel: 'COBOL Source',
     targetLabel: 'Java Spring Boot',
   },
   SCREENS: {
     type: 'SCREENS',
     title: 'Screens Workspace',
-    description: 'Analyze, convert, validate, and inspect legacy BMS/DSPF screen maps.',
+    description: 'Analyze, convert, validate, and inspect legacy BMS/DSPF screen maps into React components.',
     sourceLabel: 'BMS / DSPF Source',
     targetLabel: 'React Application',
   },

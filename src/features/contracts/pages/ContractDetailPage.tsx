@@ -1,3 +1,5 @@
+import { ContractBillingPanel } from '../components/ContractBillingPanel';
+import { BillingAmendmentEditor } from '../components/BillingAmendmentEditor';
 import { documentError, saveDocument, useDocumentPreview } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -13,11 +15,13 @@ import {
   ExternalLink,
   Building2,
   Clock,
+  Send,
 } from 'lucide-react';
 import { Button, Modal, toast } from '@/shared/ui';
 import { contractsApi } from '../api/contracts.api';
 import type { EnterpriseContract } from '../api/contracts.api';
 import { useNavigation } from '@/context/NavigationContext';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 
 const TABS = [
   { id: 'OVERVIEW', label: 'Overview & Parties' },
@@ -34,6 +38,9 @@ export const ContractDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { setCustomBreadcrumbs } = useNavigation();
+  const { user } = useAuth();
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
+  const [isDispatching, setIsDispatching] = useState(false);
 
   const [contract, setContract] = useState<EnterpriseContract | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -118,6 +125,26 @@ export const ContractDetailPage: React.FC = () => {
       toast.error(`Error signing: ${err?.message || 'Failed'}`, { title: 'Signing Error' });
     } finally {
       setIsSignSubmitting(false);
+    }
+  };
+
+  /** Platform Admin approves (if still in review) and dispatches the contract to the customer. */
+  const handleApproveAndSend = async () => {
+    if (!contract) return;
+    try {
+      setIsDispatching(true);
+      if (contract.lifecycleStatus === 'INTERNAL_REVIEW') {
+        await contractsApi.reviewContract(contract.id, 'APPROVE', 'Approved by Platform Administrator.');
+      }
+      await contractsApi.sendToCustomer(contract.id);
+      const fresh = await contractsApi.getContractById(contract.id);
+      if (fresh) setContract(fresh);
+      setActionSuccess('Contract sent to the customer. They can now view and sign it.');
+      toast.success('The customer can now view and sign this contract.', { title: 'Contract sent' });
+    } catch (err: any) {
+      toast.error(`Could not send contract: ${err?.message || 'Failed'}`, { title: 'Send failed' });
+    } finally {
+      setIsDispatching(false);
     }
   };
 
@@ -217,6 +244,33 @@ export const ContractDetailPage: React.FC = () => {
               ? 'FULLY SIGNED (Ready to Activate)'
               : contract.lifecycleStatus || contract.status}
           </span>
+
+          {contract.lifecycleStatus === 'INTERNAL_REVIEW' && !isPlatformAdmin && (
+            <button
+              type="button"
+              onClick={() => setIsReviewModalOpen(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Review contract
+            </button>
+          )}
+          {((contract.lifecycleStatus === 'INTERNAL_REVIEW' && isPlatformAdmin) ||
+            contract.lifecycleStatus === 'READY_FOR_SIGNATURE') && (
+            <button
+              type="button"
+              disabled={isDispatching}
+              onClick={() => void handleApproveAndSend()}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {isDispatching
+                ? 'Sending...'
+                : contract.lifecycleStatus === 'INTERNAL_REVIEW'
+                  ? 'Approve & Send to Customer'
+                  : 'Send to Customer'}
+            </button>
+          )}
 
           {/* Download PDF */}
           <button type="button"
@@ -335,7 +389,7 @@ export const ContractDetailPage: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-[#244A70] text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-xs'
                   : 'text-[#64748B] hover:text-[#17263A] hover:bg-slate-100'
               }`}
             >
@@ -504,51 +558,11 @@ export const ContractDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Payment Schedule Table */}
-            <div className="border-t border-[#DCE3EC] pt-4 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">Payment Tranches & Milestones</h4>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-[#DCE3EC] bg-slate-50 text-[11px] font-bold text-[#64748B]">
-                      <th className="py-2.5 px-3">Tranche</th>
-                      <th className="py-2.5 px-3">Milestone Description</th>
-                      <th className="py-2.5 px-3">Share (%)</th>
-                      <th className="py-2.5 px-3">Amount</th>
-                      <th className="py-2.5 px-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE3EC]">
-                    {(contract.paymentSchedule && contract.paymentSchedule.length > 0
-                      ? contract.paymentSchedule
-                      : [
-                          { installment: 'Advance', title: 'Contract Execution Deposit', percentage: 30, amount: (contract.totalValue || 750000000) * 0.3, status: 'PAID' },
-                          { installment: 'Tranche 2', title: 'Core Screen Synthesis & AST Validation', percentage: 40, amount: (contract.totalValue || 750000000) * 0.4, status: 'PENDING' },
-                          { installment: 'Final', title: 'Final Handover & Acceptance Sign-off', percentage: 30, amount: (contract.totalValue || 750000000) * 0.3, status: 'PENDING' },
-                        ]
-                    ).map((p, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/60">
-                        <td className="py-2.5 px-3 font-bold text-[#17263A]">{p.installment}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{p.title}</td>
-                        <td className="py-2.5 px-3 font-semibold">{p.percentage}%</td>
-                        <td className="py-2.5 px-3 font-mono font-bold text-[#244A70]">{p.amount.toLocaleString()} VND</td>
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              p.status === 'PAID'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {p.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            {contract.billingTerms ? <ContractBillingPanel contractId={contract.id}
+              after={(overview, refresh) => <BillingAmendmentEditor overview={overview} contractId={contract.id} refresh={refresh}
+                term={{ effectiveDate: contract.effectiveDate, endDate: contract.endDate }} />} /> :
+              <p className="text-sm text-slate-600">One-time payment. Refer to the issued invoice for payment status.</p>}
+
           </div>
         )}
 
@@ -582,7 +596,7 @@ export const ContractDetailPage: React.FC = () => {
                   href={preview.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-[#244A70] font-bold hover:underline inline-flex items-center gap-1"
+                  className="text-xs text-link font-bold hover:underline inline-flex items-center gap-1"
                 >
                   <span>Open in Full Tab</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -795,7 +809,7 @@ export const ContractDetailPage: React.FC = () => {
                 size="sm"
                 onClick={handleSignSubmit}
                 disabled={isSignSubmitting || !signerName.trim()}
-                className="bg-[#244A70] text-white"
+                className="bg-primary text-white"
               >
                 {isSignSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <PenTool className="w-3.5 h-3.5 shrink-0" />}<span>Affix Legal Signature</span>
               </Button>
@@ -845,7 +859,7 @@ export const ContractDetailPage: React.FC = () => {
                 size="sm"
                 onClick={handleReviewSubmit}
                 disabled={isReviewSubmitting}
-                className="bg-[#244A70] text-white"
+                className="bg-primary text-white"
               >
                 {isReviewSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <FileCheck className="w-3.5 h-3.5 shrink-0" />}<span>Confirm Legal Decision</span>
               </Button>
@@ -913,7 +927,7 @@ export const ContractDetailPage: React.FC = () => {
                 size="sm"
                 onClick={handleAmendSubmit}
                 disabled={isAmendSubmitting}
-                className="bg-[#244A70] text-white"
+                className="bg-primary text-white"
               >
                 {isAmendSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Plus className="w-3.5 h-3.5 shrink-0" />}<span>Attach Amendment</span>
               </Button>

@@ -93,10 +93,13 @@ describe('OrganizationUsagePage (Admin Cross-Organization Quota Monitoring)', ()
     vi.mocked(organizationUsageApi.getUsageSummary).mockResolvedValue(mockSummary);
     vi.mocked(organizationUsageApi.listOrganizationUsage).mockResolvedValue({
       items: [mockOrgItem],
-      total: 1,
-      page: 1,
       limit: 10,
-      totalPages: 1,
+      pagination: {
+        nextCursor: null,
+        previousCursor: null,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
       thresholds: mockSummary.thresholds,
       lastSyncTime: mockSummary.lastSyncTime,
     });

@@ -99,7 +99,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 
   return (
     <div className="p-3.5 bg-white border-t border-[#DCE3EC] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
         <span>
           Showing <strong>{startIndex + 1}</strong> to <strong>{endIndex}</strong> of{' '}
           <strong>{totalItems}</strong> {itemName}
@@ -162,14 +162,24 @@ async function downloadContractPdf(contract: EnterpriseContract) {
   }
 }
 
-export const EnterpriseQuotesPage: React.FC = () => {
+export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initialTab = 'OVERVIEW' }) => {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const canManageQuotes = hasPermission('billing.quotes.manage') || hasPermission('sales.leads.manage');
   const canManageContracts = hasPermission('sales.leads.manage') || hasPermission('sales.contracts.review') || true;
 
   // 7 Tabs
-  const [activeTab, setActiveTab] = useState<MainTab>('OVERVIEW');
+  const [activeTab, setActiveTab] = useState<MainTab>(initialTab);
+  const [isCompactTabs, setIsCompactTabs] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleResize = () => setIsCompactTabs(window.innerWidth < 1024);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Quotes State
   const [quotes, setQuotes] = useState<any[]>([]);
@@ -307,9 +317,20 @@ export const EnterpriseQuotesPage: React.FC = () => {
   const acceptedQuotes = quotes.filter((q) => q.status === 'ACCEPTED' || q.status === 'CONVERTED_TO_CONTRACT').length;
   const totalContracts = contracts.length;
 
-  const pendingSignatureList = contracts.filter(isContractPendingCustomerSign);
-  const activeContractsList = contracts.filter(isContractCustomerSigned);
-  const expiredContractsList = contracts.filter((c) => {
+  const sortedContracts = useMemo(() => {
+    return [...contracts].sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : NaN;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : NaN;
+      if (Number.isFinite(ta) && Number.isFinite(tb)) {
+        return ta - tb;
+      }
+      return 0;
+    });
+  }, [contracts]);
+
+  const pendingSignatureList = sortedContracts.filter(isContractPendingCustomerSign);
+  const activeContractsList = sortedContracts.filter(isContractCustomerSigned);
+  const expiredContractsList = sortedContracts.filter((c) => {
     const s = String(c.status || '').toUpperCase();
     const cs = String(c.contractStatus || '').toUpperCase();
     return s === 'EXPIRED' || s === 'TERMINATED' || cs === 'EXPIRED' || cs === 'TERMINATED';
@@ -411,7 +432,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
 
   // Filtered lists for the 7 tabs
   const pendingApprovalQuotes = quotes.filter((q) => q.status === 'PENDING_APPROVAL');
-  const pendingApprovalContracts = contracts.filter((c) => c.lifecycleStatus === 'INTERNAL_REVIEW' || c.status === 'DRAFT');
+  const pendingApprovalContracts = sortedContracts.filter((c) => c.lifecycleStatus === 'INTERNAL_REVIEW' || c.status === 'DRAFT');
 
   // Filtered contracts for the table
   const tableContracts = useMemo(() => {
@@ -420,8 +441,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
     if (activeTab === 'EXPIRED_TERMINATED') return expiredContractsList;
     if (contractSignatureFilter === 'SIGNED') return activeContractsList;
     if (contractSignatureFilter === 'UNSIGNED') return pendingSignatureList;
-    return contracts;
-  }, [activeTab, contractSignatureFilter, pendingSignatureList, activeContractsList, expiredContractsList, contracts]);
+    return sortedContracts;
+  }, [activeTab, contractSignatureFilter, pendingSignatureList, activeContractsList, expiredContractsList, sortedContracts]);
 
   // Paginated slices
   const paginatedPendingSignatures = useMemo(() => {
@@ -488,7 +509,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowWizard(true)}
-              className="inline-flex items-center gap-1.5 text-xs bg-white text-[#244A70] border-[#244A70]/40 hover:bg-blue-50"
+              className="inline-flex items-center gap-1.5 text-xs bg-white text-link border-[#244A70]/40 hover:bg-blue-50"
             >
               <Plus className="w-3.5 h-3.5" />
               Create Quote
@@ -499,8 +520,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => navigate('/sales/contracts/new')}
-              className="inline-flex items-center gap-1.5 text-xs bg-[#244A70] hover:bg-[#244A70] text-white shadow-xs"
+              onClick={() => navigate('/sales/contracts/launch')}
+              className="inline-flex items-center gap-1.5 text-xs bg-primary hover:bg-primary-hover text-white shadow-xs"
             >
               <FileCheck className="w-3.5 h-3.5" />
               Create Contract
@@ -531,12 +552,12 @@ export const EnterpriseQuotesPage: React.FC = () => {
       )}
 
       {/* ── 7 KPI Cards ───────────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3">
         {/* 1. Total Quotes */}
         <div
           onClick={() => setActiveTab('QUOTES')}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${
-            activeTab === 'QUOTES' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-brand-accent ${
+            activeTab === 'QUOTES' ? 'border-brand-accent ring-2 ring-focus/20' : 'border-slate-200'
           }`}
         >
           <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">
@@ -551,9 +572,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
         {/* 2. Pending Approval */}
         <div
           onClick={() => setActiveTab('PENDING_APPROVAL')}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${
-            activeTab === 'PENDING_APPROVAL' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${activeTab === 'PENDING_APPROVAL' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider block">
             Pending Approval
@@ -584,8 +604,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
             setActiveTab('CONTRACTS');
             setContractSignatureFilter('ALL');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-[#244A70] ${
-            activeTab === 'CONTRACTS' && contractSignatureFilter === 'ALL' ? 'border-[#244A70] ring-2 ring-[#244A70]/20' : 'border-slate-200'
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-brand-accent ${
+            activeTab === 'CONTRACTS' && contractSignatureFilter === 'ALL' ? 'border-brand-accent ring-2 ring-focus/20' : 'border-slate-200'
           }`}
         >
           <span className="text-xs font-semibold text-[#244A70] uppercase tracking-wider block">
@@ -602,9 +622,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
           onClick={() => {
             setActiveTab('PENDING_SIGNATURE');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${
-            activeTab === 'PENDING_SIGNATURE' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-amber-400 ${activeTab === 'PENDING_SIGNATURE' ? 'border-amber-400 ring-2 ring-amber-300/20 bg-amber-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider block">
             Awaiting Signature
@@ -620,9 +639,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
           onClick={() => {
             setActiveTab('ACTIVE_CONTRACTS');
           }}
-          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-emerald-500 ${
-            activeTab === 'ACTIVE_CONTRACTS' ? 'border-emerald-500 ring-2 ring-emerald-300/20 bg-emerald-50/20' : 'border-slate-200'
-          }`}
+          className={`p-4 rounded-xl border bg-white shadow-2xs space-y-1.5 cursor-pointer transition-all hover:border-emerald-500 ${activeTab === 'ACTIVE_CONTRACTS' ? 'border-emerald-500 ring-2 ring-emerald-300/20 bg-emerald-50/20' : 'border-slate-200'
+            }`}
         >
           <span className="text-xs font-semibold text-emerald-800 uppercase tracking-wider block">
             Active Contracts
@@ -649,58 +667,92 @@ export const EnterpriseQuotesPage: React.FC = () => {
       </div>
 
       {/* ── 7 Main Tabs ────────────────────────────────────────── */}
-      <div className="overflow-x-auto border-b border-[#DCE3EC]">
-        <div className="flex items-center gap-1.5 min-w-max pb-0.5">
-          {[
-            { id: 'OVERVIEW', label: 'Overview', count: null },
-            { id: 'QUOTES', label: 'Quotes', count: totalQuotes },
-            { id: 'CONTRACTS', label: 'Contracts', count: totalContracts },
-            { id: 'PENDING_APPROVAL', label: 'Pending Approval', count: pendingApprovals + pendingApprovalContracts.length },
-            { id: 'PENDING_SIGNATURE', label: 'Awaiting Signature', count: pendingSignatureList.length },
-            { id: 'ACTIVE_CONTRACTS', label: 'Active Contracts', count: activeContractsList.length },
-            { id: 'EXPIRED_TERMINATED', label: 'Expired / Terminated', count: expiredContractsList.length },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab.id as MainTab);
-                if (tab.id === 'PENDING_SIGNATURE') setContractSignatureFilter('UNSIGNED');
-                else if (tab.id === 'ACTIVE_CONTRACTS') setContractSignatureFilter('SIGNED');
-                else setContractSignatureFilter('ALL');
-              }}
-              className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeTab === tab.id
-                  ? 'border-[#244A70] text-[#244A70] font-bold'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>{tab.label}</span>
-              {tab.count !== null && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+      {(() => {
+        const tabItems: { id: MainTab; label: string; count: number | null }[] = [
+          { id: 'OVERVIEW', label: 'Overview', count: null },
+          { id: 'QUOTES', label: 'Quotes', count: totalQuotes },
+          { id: 'CONTRACTS', label: 'Contracts', count: totalContracts },
+          { id: 'PENDING_APPROVAL', label: 'Pending Approval', count: pendingApprovals + pendingApprovalContracts.length },
+          { id: 'PENDING_SIGNATURE', label: 'Awaiting Signature', count: pendingSignatureList.length },
+          { id: 'ACTIVE_CONTRACTS', label: 'Active Contracts', count: activeContractsList.length },
+          { id: 'EXPIRED_TERMINATED', label: 'Expired / Terminated', count: expiredContractsList.length },
+        ];
+
+        const handleTabSelect = (tabId: MainTab) => {
+          setActiveTab(tabId);
+          if (tabId === 'PENDING_SIGNATURE') setContractSignatureFilter('UNSIGNED');
+          else if (tabId === 'ACTIVE_CONTRACTS') setContractSignatureFilter('SIGNED');
+          else setContractSignatureFilter('ALL');
+        };
+
+        if (isCompactTabs) {
+          return (
+            <div className="pb-2 border-b border-[#DCE3EC]">
+              <label htmlFor="enterprise-quotes-tab-select" className="sr-only">
+                Select Quotes &amp; Contracts view
+              </label>
+              <select
+                id="enterprise-quotes-tab-select"
+                aria-label="Select Quotes & Contracts view"
+                value={activeTab}
+                onChange={(e) => handleTabSelect(e.target.value as MainTab)}
+                className="w-full h-9 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus cursor-pointer"
+              >
+                {tabItems.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {tab.label}
+                    {tab.count !== null ? ` (${tab.count})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        }
+
+        return (
+          <div className="overflow-x-auto border-b border-[#DCE3EC]">
+            <div className="flex items-center gap-1.5 min-w-max pb-0.5" role="tablist" aria-label="Quotes & Contracts views">
+              {tabItems.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  onClick={() => handleTabSelect(tab.id)}
+                  className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                     activeTab === tab.id
-                      ? 'bg-blue-100 text-[#244A70]'
-                      : 'bg-slate-100 text-slate-700'
+                      ? 'border-brand-accent text-link font-bold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
+                  <span>{tab.label}</span>
+                  {tab.count !== null && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                        activeTab === tab.id
+                          ? 'bg-blue-100 text-link'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── TAB 1: OVERVIEW DASHBOARD ────────────────────────────────────────── */}
       {activeTab === 'OVERVIEW' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             {/* Commercial Pipeline Funnel */}
-            <div className="rounded-2xl border border-[#DCE3EC] bg-white p-5 shadow-2xs space-y-4 md:col-span-2">
-              <div className="flex items-center justify-between border-b border-[#DCE3EC] pb-3">
+            <div className="rounded-2xl border border-[#DCE3EC] bg-white p-5 shadow-2xs space-y-4 xl:col-span-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE3EC] pb-3">
                 <h2 className="text-sm font-bold text-[#17263A] flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[#244A70]" />
+                  <TrendingUp className="w-4 h-4 text-[#244A70] shrink-0" />
                   Commercial Conversion Pipeline
                 </h2>
                 <span className="text-xs font-bold text-emerald-800">
@@ -708,8 +760,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-[#DCE3EC]">
-                <div className="sm:pr-5 space-y-1.5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-0 md:divide-x md:divide-[#DCE3EC]">
+                <div className="md:pr-5 space-y-1.5">
                   <span className="text-xs text-slate-600 uppercase tracking-wider block font-semibold">
                     1. Proposed Quotes
                   </span>
@@ -717,15 +769,15 @@ export const EnterpriseQuotesPage: React.FC = () => {
                   <span className="text-xs text-slate-600 font-medium block">{formatVnd(totalPipelineValue)}</span>
                 </div>
 
-                <div className="sm:px-5 space-y-1.5">
+                <div className="md:px-5 space-y-1.5">
                   <span className="text-xs text-amber-800 uppercase tracking-wider block font-semibold">
                     2. Awaiting Signature
                   </span>
                   <div className="text-xl font-bold text-amber-950">{pendingSignatureContracts} contracts</div>
-                  <span className="text-xs text-amber-800 font-medium block">Awaiting customer countersign</span>
+                  <span className="text-xs text-amber-800 font-medium block">Customer signature required</span>
                 </div>
 
-                <div className="sm:pl-5 space-y-1.5">
+                <div className="md:pl-5 space-y-1.5">
                   <span className="text-xs text-emerald-800 uppercase tracking-wider block font-semibold">
                     3. Executed & Active MSAs
                   </span>
@@ -735,14 +787,11 @@ export const EnterpriseQuotesPage: React.FC = () => {
               </div>
 
               <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <span className="text-slate-600 font-medium">
-                  Quick Actions: Start a new proposal for an existing CRM lead or jump straight to contract management.
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Button variant="secondary" size="sm" onClick={() => setActiveTab('QUOTES')} className="text-xs px-3 shadow-2xs">
                     Browse Quotes
                   </Button>
-                  <Button variant="primary" size="sm" onClick={() => setActiveTab('CONTRACTS')} className="text-xs px-3 bg-[#244A70] shadow-2xs">
+                  <Button variant="primary" size="sm" onClick={() => setActiveTab('CONTRACTS')} className="text-xs px-3 bg-primary shadow-2xs">
                     Browse Contracts
                   </Button>
                 </div>
@@ -820,26 +869,26 @@ export const EnterpriseQuotesPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    <th className="py-3.5 px-5">Customer / Organization</th>
-                    <th className="py-3.5 px-5">Contract Number</th>
-                    <th className="py-3.5 px-5">Plan & Service Model</th>
-                    <th className="py-3.5 px-5">Contract Value</th>
-                    <th className="py-3.5 px-5">Signature Status</th>
-                    <th className="py-3.5 px-5">Created Date</th>
-                    <th className="py-3.5 px-5 text-right">Actions</th>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                    <th className="py-3 px-4 text-left whitespace-nowrap">Customer / Organization</th>
+                    <th className="py-3 px-4 text-left whitespace-nowrap">Contract Number</th>
+                    <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Plan & Service Model</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Contract Value</th>
+                    <th className="hidden sm:table-cell py-3 px-4 text-center whitespace-nowrap">Signature Status</th>
+                    <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Created Date</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {contractsLoading && contracts.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
                         Loading contracts in signature routing...
                       </td>
                     </tr>
                   ) : pendingSignatureList.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-10 text-center text-slate-500">
                         <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
                         <p className="font-semibold text-slate-800">All customers have executed their contracts!</p>
                         <p className="text-xs text-slate-500 mt-1">There are no contracts currently pending customer signature.</p>
@@ -849,7 +898,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                     paginatedPendingSignatures.map((c) => (
                       <tr key={c.id} className="hover:bg-amber-50/20 transition-colors">
                         {/* Customer */}
-                        <td className="py-4 px-5">
+                        <td className="py-3 px-4 align-middle">
                           <div className="font-bold text-slate-900 flex items-center gap-1.5">
                             <Building2 className="w-4 h-4 text-slate-500 shrink-0" />
                             {c.customer?.companyName || c.organizationName || c.customer?.representativeName || 'Enterprise Customer'}
@@ -863,7 +912,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* Contract Number */}
-                        <td className="py-4 px-5 font-mono font-bold text-[#244A70]">
+                        <td className="py-3 px-4 align-middle font-mono font-bold text-[#244A70] whitespace-nowrap">
                           <span
                             onClick={() => navigate(`/sales/contracts/${c.id}`)}
                             className="cursor-pointer hover:underline"
@@ -874,31 +923,31 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* Plan & Service */}
-                        <td className="py-4 px-5">
-                          <div className="font-semibold text-slate-800">{c.plan || 'Enterprise Modernization'}</div>
-                          <span className="text-xs text-slate-600">
-                            {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Modernization Services' : 'Platform-Based Modernization'}
+                        <td className="hidden xl:table-cell py-3 px-4 align-middle text-left">
+                          <div className="font-semibold text-slate-800 whitespace-nowrap">{c.plan || 'Enterprise Modernization'}</div>
+                          <span className="text-xs text-slate-600 whitespace-nowrap">
+                            {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Services' : 'Self-Service'}
                           </span>
                         </td>
 
                         {/* Total Value */}
-                        <td className="py-4 px-5 font-mono font-bold text-slate-900">
+                        <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap font-mono font-bold text-slate-900">
                           {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
                         </td>
 
                         {/* Signature Status */}
-                        <td className="py-4 px-5">
+                        <td className="hidden sm:table-cell py-3 px-4 align-middle text-center whitespace-nowrap">
                           {getSignatureBadge(c)}
                         </td>
 
                         {/* Created Date */}
-                        <td className="py-4 px-5 font-mono text-xs text-slate-600">
+                        <td className="hidden xl:table-cell py-3 px-4 align-middle text-left tabular-nums whitespace-nowrap font-mono text-xs text-slate-600">
                           {c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-US') : 'Recent'}
                         </td>
 
                         {/* Actions */}
-                        <td className="py-4 px-5 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -923,7 +972,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                               variant="primary"
                               size="sm"
                               onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="bg-[#244A70] hover:bg-[#244A70] text-white text-xs px-3"
+                              className="bg-primary hover:bg-primary-hover text-white text-xs px-3"
                             >
                               <PenTool className="w-3.5 h-3.5 shrink-0" />
                               <span>Review & Sign</span>
@@ -988,25 +1037,25 @@ export const EnterpriseQuotesPage: React.FC = () => {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    <th className="py-3.5 px-5">Customer / Organization</th>
-                    <th className="py-3.5 px-5">Contract Number</th>
-                    <th className="py-3.5 px-5">Plan & Quota</th>
-                    <th className="py-3.5 px-5">Contract Value</th>
-                    <th className="py-3.5 px-5">Signature Verification</th>
-                    <th className="py-3.5 px-5">Term & Validity</th>
-                    <th className="py-3.5 px-5 text-right">Actions</th>
+                    <th className="py-3.5 px-4 sm:px-5">Customer / Organization</th>
+                    <th className="py-3.5 px-4 sm:px-5">Contract Number</th>
+                    <th className="hidden xl:table-cell py-3.5 px-4 sm:px-5">Plan & Quota</th>
+                    <th className="py-3.5 px-4 sm:px-5">Contract Value</th>
+                    <th className="hidden sm:table-cell py-3.5 px-4 sm:px-5">Signature Verification</th>
+                    <th className="hidden xl:table-cell py-3.5 px-4 sm:px-5">Term & Validity</th>
+                    <th className="py-3.5 px-4 sm:px-5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {contractsLoading && contracts.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
                         Loading executed contracts...
                       </td>
                     </tr>
                   ) : activeContractsList.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-10 text-center text-slate-500">
                         No active executed contracts found.
                       </td>
                     </tr>
@@ -1039,7 +1088,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* Plan */}
-                        <td className="py-4 px-5">
+                        <td className="hidden xl:table-cell py-4 px-4 sm:px-5">
                           <div className="font-semibold text-slate-800">{c.plan || 'Enterprise Modernization'}</div>
                           <span className="text-xs font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold inline-block mt-0.5">
                             {c.scope?.screensQuota || c.screensQuota || 100} screens
@@ -1047,12 +1096,12 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* Value */}
-                        <td className="py-4 px-5 font-mono font-bold text-emerald-800">
+                        <td className="py-4 px-4 sm:px-5 font-mono font-bold text-emerald-800">
                           {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
                         </td>
 
                         {/* Signature Status */}
-                        <td className="py-4 px-5">
+                        <td className="hidden sm:table-cell py-4 px-4 sm:px-5">
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                             Fully Countersigned • VNPT-CA
@@ -1060,7 +1109,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* Dates */}
-                        <td className="py-4 px-5 font-mono text-xs text-slate-700">
+                        <td className="hidden xl:table-cell py-4 px-4 sm:px-5 font-mono text-xs text-slate-700">
                           <div>Effective: {c.effectiveDate ? new Date(c.effectiveDate).toLocaleDateString('en-US') : 'Immediate'}</div>
                           <div className="text-xs text-slate-500 mt-0.5">
                             Expires: {c.endDate ? new Date(c.endDate).toLocaleDateString('en-US') : '12 months'}
@@ -1068,8 +1117,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* Actions */}
-                        <td className="py-4 px-5 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="align-middle py-4 px-5 text-center">
+                          <div className="flex items-center justify-center gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -1085,7 +1134,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                               variant="outline"
                               size="sm"
                               onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="text-xs px-3 text-[#244A70] border-[#244A70]/40 hover:bg-blue-50"
+                              className="text-xs px-3 text-link border-[#244A70]/40 hover:bg-blue-50"
                             >
                               Details
                             </Button>
@@ -1118,22 +1167,22 @@ export const EnterpriseQuotesPage: React.FC = () => {
         <div className="space-y-4">
           {/* Quotes Filter Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-slate-200 shadow-2xs">
-            <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md relative">
+            <form noValidate onSubmit={handleSearchSubmit} className="flex-1 max-w-md relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none shrink-0" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search quote number, customer, organization, email..."
-                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </form>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <select
                 value={serviceTypeFilter}
                 onChange={(e) => setServiceTypeFilter(e.target.value)}
-                className="h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Service Plans</option>
                 <option value="SELF_SERVICE">Platform-Based Modernization</option>
@@ -1144,7 +1193,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="DRAFT">Draft</option>
@@ -1172,19 +1221,19 @@ export const EnterpriseQuotesPage: React.FC = () => {
                     <th className="py-3.5 px-4 min-w-[110px]">Valid Until</th>
                     <th className="py-3.5 px-4 min-w-[150px]">Sales Representative</th>
                     <th className="py-3.5 px-4 min-w-[130px]">Status</th>
-                    <th className="py-3.5 px-4 text-right min-w-[140px]">Actions</th>
+                    <th className="py-3.5 px-4 text-center min-w-[140px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loading && quotes.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-slate-500">
+                      <td colSpan={10} className="align-middle py-8 text-center text-slate-500">
                         Loading commercial quotations...
                       </td>
                     </tr>
                   ) : quotesList.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-slate-500">
+                      <td colSpan={10} className="align-middle py-8 text-center text-slate-500">
                         No quotes found matching criteria.
                       </td>
                     </tr>
@@ -1243,8 +1292,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* 10. Actions */}
-                        <td className="py-4 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="align-middle py-4 px-4 text-center">
+                          <div className="flex items-center justify-center gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -1262,7 +1311,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                                 onClick={() => handleConvertToContractWizard(q)}
                                 disabled={q.status === 'PENDING_APPROVAL'}
                                 title={q.status === 'PENDING_APPROVAL' ? 'Discount requires approval' : 'Convert quote to enterprise contract'}
-                                className="bg-[#244A70] hover:bg-[#244A70] text-white text-xs px-3 py-1"
+                                className="bg-primary hover:bg-primary-hover text-white text-xs px-3 py-1"
                               >
                                 Convert to Contract
                               </Button>
@@ -1306,13 +1355,13 @@ export const EnterpriseQuotesPage: React.FC = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search contract number, title, customer legal entity..."
-                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full h-8 pl-9 pr-4 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-focus"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Quick Filter Buttons without nested card look */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button
                   variant={contractSignatureFilter === 'ALL' ? 'secondary' : 'outline'}
                   size="sm"
@@ -1356,8 +1405,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => navigate('/sales/contracts/new')}
-                className="h-8 bg-[#244A70] hover:bg-[#1B3856] text-white text-xs px-3 inline-flex items-center gap-1.5 shadow-xs"
+                onClick={() => navigate('/sales/contracts/launch')}
+                className="h-8 bg-primary hover:bg-primary-hover text-white text-xs px-3 inline-flex items-center gap-1.5 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Create Contract</span>
@@ -1383,19 +1432,19 @@ export const EnterpriseQuotesPage: React.FC = () => {
                     <th className="py-3.5 px-4 min-w-[120px]">Expiration Date</th>
                     <th className="py-3.5 px-4 min-w-[170px]">Signature Status</th>
                     <th className="py-3.5 px-4 min-w-[120px]">Contract Status</th>
-                    <th className="py-3.5 px-4 text-right min-w-[130px]">Actions</th>
+                    <th className="py-3.5 px-4 text-center min-w-[130px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {contractsLoading && contracts.length === 0 ? (
                     <tr>
-                      <td colSpan={13} className="py-8 text-center text-slate-500">
+                      <td colSpan={13} className="align-middle py-8 text-center text-slate-500">
                         Loading legal enterprise contracts...
                       </td>
                     </tr>
                   ) : tableContracts.length === 0 ? (
                     <tr>
-                      <td colSpan={13} className="py-8 text-center text-slate-500">
+                      <td colSpan={13} className="align-middle py-8 text-center text-slate-500">
                         No contracts found in this category.
                       </td>
                     </tr>
@@ -1481,8 +1530,8 @@ export const EnterpriseQuotesPage: React.FC = () => {
                         </td>
 
                         {/* 13. Actions */}
-                        <td className="py-4 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="align-middle py-4 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-center gap-1.5">
                             {isContractPendingCustomerSign(c) && (
                               <Button
                                 variant="outline"
@@ -1490,6 +1539,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                                 onClick={() => handleCopySigningLink(c)}
                                 className="text-xs px-2 py-1 text-slate-700 border-slate-300 hover:bg-slate-50"
                                 title="Copy e-signature link to clipboard"
+                                aria-label={`Copy e-signature link for ${c.contractNumber}`}
                               >
                                 {copiedContractId === c.id ? (
                                   <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1513,6 +1563,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
                               onClick={() => void downloadContractPdf(c)}
                               className="w-7 h-7 p-0 text-slate-700 border-slate-300 hover:bg-slate-50 inline-flex items-center justify-center"
                               title="Download certified PDF agreement"
+                              aria-label={`Download PDF for ${c.contractNumber}`}
                             >
                               <Download className="w-3.5 h-3.5 shrink-0" />
                             </Button>
@@ -1538,7 +1589,7 @@ export const EnterpriseQuotesPage: React.FC = () => {
             )}
           </div>
         </div>
-      )}
+        )}
 
       {/* Quote Preview Modal */}
       {previewQuote && (

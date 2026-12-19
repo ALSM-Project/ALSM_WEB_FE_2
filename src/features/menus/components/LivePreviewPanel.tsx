@@ -839,7 +839,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <select
                 value={previewContractType}
                 onChange={(e) => setPreviewContractType(e.target.value)}
-                className="w-full text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-1 focus:ring-[#244A70] font-medium"
+                className="w-full text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-1 focus:ring-focus font-medium"
               >
                 <option value="ALL">All Contracts</option>
                 <option value="SELF_SERVICE">Platform-Based Modernization</option>
@@ -855,7 +855,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <select
                 value={previewRole}
                 onChange={(e) => handleRoleChange(e.target.value)}
-                className="w-full text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#244A70] font-bold focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#244A70] font-bold focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 {(APP_ROLES[selectedApp] || []).map((r) => (
                   <option key={r.value} value={r.value}>

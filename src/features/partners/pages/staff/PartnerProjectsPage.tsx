@@ -260,13 +260,9 @@ export const PartnerProjectsPage: React.FC = () => {
       {/* 1. Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#17263A] mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#17263A]">
             Partner Projects
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Managed Modernization Services (Contract Type 2) programs & projects
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -279,7 +275,10 @@ export const PartnerProjectsPage: React.FC = () => {
           </Link>
 
           <button
-            onClick={loadData}
+            onClick={() => {
+              partnersApi.invalidateCache?.();
+              void loadData();
+            }}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loading ? 'animate-spin text-[#244A70]' : ''}`} />
@@ -308,7 +307,7 @@ export const PartnerProjectsPage: React.FC = () => {
               onClick={() => setIsCreateModalOpen(true)}
               disabled={isSupportReadOnly}
               title={isSupportReadOnly ? 'Disabled in Read-Only Support View' : 'Create new partner project'}
-              className="text-xs flex items-center gap-1.5 bg-[#244A70] hover:bg-[#244A70] shadow-2xs disabled:opacity-50"
+              className="text-xs flex items-center gap-1.5 bg-primary hover:bg-[#244A70] shadow-2xs disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
               New Partner Project
@@ -368,7 +367,7 @@ export const PartnerProjectsPage: React.FC = () => {
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') setStatusFilter('ACTIVE');
           }}
-          className={`bg-white rounded-lg border p-4 shadow-xs cursor-pointer transition-all hover:border-blue-500 ${
+          className={`bg-white rounded-lg border p-4 shadow-xs cursor-pointer transition-all hover:border-brand-muted ${
             statusFilter === 'ACTIVE'
               ? 'border-blue-500 ring-2 ring-blue-400/20 bg-blue-50/10'
               : 'border-[#DCE3EC]'
@@ -498,7 +497,7 @@ export const PartnerProjectsPage: React.FC = () => {
               {[
                 { key: 'ALL', label: 'All Pipelines' },
                 { key: 'BMS_DSPF_TO_FRONTEND', label: 'BMS/DSPF to React' },
-                { key: 'COBOL_TO_JAVA', label: 'COBOL to Java 17' },
+                { key: 'COBOL_TO_JAVA', label: 'COBOL to Java' },
               ].map((p) => (
                 <button
                   key={p.key}
@@ -506,7 +505,7 @@ export const PartnerProjectsPage: React.FC = () => {
                   onClick={() => setTypeFilter(p.key as any)}
                   className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
                     typeFilter === p.key
-                      ? 'bg-[#244A70] text-white font-semibold'
+                      ? 'bg-primary text-white font-semibold'
                       : 'bg-white border border-[#DCE3EC] text-slate-600 hover:text-[#17263A] font-medium'
                   }`}
                 >
@@ -528,20 +527,20 @@ export const PartnerProjectsPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="alsm-table w-full text-xs text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-3.5 px-4">Project & Stack</th>
-                <th className="py-3.5 px-4">Associated Partner</th>
-                <th className="py-3.5 px-4">Supervising Lead</th>
-                <th className="py-3.5 px-4">Allocated Staff</th>
-                <th className="py-3.5 px-4">Conversion Progress</th>
-                <th className="py-3.5 px-4">Status & Delivery</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                <th className="py-3 px-4 text-left whitespace-nowrap">Project & Stack</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Associated Partner</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Supervising Lead</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Allocated Staff</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Conversion Progress</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status & Delivery</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#8491A3]">
+                  <td colSpan={7} className="align-middle py-12 text-center text-[#8491A3]">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Loading partner modernization projects...</span>
@@ -550,7 +549,7 @@ export const PartnerProjectsPage: React.FC = () => {
                 </tr>
               ) : filteredProjects.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#8491A3]">
+                  <td colSpan={7} className="align-middle py-12 text-center text-[#8491A3]">
                     <FolderKanban className="w-8 h-8 mx-auto text-[#8491A3]/40 mb-2" />
                     No partner projects found matching the filter criteria.
                   </td>
@@ -565,20 +564,20 @@ export const PartnerProjectsPage: React.FC = () => {
                       title="Click to open Conversion Workspace"
                     >
                       {/* Project Name & Target Framework */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle">
                         <div className="font-semibold text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-center gap-1.5 flex-wrap">
                           <span>{p.name}</span>
                           {p.isDemo && (
-                            <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                            <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 whitespace-nowrap">
                               DEMO SANDBOX
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
-                            {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL -> Java' : 'BMS/DSPF -> React'}
+                          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
+                            {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                           </span>
-                          <span className="text-xs text-slate-600 font-mono font-medium">{p.id}</span>
+                          <span className="text-xs text-slate-600 font-mono font-medium whitespace-nowrap">{p.id}</span>
                         </div>
                         <p className="text-xs text-slate-600 font-medium mt-0.5 truncate max-w-xs">
                           {p.targetFramework}
@@ -586,21 +585,21 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Associated Partner */}
-                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 align-middle text-left" onClick={(e) => e.stopPropagation()}>
                         <Link
                           to={`/partners/${p.partnerId}`}
-                          className="font-semibold text-[#17263A] hover:text-[#244A70] flex items-center gap-1"
+                          className="font-semibold text-[#17263A] hover:text-link-hover inline-flex items-center gap-1 whitespace-nowrap"
                         >
                           <Building2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
                           <span>{p.partnerName}</span>
                         </Link>
-                        <span className="text-xs font-mono text-slate-600 font-medium block mt-0.5">
+                        <span className="text-xs font-mono text-slate-600 font-medium block mt-0.5 whitespace-nowrap">
                           {p.partnerId}
                         </span>
                       </td>
 
                       {/* Supervising Team Lead */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                         {p.assignedTeamLeadName ? (
                           <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded-full bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
@@ -611,15 +610,15 @@ export const PartnerProjectsPage: React.FC = () => {
                             </span>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
-                            <AlertCircle className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                             Awaiting Lead
                           </span>
                         )}
                       </td>
 
                       {/* Allocated Conversion Staff */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
                         {p.assignedStaffName ? (
                           <div className="flex items-center gap-1.5">
                             <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
@@ -633,11 +632,11 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Conversion Progress */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1 min-w-[140px] max-w-[180px]">
+                      <td className="py-3 px-4 align-middle text-right tabular-nums">
+                        <div className="space-y-1 min-w-[140px] max-w-[180px] ml-auto">
                           {(p.screensTotal > 0 || p.programsTotal > 0) ? (
                             <>
-                              <div className="flex items-center justify-between text-xs text-slate-600 font-medium mb-0.5">
+                              <div className="flex items-center justify-end text-xs text-slate-600 font-medium mb-0.5 tabular-nums whitespace-nowrap">
                                 <span>
                                   {p.screensTotal > 0 && `${p.screensCompleted}/${p.screensTotal} screens`}
                                   {p.screensTotal > 0 && p.programsTotal > 0 && ' · '}
@@ -659,24 +658,24 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Status & Delivery */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                        <div className="inline-flex flex-col items-center gap-1">
                           <PartnerStatusBadge status={p.status} />
                           {p.isExported && (
-                            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                               Export Delivered
                             </div>
                           )}
-                          <div className="text-xs text-slate-600 font-medium">
+                          <div className="text-[11px] text-slate-500 font-medium tabular-nums whitespace-nowrap">
                             Updated: {new Date(p.lastUpdated).toLocaleDateString()}
                           </div>
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center gap-1.5 flex-wrap">
                           <Link
                             to={`/partners/projects/${p.id}/workspace?tab=files`}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition-colors shadow-2xs"
@@ -688,7 +687,7 @@ export const PartnerProjectsPage: React.FC = () => {
 
                           <Link
                             to={`/partners/projects/${p.id}/workspace`}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-[#244A70] text-white text-xs font-medium hover:bg-[#244A70] transition-colors shadow-xs"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-primary text-white text-xs font-medium hover:bg-primary-hover transition-colors shadow-xs"
                             title="Open Full Conversion Workspace"
                           >
                             <Play className="w-3 h-3" />

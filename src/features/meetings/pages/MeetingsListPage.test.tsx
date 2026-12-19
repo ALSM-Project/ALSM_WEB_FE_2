@@ -95,7 +95,8 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
   it('renders meetings grid with meeting cards and KPIs when data loaded', async () => {
     vi.mocked(meetingsApi.list).mockResolvedValue({
       items: mockMeetings,
-      total: 2,
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
     });
 
     renderComponent();
@@ -114,7 +115,8 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
   it('renders empty state when no meetings exist', async () => {
     vi.mocked(meetingsApi.list).mockResolvedValue({
       items: [],
-      total: 0,
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
     });
 
     renderComponent();
@@ -138,7 +140,11 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
     const retryBtn = screen.getByRole('button', { name: /try again/i });
     expect(retryBtn).toBeInTheDocument();
 
-    vi.mocked(meetingsApi.list).mockResolvedValue({ items: mockMeetings, total: 2 });
+    vi.mocked(meetingsApi.list).mockResolvedValue({
+      items: mockMeetings,
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
     fireEvent.click(retryBtn);
 
     await waitFor(() => {
@@ -147,7 +153,11 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
   });
 
   it('navigates to create meeting page when create button clicked', async () => {
-    vi.mocked(meetingsApi.list).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(meetingsApi.list).mockResolvedValue({
+      items: [],
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
 
     renderComponent();
 
@@ -162,7 +172,11 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
   });
 
   it('filters meetings when filter tab clicked', async () => {
-    vi.mocked(meetingsApi.list).mockResolvedValue({ items: mockMeetings, total: 2 });
+    vi.mocked(meetingsApi.list).mockResolvedValue({
+      items: mockMeetings,
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
 
     renderComponent();
 
@@ -185,7 +199,11 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
       },
     });
 
-    vi.mocked(meetingsApi.list).mockResolvedValue({ items: mockMeetings, total: 2 });
+    vi.mocked(meetingsApi.list).mockResolvedValue({
+      items: mockMeetings,
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
 
     renderComponent();
 
@@ -206,7 +224,11 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
   });
 
   it('opens meeting detail modal when a meeting card is clicked', async () => {
-    vi.mocked(meetingsApi.list).mockResolvedValue({ items: mockMeetings, total: 2 });
+    vi.mocked(meetingsApi.list).mockResolvedValue({
+      items: mockMeetings,
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
 
     renderComponent();
 
@@ -227,7 +249,11 @@ describe('MeetingsListPage (UC-43 Frontend)', () => {
   });
 
   it('opens delete confirmation dialog and deletes meeting when confirmed', async () => {
-    vi.mocked(meetingsApi.list).mockResolvedValue({ items: mockMeetings, total: 2 });
+    vi.mocked(meetingsApi.list).mockResolvedValue({
+      items: mockMeetings,
+      limit: 10,
+      pagination: { nextCursor: null, previousCursor: null, hasNextPage: false, hasPreviousPage: false },
+    });
     vi.mocked(meetingsApi.delete).mockResolvedValue({ success: true, message: 'Deleted' });
 
     renderComponent();

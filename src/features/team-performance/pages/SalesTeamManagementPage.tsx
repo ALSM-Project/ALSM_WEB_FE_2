@@ -165,10 +165,10 @@ export default function SalesTeamManagementPage() {
     || (mode === 'create' && (!teamName.trim() || !managerId));
 
   return <div className="space-y-6">
-    <PageHeader title="Manage Sales Teams" subtitle="Add internal Sales users to a Sales Team so their leads can be used for contracts." />
+    <PageHeader title="Manage Sales Teams" />
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-slate-600">This page uses the organization associated with your internal staff account. Customer organizations shown in Organisation Directory are a separate scope.</p>
-      <Link to="/team-performance" className="text-sm font-medium text-blue-700 underline">Back to Team Performance</Link>
+      <Link to="/team-performance" className="text-sm font-medium text-link underline">Back to Team Performance</Link>
     </div>
 
     {isLoading && <Card><p role="status">Checking your access…</p></Card>}
@@ -176,7 +176,7 @@ export default function SalesTeamManagementPage() {
     {!isLoading && user?.isActive && !hasPermission('users.manage') && <Card className="space-y-3">
       <p className="font-semibold">Your account can create contracts, but cannot manage Sales Team membership.</p>
       <p className="text-sm text-slate-600">Ask an Owner/Admin of your internal organization who has users.manage to add the salesperson assigned to the Lead. The customer Lead account cannot manage an internal Sales Team.</p>
-      <Link to="/sales/contracts" className="inline-flex w-fit rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Return to Contracts &amp; E-Sign</Link>
+      <Link to="/sales/contracts" className="inline-flex w-fit rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Return to Contracts &amp; E-Sign</Link>
     </Card>}
 
     {canManage && <>
@@ -192,7 +192,7 @@ export default function SalesTeamManagementPage() {
       {!teams.isFetching && !teams.isError && !members.isFetching && !members.isError && memberOptions.length === 0 && <Card><p role="status">This organization has no active members to assign.</p></Card>}
 
       {!teams.isFetching && !teams.isError && !members.isFetching && !members.isError && memberOptions.length > 0 && <Card className="space-y-5">
-        <p className="text-sm text-slate-600">Only active members of your current organization are listed here.</p>
+        <p className="text-sm text-slate-600">Add sales staff so their leads can be used for contracts. Only active members of your current organization are listed here.</p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Sales Team action">
           <Button type="button" variant={mode === 'existing' ? 'primary' : 'outline'} onClick={() => handleModeChange('existing')}>Add to an existing team</Button>
           <Button type="button" variant={mode === 'create' ? 'primary' : 'outline'} onClick={() => handleModeChange('create')}>Create a new team</Button>

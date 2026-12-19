@@ -108,7 +108,7 @@ export const MeetingCard: React.FC<MeetingCardProps> = ({
       variant="default"
       padding="md"
       onClick={() => onSelect?.(meeting)}
-      className="border border-[#DCE3EC] rounded-2xl hover:border-[#244A70] hover:shadow-md transition-all duration-200 bg-white shadow-2xs flex flex-col justify-between cursor-pointer group"
+      className="border border-[#DCE3EC] rounded-2xl hover:border-brand-accent hover:shadow-md transition-all duration-200 bg-white shadow-2xs flex flex-col justify-between cursor-pointer group"
       id={`meeting-card-${meeting.id}`}
     >
       <div>
@@ -124,7 +124,7 @@ export const MeetingCard: React.FC<MeetingCardProps> = ({
                 type="button"
                 onClick={handleEdit}
                 title="Edit meeting"
-                className="p-1 rounded-md text-slate-400 hover:text-[#244A70] hover:bg-blue-50 transition-colors opacity-70 group-hover:opacity-100"
+                className="p-1 rounded-md text-slate-400 hover:text-link-hover hover:bg-blue-50 transition-colors opacity-70 group-hover:opacity-100"
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>

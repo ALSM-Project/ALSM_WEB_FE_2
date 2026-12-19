@@ -36,6 +36,7 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
       'sales.discounts.reject',
     ];
     vi.spyOn(crmApi, 'getReports').mockImplementation(async (filters) => crmStore.getReports(filters));
+    vi.spyOn(crmApi, 'getTeamPerformance').mockImplementation(async (filters) => crmStore.getTeamPerformance(filters));
     vi.spyOn(crmApi, 'getPendingDiscounts').mockImplementation(async () => crmStore.getPendingDiscounts());
     vi.spyOn(crmApi, 'reviewDiscount').mockImplementation(async (request) => {
       crmStore.reviewDiscount({
@@ -177,8 +178,10 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
         expect(screen.getByText('Representative Scorecard & Output')).toBeInTheDocument();
       });
 
-      // Check manager scope banner
-      expect(screen.getByText(/Alex Mercer \(Sales Manager\)/)).toBeInTheDocument();
+      // Check compact manager scope indicator in filter toolbar
+      const scopeChip = screen.getByTitle(/Manager Visibility Scope: Alex Mercer/);
+      expect(scopeChip).toHaveTextContent('Scope: Sales Team');
+      expect(screen.queryByLabelText('Region Filter')).not.toBeInTheDocument();
 
       // Verify representative rows (use getAllByText as they also appear in options/chart)
       expect(screen.getAllByText('Sarah Jenkins').length).toBeGreaterThan(0);
@@ -436,7 +439,7 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
 
       // Modal should be visible
       await waitFor(() => {
-        expect(screen.getByRole('heading', { level: 2, name: /commercial discount request/i })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Request discount' })).toBeInTheDocument();
       });
 
       // Fill in discount reason

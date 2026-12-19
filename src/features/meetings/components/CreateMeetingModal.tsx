@@ -272,7 +272,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Create Online Meeting Room" maxWidth="2xl">
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
         {globalError && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
@@ -303,7 +303,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Outline sprint goals, discussion topics, code review checklists..."
-            className={`w-full p-2.5 rounded-xl border text-xs text-[#17263A] focus:outline-none focus:ring-2 focus:ring-[#244A70] ${
+            className={`w-full p-2.5 rounded-xl border text-xs text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus ${
               errors.description ? 'border-rose-400 bg-rose-50/30' : 'border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white'
             }`}
           />
@@ -337,7 +337,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
                   key={mins}
                   type="button"
                   onClick={() => applyDuration(mins)}
-                  className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white border border-[#DCE3EC] text-[#8491A3] hover:border-[#244A70] hover:text-[#244A70] cursor-pointer"
+                  className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white border border-[#DCE3EC] text-[#8491A3] hover:border-brand-accent hover:text-link-hover cursor-pointer"
                 >
                   +{mins}m
                 </button>
@@ -352,7 +352,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
                 type="datetime-local"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-1 focus:ring-focus"
               />
               {errors.startTime && <p className="text-[11px] text-rose-600 mt-1">{errors.startTime}</p>}
             </div>
@@ -363,7 +363,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
                 type="datetime-local"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-1 focus:ring-focus"
               />
               {errors.endTime && <p className="text-[11px] text-rose-600 mt-1">{errors.endTime}</p>}
             </div>
@@ -381,7 +381,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
               onClick={() => setMode('auto')}
               className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-all cursor-pointer ${
                 mode === 'auto'
-                  ? 'border-[#244A70] bg-blue-50/60 text-[#244A70]'
+                  ? 'border-[#244A70] bg-blue-50/60 text-link'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
               }`}
             >
@@ -397,7 +397,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
               onClick={() => setMode('custom')}
               className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-all cursor-pointer ${
                 mode === 'custom'
-                  ? 'border-[#244A70] bg-blue-50/60 text-[#244A70]'
+                  ? 'border-[#244A70] bg-blue-50/60 text-link'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
               }`}
             >
@@ -439,7 +439,7 @@ export const CreateMeetingModal: React.FC<CreateMeetingModalProps> = ({
                 }
               }}
               placeholder="e.g. engineer@alsm.io"
-              className="flex-1 text-xs p-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+              className="flex-1 text-xs p-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-1 focus:ring-focus"
             />
             <Button type="button" variant="outline" size="sm" onClick={handleAddAttendee}>
               <Plus className="w-3.5 h-3.5 shrink-0" />

@@ -168,7 +168,7 @@ export const NotificationCenterModal: React.FC = () => {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllAsRead}
-                  className="flex items-center gap-1 text-[#244A70] hover:underline cursor-pointer"
+                  className="flex items-center gap-1 text-link hover:underline cursor-pointer"
                 >
                   <Check className="w-3 h-3" />
                   <span>Mark read</span>
@@ -202,7 +202,7 @@ export const NotificationCenterModal: React.FC = () => {
               onClick={() => setFilter('UNREAD')}
               className={`px-2.5 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
                 filter === 'UNREAD'
-                  ? 'bg-[#244A70] text-white'
+                  ? 'bg-primary text-white'
                   : 'text-[#8491A3] hover:bg-[#EEF1F6]'
               }`}
             >

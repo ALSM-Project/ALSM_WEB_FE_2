@@ -71,10 +71,11 @@ const mockAccounts: BankAccount[] = [
 const mockListResponse: BankAccountsListResponse = {
   items: mockAccounts,
   pagination: {
-    page: 1,
     limit: 10,
-    total: 3,
-    totalPages: 1,
+    nextCursor: null,
+    previousCursor: null,
+    hasNextPage: false,
+    hasPreviousPage: false,
   },
   summary: {
     total: 3,
@@ -156,11 +157,8 @@ describe('BankAccountsPage - Admin Bank Account Management Module', () => {
     const Wrapper = createWrapper();
     render(<BankAccountsPage />, { wrapper: Wrapper });
 
-    // Page title and subtitle
+    // Page title
     expect(screen.getByText('Bank Accounts')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Manage company bank accounts used to receive customer payments/),
-    ).toBeInTheDocument();
 
     // Summary cards metrics & accounts rendered in table
     await waitFor(() => {

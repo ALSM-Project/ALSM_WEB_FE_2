@@ -629,10 +629,10 @@ export function resolveNavigationContext(
     const projectName = getDynamic(projectId, dynamicLabels['project'] || 'Project');
     const jobLabel = getDynamic(conversionJobId, dynamicLabels['job'] || 'Quality Review');
     return {
-      sectionTitle: 'Administration',
+      sectionTitle: 'Conversions',
       pageTitle: 'Quality Review',
       breadcrumbs: [
-        { label: 'Team Lead Assignment', path: '/admin/projects' },
+        { label: 'Quality Review', path: '/review' },
         { label: `${projectName} - ${jobLabel}` },
       ],
       currentItem: null,

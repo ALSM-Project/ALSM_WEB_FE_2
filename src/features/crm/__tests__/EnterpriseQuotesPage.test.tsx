@@ -377,4 +377,40 @@ describe('EnterpriseQuotesPage Executed Contracts Pagination Integration', () =>
     // Contract 1 from page 1 should not be visible now
     expect(screen.queryByText('ALSM-CTR-2026-343F')).not.toBeInTheDocument();
   });
+
+  it('renders full tablist on desktop and accessible select control on narrow viewports', async () => {
+    const originalWidth = window.innerWidth;
+    try {
+      vi.mocked(crmApi.listQuotes).mockResolvedValue([]);
+      vi.mocked(crmApi.getLeads).mockResolvedValue([]);
+      vi.mocked(contractsApi.listContracts).mockResolvedValue({ items: [], total: 0 } as any);
+
+      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1280 });
+      const { unmount } = render(
+        <MemoryRouter>
+          <EnterpriseQuotesPage />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => expect(screen.getByRole('tablist', { name: 'Quotes & Contracts views' })).toBeInTheDocument());
+      expect(screen.queryByRole('combobox', { name: 'Select Quotes & Contracts view' })).not.toBeInTheDocument();
+      unmount();
+
+      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 390 });
+      render(
+        <MemoryRouter>
+          <EnterpriseQuotesPage />
+        </MemoryRouter>
+      );
+
+      const tabSelect = await screen.findByRole('combobox', { name: 'Select Quotes & Contracts view' });
+      expect(tabSelect).toBeInTheDocument();
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+
+      fireEvent.change(tabSelect, { target: { value: 'QUOTES' } });
+      expect(tabSelect).toHaveValue('QUOTES');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: originalWidth });
+    }
+  });
 });

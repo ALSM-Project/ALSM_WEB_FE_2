@@ -187,7 +187,7 @@ export const BankAccountDetailModal: React.FC<BankAccountDetailModalProps> = ({
                   type="button"
                   onClick={handleReveal}
                   disabled={isRevealing}
-                  className="inline-flex items-center gap-1 text-xs text-[#244A70] hover:text-[#244A70] font-medium transition-colors cursor-pointer px-2 py-0.5 rounded hover:bg-blue-50"
+                  className="inline-flex items-center gap-1 text-xs text-link hover:text-link-hover font-medium transition-colors cursor-pointer px-2 py-0.5 rounded hover:bg-blue-50"
                   title="Audited operation: reveals full unmasked bank account number"
                 >
                   {revealedNumber ? (

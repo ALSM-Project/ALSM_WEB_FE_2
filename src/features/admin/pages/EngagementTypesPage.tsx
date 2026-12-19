@@ -4,7 +4,7 @@ import {
   CheckCircle2, Check, X, Search, Eye, 
 } from 'lucide-react';
 import { adminApi, EngagementTypeDto } from '../api/admin.api';
-import { Button, Modal, Input } from '@/shared/ui';
+import { Button, Modal, Input, NumericInput, type NumericDraft } from '@/shared/ui';
 import { formatVnd } from '@/shared/utils/currency';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
@@ -46,13 +46,13 @@ export const EngagementTypesPage: React.FC = () => {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
-  const [price, setPrice] = useState<number>(18000);
-  const [trialScreens, setTrialScreens] = useState<number>(15);
-  const [trialPrograms, setTrialPrograms] = useState<number>(8);
-  const [trialStorage, setTrialStorage] = useState<number>(5);
-  const [usageScreens, setUsageScreens] = useState<number>(150);
-  const [usagePrograms, setUsagePrograms] = useState<number>(60);
-  const [usageStorage, setUsageStorage] = useState<number>(50);
+  const [price, setPrice] = useState<NumericDraft>(18000);
+  const [trialScreens, setTrialScreens] = useState<NumericDraft>(15);
+  const [trialPrograms, setTrialPrograms] = useState<NumericDraft>(8);
+  const [trialStorage, setTrialStorage] = useState<NumericDraft>(5);
+  const [usageScreens, setUsageScreens] = useState<NumericDraft>(150);
+  const [usagePrograms, setUsagePrograms] = useState<NumericDraft>(60);
+  const [usageStorage, setUsageStorage] = useState<NumericDraft>(50);
   const [includesCobol, setIncludesCobol] = useState<boolean>(true);
   const [featuresInput, setFeaturesInput] = useState<string>(
     'BMS Screen Modernizer, AST Validation, Direct Code Export'
@@ -135,12 +135,12 @@ export const EngagementTypesPage: React.FC = () => {
     const oldUsage = editingItem.usageLimits || { maxScreens: 0, maxPrograms: 0, maxStorageGb: 0 };
 
     return (
-      trialScreens < oldTrial.maxScreens ||
-      trialPrograms < oldTrial.maxPrograms ||
-      trialStorage < oldTrial.maxStorageGb ||
-      usageScreens < oldUsage.maxScreens ||
-      usagePrograms < oldUsage.maxPrograms ||
-      usageStorage < oldUsage.maxStorageGb
+      (typeof trialScreens === 'number' && trialScreens < oldTrial.maxScreens) ||
+      (typeof trialPrograms === 'number' && trialPrograms < oldTrial.maxPrograms) ||
+      (typeof trialStorage === 'number' && trialStorage < oldTrial.maxStorageGb) ||
+      (typeof usageScreens === 'number' && usageScreens < oldUsage.maxScreens) ||
+      (typeof usagePrograms === 'number' && usagePrograms < oldUsage.maxPrograms) ||
+      (typeof usageStorage === 'number' && usageStorage < oldUsage.maxStorageGb)
     );
   };
 
@@ -159,10 +159,10 @@ export const EngagementTypesPage: React.FC = () => {
       return;
     }
     const validIntegerLimits = [trialScreens, trialPrograms, usageScreens, usagePrograms]
-      .every((value) => Number.isInteger(value) && value >= 1 && value <= 1_000_000);
+      .every((value) => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 1_000_000);
     const validStorageLimits = [trialStorage, usageStorage]
-      .every((value) => Number.isFinite(value) && value >= 0.1 && value <= 1_000_000);
-    if (!Number.isFinite(price) || price < 0 || price > 1_000_000_000_000 || Math.round(price * 100) !== price * 100 || !validIntegerLimits || !validStorageLimits) {
+      .every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0.1 && value <= 1_000_000);
+    if (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > 1_000_000_000_000 || Math.round(price * 100) !== price * 100 || !validIntegerLimits || !validStorageLimits) {
       setErrorMsg('Enter a valid price and positive trial and usage limits within the supported range.');
       return;
     }
@@ -181,16 +181,16 @@ export const EngagementTypesPage: React.FC = () => {
         name: cleanName,
         code: normalizedCode,
         description: description.trim(),
-        price,
+        price: price as number,
         trialLimits: {
-          maxScreens: trialScreens,
-          maxPrograms: trialPrograms,
-          maxStorageGb: trialStorage,
+          maxScreens: trialScreens as number,
+          maxPrograms: trialPrograms as number,
+          maxStorageGb: trialStorage as number,
         },
         usageLimits: {
-          maxScreens: usageScreens,
-          maxPrograms: usagePrograms,
-          maxStorageGb: usageStorage,
+          maxScreens: usageScreens as number,
+          maxPrograms: usagePrograms as number,
+          maxStorageGb: usageStorage as number,
         },
         features: parsedFeatures.length > 0 ? parsedFeatures : ['Core Modernization Suite'],
         includesCobolConversion: includesCobol,
@@ -312,7 +312,7 @@ export const EngagementTypesPage: React.FC = () => {
           {canManageEngagementTypes && (
             <button
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#244A70] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#244A70] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-primary-hover transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Create Engagement Type</span>
@@ -347,7 +347,7 @@ export const EngagementTypesPage: React.FC = () => {
               placeholder="Search engagement plans by name, code or feature..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs text-slate-700 focus:ring-2 focus:ring-[#244A70] outline-none"
+              className="w-full h-8 pl-9 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs text-slate-700 focus:ring-2 focus:ring-focus outline-none"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
           </div>
@@ -364,7 +364,7 @@ export const EngagementTypesPage: React.FC = () => {
                 onClick={() => setCobolFilter(flt.id as any)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   cobolFilter === flt.id
-                    ? 'bg-[#244A70] text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-xs'
                     : 'bg-white border border-[#DCE3EC] text-slate-600 hover:text-[#17263A] hover:bg-slate-50'
                 }`}
               >
@@ -387,13 +387,13 @@ export const EngagementTypesPage: React.FC = () => {
                 <th className="py-3 px-4">Usage Limits (Scr/Prog/GB)</th>
                 <th className="py-3 px-4">Included Features</th>
                 <th className="py-3 px-4">COBOL Support</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 text-center">Actions</th>
               </tr>
             </thead>
             <tbody aria-busy={loading} className="divide-y divide-[#DCE3EC]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="align-middle py-12 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Loading engagement types...</span>
@@ -402,7 +402,7 @@ export const EngagementTypesPage: React.FC = () => {
                 </tr>
               ) : filteredTypes.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="align-middle py-12 text-center text-slate-500">
                     <Layers className="w-8 h-8 mx-auto text-slate-400 mb-2" />
                     {errorMsg ? 'Engagement types could not be loaded. Use Refresh to try again.' : types.length === 0 ? 'No engagement types are available yet.' : 'No engagement types match the selected filter.'}
                   </td>
@@ -457,8 +457,8 @@ export const EngagementTypesPage: React.FC = () => {
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="align-middle py-3.5 px-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5">
                         <button
                           onClick={() => openViewModal(t)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] bg-white text-xs font-semibold text-[#17263A] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
@@ -470,7 +470,7 @@ export const EngagementTypesPage: React.FC = () => {
                         {canManageEngagementTypes && (
                           <button
                             onClick={() => openEditModal(t)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#244A70] bg-white text-xs font-semibold text-[#244A70] hover:bg-blue-50 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#244A70] bg-white text-xs font-semibold text-link hover:bg-blue-50 transition-colors cursor-pointer"
                             title="Edit limits and configuration"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -545,9 +545,9 @@ export const EngagementTypesPage: React.FC = () => {
       <Modal
         isOpen={showModal}
         onClose={() => { if (!submitting) setShowModal(false); }}
-        title={editingItem ? 'Edit Engagement Type' : 'Create New Engagement Type'}
+        title={editingItem ? 'Edit Engagement Type' : 'Create engagement type'}
       >
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
           <p className="text-xs text-[#8491A3]">
             Define pricing, Trial onboarding quotas, post-upgrade production usage limits, and COBOL capabilities.
           </p>
@@ -598,13 +598,15 @@ export const EngagementTypesPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="engagement-price" className="block text-xs font-semibold text-[#17263A] mb-1">Annual Price (VND) *</label>
-              <Input
+              <NumericInput
                 id="engagement-price"
-                type="number"
+                allowDecimal
                 min={0}
                 required
+                validateOnBlur
+                formatThousandsOnBlur
                 value={price}
-                onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
+                onValueChange={setPrice}
                 className="text-xs"
               />
             </div>
@@ -628,34 +630,40 @@ export const EngagementTypesPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label htmlFor="trial-screens" className="block text-[11px] text-[#8491A3]">Trial Screens</label>
-                <Input
+                <NumericInput
                   id="trial-screens"
-                  type="number"
+                  integer
                   min={1}
+                  required
+                  validateOnBlur
                   value={trialScreens}
-                  onChange={(e) => setTrialScreens(parseInt(e.target.value) || 1)}
+                  onValueChange={setTrialScreens}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="trial-programs" className="block text-[11px] text-[#8491A3]">Trial Programs</label>
-                <Input
+                <NumericInput
                   id="trial-programs"
-                  type="number"
+                  integer
                   min={1}
+                  required
+                  validateOnBlur
                   value={trialPrograms}
-                  onChange={(e) => setTrialPrograms(parseInt(e.target.value) || 1)}
+                  onValueChange={setTrialPrograms}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="trial-storage" className="block text-[11px] text-[#8491A3]">Trial Storage (GB)</label>
-                <Input
+                <NumericInput
                   id="trial-storage"
-                  type="number"
-                  min={1}
+                  allowDecimal
+                  min={0.1}
+                  required
+                  validateOnBlur
                   value={trialStorage}
-                  onChange={(e) => setTrialStorage(parseInt(e.target.value) || 1)}
+                  onValueChange={setTrialStorage}
                   className="text-xs bg-white"
                 />
               </div>
@@ -670,34 +678,40 @@ export const EngagementTypesPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label htmlFor="usage-screens" className="block text-[11px] text-[#8491A3]">Usage Screens</label>
-                <Input
+                <NumericInput
                   id="usage-screens"
-                  type="number"
+                  integer
                   min={1}
+                  required
+                  validateOnBlur
                   value={usageScreens}
-                  onChange={(e) => setUsageScreens(parseInt(e.target.value) || 1)}
+                  onValueChange={setUsageScreens}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="usage-programs" className="block text-[11px] text-[#8491A3]">Usage Programs</label>
-                <Input
+                <NumericInput
                   id="usage-programs"
-                  type="number"
+                  integer
                   min={1}
+                  required
+                  validateOnBlur
                   value={usagePrograms}
-                  onChange={(e) => setUsagePrograms(parseInt(e.target.value) || 1)}
+                  onValueChange={setUsagePrograms}
                   className="text-xs bg-white"
                 />
               </div>
               <div>
                 <label htmlFor="usage-storage" className="block text-[11px] text-[#8491A3]">Usage Storage (GB)</label>
-                <Input
+                <NumericInput
                   id="usage-storage"
-                  type="number"
-                  min={1}
+                  allowDecimal
+                  min={0.1}
+                  required
+                  validateOnBlur
                   value={usageStorage}
-                  onChange={(e) => setUsageStorage(parseInt(e.target.value) || 1)}
+                  onValueChange={setUsageStorage}
                   className="text-xs bg-white"
                 />
               </div>
@@ -725,7 +739,7 @@ export const EngagementTypesPage: React.FC = () => {
               id="cobolCheck"
               checked={includesCobol}
               onChange={(e) => setIncludesCobol(e.target.checked)}
-              className="rounded text-[#244A70] focus:ring-[#244A70]"
+              className="rounded text-[#244A70] focus:ring-focus"
             />
             <label htmlFor="cobolCheck" className="text-xs font-semibold text-[#17263A] cursor-pointer">
               Enable COBOL Modernization Availability (`includes_cobol_conversion: true`)
@@ -741,7 +755,7 @@ export const EngagementTypesPage: React.FC = () => {
               variant="primary"
               size="sm"
               disabled={submitting}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
               {submitting ? 'Saving...' : editingItem ? 'Save Changes' : 'Create Engagement Type'}

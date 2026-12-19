@@ -17,6 +17,7 @@ import {
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
+import { NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui/NumericInput';
 import { useNavigation } from '@/context/NavigationContext';
 import { organizationUsageApi } from '../api/organization-usage.api';
 import type { OrganizationUsageDetail, QuotaAmendmentPayload } from '../types/organization-usage';
@@ -59,11 +60,11 @@ export const AmendQuotaPage: React.FC = () => {
   const [expirationDate, setExpirationDate] = useState('');
 
   // Resource Targets
-  const [targetScreens, setTargetScreens] = useState<number>(100);
-  const [targetProjects, setTargetProjects] = useState<number>(20);
-  const [targetStorageGb, setTargetStorageGb] = useState<number>(50);
-  const [targetConcurrentJobs, setTargetConcurrentJobs] = useState<number>(5);
-  const [targetMembers, setTargetMembers] = useState<number>(30);
+  const [targetScreens, setTargetScreens] = useState<NumericDraft>(100);
+  const [targetProjects, setTargetProjects] = useState<NumericDraft>(20);
+  const [targetStorageGb, setTargetStorageGb] = useState<NumericDraft>(50);
+  const [targetConcurrentJobs, setTargetConcurrentJobs] = useState<NumericDraft>(5);
+  const [targetMembers, setTargetMembers] = useState<NumericDraft>(30);
 
   // Initialize targets once org is loaded
   useEffect(() => {
@@ -113,6 +114,26 @@ export const AmendQuotaPage: React.FC = () => {
 
     if (!org) return;
 
+    const errs = [
+      validateNumericDraft(targetScreens, { required: true, integer: true, min: org.screenUsage, label: 'Screen Modernization (Screens)' }),
+      validateNumericDraft(targetProjects, { required: true, integer: true, min: org.activeProjects, label: 'Active Project Slots' }),
+      validateNumericDraft(targetStorageGb, { required: true, integer: true, min: 1, label: 'Storage Allowance (GB)' }),
+      validateNumericDraft(targetConcurrentJobs, { required: true, integer: true, min: 1, label: 'Concurrent Jobs / Workers' }),
+      validateNumericDraft(targetMembers, { required: true, integer: true, min: org.membersCount || 1, label: 'Team User Seats' }),
+    ].filter(Boolean);
+
+    if (
+      errs.length > 0 ||
+      typeof targetScreens !== 'number' ||
+      typeof targetProjects !== 'number' ||
+      typeof targetStorageGb !== 'number' ||
+      typeof targetConcurrentJobs !== 'number' ||
+      typeof targetMembers !== 'number'
+    ) {
+      setValidationError((errs[0] as string) || 'Please enter valid numeric targets.');
+      return;
+    }
+
     const screenDelta = targetScreens - org.screenCapacity;
     const projectDelta = targetProjects - org.projectCapacity;
     const storageDelta = targetStorageGb - org.storageCapacityGb;
@@ -158,11 +179,11 @@ export const AmendQuotaPage: React.FC = () => {
   }
 
   const isOverQuota = org.screenUsage > org.screenCapacity;
-  const screenDelta = targetScreens - org.screenCapacity;
-  const projectDelta = targetProjects - org.projectCapacity;
-  const storageDelta = targetStorageGb - org.storageCapacityGb;
-  const jobDelta = targetConcurrentJobs - org.concurrentJobsLimit;
-  const memberDelta = targetMembers - (org.membersCount || 10);
+  const screenDelta = typeof targetScreens === 'number' ? targetScreens - org.screenCapacity : 0;
+  const projectDelta = typeof targetProjects === 'number' ? targetProjects - org.projectCapacity : 0;
+  const storageDelta = typeof targetStorageGb === 'number' ? targetStorageGb - org.storageCapacityGb : 0;
+  const jobDelta = typeof targetConcurrentJobs === 'number' ? targetConcurrentJobs - org.concurrentJobsLimit : 0;
+  const memberDelta = typeof targetMembers === 'number' ? targetMembers - (org.membersCount || 10) : 0;
 
   return (
     <div className="space-y-6 w-full">
@@ -215,7 +236,7 @@ export const AmendQuotaPage: React.FC = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit} className="space-y-6">
         {/* ── Resource Comparison Table ───────────────────────────────────── */}
         <Card className="border border-[#DCE3EC] bg-white p-6 shadow-2xs rounded-xl space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -258,13 +279,14 @@ export const AmendQuotaPage: React.FC = () => {
                     </span>
                   </td>
                   <td className="py-3.5 px-4">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={org.screenUsage}
                       value={targetScreens}
-                      onChange={(e) => setTargetScreens(Number(e.target.value))}
-                      className="w-36 px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-lg font-bold text-[#244A70] focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      onValueChange={setTargetScreens}
+                      integer
                       required
+                      validateOnBlur
+                      className="w-36 px-3 py-1.5 rounded-lg font-bold text-[#244A70]"
                     />
                   </td>
                   <td className="py-3.5 px-4">
@@ -291,13 +313,14 @@ export const AmendQuotaPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">{org.projectCapacity} projects</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.activeProjects} active</td>
                   <td className="py-3.5 px-4">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={org.activeProjects}
                       value={targetProjects}
-                      onChange={(e) => setTargetProjects(Number(e.target.value))}
-                      className="w-36 px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-lg font-bold text-[#244A70] focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      onValueChange={setTargetProjects}
+                      integer
                       required
+                      validateOnBlur
+                      className="w-36 px-3 py-1.5 rounded-lg font-bold text-[#244A70]"
                     />
                   </td>
                   <td className="py-3.5 px-4">
@@ -320,13 +343,14 @@ export const AmendQuotaPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">{org.storageCapacityGb} GB</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.storageUsageGb} GB</td>
                   <td className="py-3.5 px-4">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
                       value={targetStorageGb}
-                      onChange={(e) => setTargetStorageGb(Number(e.target.value))}
-                      className="w-36 px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-lg font-bold text-[#244A70] focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      onValueChange={setTargetStorageGb}
+                      integer
                       required
+                      validateOnBlur
+                      className="w-36 px-3 py-1.5 rounded-lg font-bold text-[#244A70]"
                     />
                   </td>
                   <td className="py-3.5 px-4">
@@ -349,13 +373,14 @@ export const AmendQuotaPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">{org.concurrentJobsLimit} workers</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.activeJobs || 0} active</td>
                   <td className="py-3.5 px-4">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
                       value={targetConcurrentJobs}
-                      onChange={(e) => setTargetConcurrentJobs(Number(e.target.value))}
-                      className="w-36 px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-lg font-bold text-[#244A70] focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      onValueChange={setTargetConcurrentJobs}
+                      integer
                       required
+                      validateOnBlur
+                      className="w-36 px-3 py-1.5 rounded-lg font-bold text-[#244A70]"
                     />
                   </td>
                   <td className="py-3.5 px-4">
@@ -378,13 +403,14 @@ export const AmendQuotaPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-bold">10 seats</td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">{org.membersCount} active</td>
                   <td className="py-3.5 px-4">
-                    <input
-                      type="number"
+                    <NumericInput
                       min={org.membersCount || 1}
                       value={targetMembers}
-                      onChange={(e) => setTargetMembers(Number(e.target.value))}
-                      className="w-36 px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-lg font-bold text-[#244A70] focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                      onValueChange={setTargetMembers}
+                      integer
                       required
+                      validateOnBlur
+                      className="w-36 px-3 py-1.5 rounded-lg font-bold text-[#244A70]"
                     />
                   </td>
                   <td className="py-3.5 px-4">
@@ -417,7 +443,7 @@ export const AmendQuotaPage: React.FC = () => {
               <select
                 value={amendmentType}
                 onChange={(e) => setAmendmentType(e.target.value as any)}
-                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="CAPACITY_UPGRADE">Capacity Increase (Upgrade Plan/Quota)</option>
                 <option value="ADDITIONAL_SCREENS">Additional Screens Only</option>
@@ -436,7 +462,7 @@ export const AmendQuotaPage: React.FC = () => {
                 value={contractReference}
                 onChange={(e) => setContractReference(e.target.value)}
                 placeholder="e.g. AMEND-CTR-2026-08 or BOARD-APP-921"
-                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -449,7 +475,7 @@ export const AmendQuotaPage: React.FC = () => {
                 type="date"
                 value={effectiveDate}
                 onChange={(e) => setEffectiveDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                 required
               />
             </div>
@@ -463,7 +489,7 @@ export const AmendQuotaPage: React.FC = () => {
                   type="date"
                   value={expirationDate}
                   onChange={(e) => setExpirationDate(e.target.value)}
-                  className="w-full sm:w-72 px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#244A70]"
+                  className="w-full sm:w-72 px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             )}
@@ -477,7 +503,7 @@ export const AmendQuotaPage: React.FC = () => {
                 onChange={(e) => setJustification(e.target.value)}
                 rows={3}
                 placeholder="Detail the customer expansion request, signed addendum reference, or authorized over-quota resolution..."
-                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#244A70] resize-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus resize-none"
                 required
               />
             </div>
@@ -514,7 +540,7 @@ export const AmendQuotaPage: React.FC = () => {
               variant="primary"
               size="sm"
               disabled={amendMutation.isPending}
-              className="bg-[#244A70] hover:bg-[#244A70] text-white font-bold text-xs shadow-xs"
+              className="bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-xs"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{amendMutation.isPending ? 'Applying Changes...' : 'Confirm & Apply Quota Amendment'}</span>

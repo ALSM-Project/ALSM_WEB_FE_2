@@ -72,6 +72,7 @@ export const LeadDetailPage: React.FC = () => {
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewPdfDownloadId, setReviewPdfDownloadId] = useState<string | null>(null);
 
+
   const fetchLead = async () => {
     if (!leadId) return;
     try {
@@ -343,12 +344,6 @@ export const LeadDetailPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-[#091E42] tracking-tight">{leadDisplayName}</h1>
-              {lead.score !== undefined && (
-                <span className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#E8F1FF] text-[#0652CC] border border-[#0652CC]/20">
-                  Score: {lead.score}
-                </span>
-              )}
-    
               {isWon && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
                   <Award className="w-3.5 h-3.5 text-emerald-700" />
@@ -365,7 +360,7 @@ export const LeadDetailPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleScheduleMeeting}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-[#091E42] rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-text-primary rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
             title="Schedule Consultation & Meeting"
           >
             <Calendar className="w-4 h-4 text-indigo-600" />
@@ -374,7 +369,7 @@ export const LeadDetailPage: React.FC = () => {
 
           <button
             onClick={() => setShowRequestLegalModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 border border-blue-200 text-[#244A70] rounded-xl text-xs font-semibold hover:bg-blue-100/70 shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 border border-blue-200 text-link rounded-xl text-xs font-semibold hover:bg-blue-100/70 shadow-xs cursor-pointer"
             title="Open message and email template to request legal entity details"
           >
             <Share2 className="w-3.5 h-3.5 text-[#244A70]" />
@@ -383,7 +378,7 @@ export const LeadDetailPage: React.FC = () => {
 
           <button
             onClick={() => setShowEditLeadModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-[#091E42] rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-text-primary rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
             title="Update lead contact and legal entity details"
           >
             <Edit3 className="w-3.5 h-3.5 text-slate-600" />
@@ -392,7 +387,7 @@ export const LeadDetailPage: React.FC = () => {
 
           <button
             onClick={() => setShowCreateQuoteModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-[#091E42] rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-text-primary rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
           >
             <DollarSign className="w-4 h-4 text-emerald-600" />
             Create Quote
@@ -401,7 +396,7 @@ export const LeadDetailPage: React.FC = () => {
           {canCreateContracts && (
             <button
               onClick={() => handleOpenCreateContract()}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-[#091E42] rounded-xl text-xs font-semibold shadow-xs hover:bg-[#F7F9FC] cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-text-primary rounded-xl text-xs font-semibold shadow-xs hover:bg-[#F7F9FC] cursor-pointer"
               title="Open dedicated New Contract Wizard"
             >
               <FileText className="w-4 h-4 text-blue-600" />
@@ -411,7 +406,7 @@ export const LeadDetailPage: React.FC = () => {
 
           <button
             onClick={() => setShowManageStageModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-[#091E42] rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-text-primary rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
           >
             Update Stage
           </button>
@@ -441,7 +436,7 @@ export const LeadDetailPage: React.FC = () => {
                     isActive
                       ? st === 'LOST'
                         ? 'bg-rose-600 text-white shadow-xs'
-                        : 'bg-[#0652CC] text-white shadow-xs'
+                        : 'bg-primary text-white shadow-xs'
                       : 'bg-[#F7F9FC] text-slate-700 border border-[#D9E2EC] hover:bg-[#E5EAF0]'
                   }`}
                   title="Click to update lead stage"
@@ -510,9 +505,19 @@ export const LeadDetailPage: React.FC = () => {
             <div className="text-[#091E42]">
               <span className="font-semibold">Payment Status:</span>{' '}
               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                lead.payment?.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                lead.payment?.status === 'CONFIRMED' || lead.payment?.status === 'WAIVED'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-amber-100 text-amber-800'
               }`}>
-                {lead.payment?.status || (lead.payment?.required ? 'PENDING' : 'WAIVED')}
+                {lead.payment?.status === 'CONFIRMED'
+                  ? 'PAID'
+                  : lead.payment?.status === 'SUBMITTED'
+                    ? 'SUBMITTED'
+                    : lead.payment?.status === 'WAIVED'
+                      ? 'WAIVED'
+                      : lead.payment?.status === 'REJECTED'
+                        ? 'REJECTED'
+                        : lead.payment?.status || (lead.payment?.required ? 'PENDING' : 'WAIVED')}
               </span>
             </div>
             <div className="text-[#091E42]">
@@ -571,8 +576,8 @@ export const LeadDetailPage: React.FC = () => {
             onClick={() => setActiveTab(tab.key as any)}
             className={`pb-3 text-xs font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
               activeTab === tab.key
-                ? 'border-[#0652CC] text-[#0652CC]'
-                : 'border-transparent text-slate-600 hover:text-[#091E42]'
+                ? 'border-brand-accent text-link'
+                : 'border-transparent text-slate-600 hover:text-link-hover'
             }`}
           >
             {tab.label}
@@ -635,7 +640,7 @@ export const LeadDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleScheduleMeeting}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#244A70] text-white hover:bg-[#1B3654] transition-colors cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-primary text-white hover:bg-[#1B3654] transition-colors cursor-pointer shadow-xs"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 Schedule Consultation & Meeting
@@ -658,15 +663,17 @@ export const LeadDetailPage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  <a
-                    href={d.meetingLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 flex items-center justify-center gap-1 w-full sm:w-auto"
-                  >
-                    Join Room
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {d.meetingLink ? (
+                    <a
+                      href={d.meetingLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-link text-xs font-semibold hover:bg-indigo-100 flex items-center justify-center gap-1 w-full sm:w-auto"
+                    >
+                      Join room
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : <span className="text-xs text-slate-600">Meeting link pending</span>}
                 </div>
               ))}
             </div>
@@ -687,13 +694,13 @@ export const LeadDetailPage: React.FC = () => {
                 <th className="py-2.5 px-3">Final Investment</th>
                 <th className="py-2.5 px-3">Approval</th>
                 <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
+                <th className="py-2.5 px-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5EAF0]">
               {!lead.quotes || lead.quotes.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-600">
+                  <td colSpan={8} className="align-middle py-8 text-center text-slate-600">
                     No commercial quotes generated yet. Click "Create Quote" above.
                   </td>
                 </tr>
@@ -723,11 +730,11 @@ export const LeadDetailPage: React.FC = () => {
                         {q.status}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right">
+                    <td className="align-middle py-3 px-3 text-center">
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-xs border-[#E5EAF0] text-[#0652CC] hover:bg-[#F7F9FC]"
+                        className="text-xs border-[#E5EAF0] text-link hover:bg-[#F7F9FC]"
                         onClick={() => setPreviewQuote(q)}
                       >
                         Preview & Actions
@@ -749,7 +756,7 @@ export const LeadDetailPage: React.FC = () => {
             <div>
               <h3 className="text-sm font-semibold text-slate-900">Customer ALSM account</h3>
               <p className="mt-1 text-xs text-slate-600">
-                Invite the Lead contact to create or sign in to an ALSM account and verify the invited email. Contract review is blocked until the customer accepts the invitation.
+                The customer must verify their email and accept the invitation before contract review.
               </p>
               {contractInvitations.length > 0 && (
                 <p className="mt-2 text-xs text-slate-700" aria-live="polite">
@@ -779,14 +786,25 @@ export const LeadDetailPage: React.FC = () => {
                 <th className="py-2.5 px-3">Annual Value</th>
                 <th className="py-2.5 px-3">Status</th>
                 <th className="py-2.5 px-3">Legacy provider reference</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
+                <th className="py-2.5 px-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5EAF0]">
               {(!lead.contracts || lead.contracts.length === 0) && legalContracts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-600">
-                    No contract records yet. Create a metadata draft to start internal review.
+                  <td colSpan={6} className="align-middle py-8 text-center text-slate-600">
+                    <p className="mb-3 text-xs">Create a contract draft to start review.</p>
+                    {canCreateContracts && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="text-xs inline-flex items-center gap-1.5"
+                        onClick={() => handleOpenCreateContract()}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        Create Contract Draft
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -801,7 +819,8 @@ export const LeadDetailPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => navigate(`/sales/contracts/${item.contract.id}`)}
-                            className="font-mono font-semibold text-[#0652CC] hover:underline cursor-pointer"
+                            className="font-mono font-semibold text-link hover:underline cursor-pointer"
+                            title="View contract details"
                           >
                             {item.contract.contractNumber}
                           </button>
@@ -833,7 +852,7 @@ export const LeadDetailPage: React.FC = () => {
                             </ul>
                           )}
                         </td>
-                        <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <td className="align-middle py-3 px-3 text-center whitespace-nowrap">
                           <Button variant="outline" size="sm" className="mr-2 text-xs" onClick={() => navigate(`/sales/contracts/${item.contract.id}`)}>
                             View contract details
                           </Button>
@@ -886,7 +905,7 @@ export const LeadDetailPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                          className="font-mono font-semibold text-[#0652CC] hover:underline cursor-pointer"
+                          className="font-mono font-semibold text-link hover:underline cursor-pointer"
                         >
                           {c.contractNumber}
                         </button>
@@ -904,7 +923,7 @@ export const LeadDetailPage: React.FC = () => {
                       <td className="py-3 px-3 font-mono text-xs text-slate-600">
                         {c.docusignEnvelopeId ? 'DocuSign Ref' : 'No provider transaction'}
                       </td>
-                      <td className="py-3 px-3 text-right">
+                      <td className="align-middle py-3 px-3 text-center">
                         <Button variant="outline" size="sm" className="text-xs" onClick={() => navigate(`/sales/contracts/${c.id}`)}>
                           View contract details
                         </Button>
@@ -1159,7 +1178,7 @@ export const LeadDetailPage: React.FC = () => {
               maxLength={1000}
               rows={4}
               disabled={reviewSaving}
-              className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-focus"
               aria-describedby="contract-review-reason-help"
             />
             <p id="contract-review-reason-help" className="mt-1 text-xs text-slate-500">A return or rejection reason of at least 3 characters is stored in the review audit record. Approval may include an optional note.</p>

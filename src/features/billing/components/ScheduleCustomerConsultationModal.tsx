@@ -206,7 +206,7 @@ ALSM Enterprise Sales Team`;
                   href={successResult.meetingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#244A70] hover:bg-[#244A70] text-white text-xs font-bold transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   Join Room
@@ -247,14 +247,14 @@ ALSM Enterprise Sales Team`;
               variant="primary"
               size="sm"
               onClick={handleClose}
-              className="bg-[#244A70] hover:bg-[#244A70]"
+              className="bg-primary hover:bg-[#244A70]"
             >
               Done
             </Button>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Customer Context Header */}
           <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-blue-950 flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
@@ -331,7 +331,7 @@ ALSM Enterprise Sales Team`;
                     onClick={() => setDurationMinutes(mins)}
                     className={`text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
                       durationMinutes === mins
-                        ? 'bg-[#244A70] text-white border-[#244A70]'
+                        ? 'bg-primary text-white border-[#244A70]'
                         : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -349,7 +349,7 @@ ALSM Enterprise Sales Team`;
               <button
                 type="button"
                 onClick={() => setMeetingUrl(generateMockGoogleMeetUrl())}
-                className="text-[11px] text-[#244A70] hover:underline font-semibold cursor-pointer"
+                className="text-[11px] text-link hover:underline font-semibold cursor-pointer"
               >
                 Regenerate Link
               </button>
@@ -416,7 +416,7 @@ ALSM Enterprise Sales Team`;
               rows={4}
               value={agenda}
               onChange={(e) => setAgenda(e.target.value)}
-              className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-md focus:border-[#244A70] focus:ring-1 focus:ring-[#244A70] outline-none text-slate-800"
+              className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-md focus:border-focus focus:ring-1 focus:ring-focus outline-none text-slate-800"
               placeholder="Outline discussion points for customer quotation..."
             />
           </div>

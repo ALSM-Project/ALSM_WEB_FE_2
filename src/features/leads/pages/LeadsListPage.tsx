@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { LEADS_QUERY_KEY, useLeadsList } from '../hooks/useLeads';
-import { LeadRow } from '../components/LeadRow';
+import { LeadRow, LeadMobileCard } from '../components/LeadRow';
 import { LeadDetailModal } from '../components/LeadDetailModal';
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal';
 import { SendQuoteModal } from '../components/SendQuoteModal';
@@ -42,8 +42,18 @@ export const LeadsListPage: React.FC = () => {
   const [selectedSource, setSelectedSource] = useState<LeadSource | ''>('');
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [page, setPage] = useState(1);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [limit, setLimit] = useState(10);
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsMobileView(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Modals state
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
@@ -56,13 +66,13 @@ export const LeadsListPage: React.FC = () => {
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setSearchTerm(val);
-    setPage(1);
+    setCursor(undefined);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setDebouncedSearch(searchTerm);
-    setPage(1);
+    setCursor(undefined);
   };
 
   const handleResetFilters = () => {
@@ -73,7 +83,7 @@ export const LeadsListPage: React.FC = () => {
     setSelectedSource('');
     setSortBy('createdAt');
     setSortOrder('desc');
-    setPage(1);
+    setCursor(undefined);
   };
 
   // Fetch leads
@@ -85,18 +95,20 @@ export const LeadsListPage: React.FC = () => {
       source: selectedSource || undefined,
       sortBy,
       sortOrder,
-      page,
+      cursor,
       limit,
     };
-  }, [debouncedSearch, searchTerm, selectedStatus, selectedPriority, selectedSource, sortBy, sortOrder, page, limit]);
+  }, [debouncedSearch, searchTerm, selectedStatus, selectedPriority, selectedSource, sortBy, sortOrder, cursor, limit]);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useLeadsList(queryParams);
 
   const leads = data?.items || [];
-  const total = data?.total || 0;
+  const pagination = data?.pagination;
   const statusCounts = data?.statusCounts || {};
-
-  const totalPages = Math.ceil(total / limit) || 1;
+  const totalLeads =
+    Object.keys(statusCounts).length > 0
+      ? Object.values(statusCounts).reduce((sum, count) => sum + (Number(count) || 0), 0)
+      : leads.length;
   const hasActiveFilters = Boolean(
     searchTerm || selectedStatus || selectedPriority || selectedSource || sortBy !== 'createdAt' || sortOrder !== 'desc'
   );
@@ -107,12 +119,9 @@ export const LeadsListPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#DCE3EC]">
         <div>
           <h1 className="text-2xl font-bold text-[#17263A] tracking-tight">Leads</h1>
-          <p className="text-xs text-[#8491A3] mt-0.5">
-            Manage prospective client leads, evaluate deal values, and qualify opportunities.
-          </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             id="refresh-leads-btn"
@@ -130,7 +139,7 @@ export const LeadsListPage: React.FC = () => {
             onClick={() => { setCreateSuccess(null); setShowAddLeadModal(true); }}
             disabled={!canCreateLead}
             title={canCreateLead ? 'Add a new sales lead' : 'Requires sales.leads.manage permission'}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#244A70] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1B3856] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             <span>Add Lead</span>
@@ -153,12 +162,12 @@ export const LeadsListPage: React.FC = () => {
       )}
 
       {/* Summary KPI Metric Cards (Standard 4 Cards) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           label="Total Leads"
-          value={total}
+          value={totalLeads}
           icon={Users}
-          onClick={() => { setSelectedStatus(''); setPage(1); }}
+          onClick={() => { setSelectedStatus(''); setCursor(undefined); }}
           className={!selectedStatus ? 'border-[#244A70] ring-1 ring-[#244A70]' : ''}
           subtext="All tracked prospects in pipeline"
         />
@@ -167,7 +176,7 @@ export const LeadsListPage: React.FC = () => {
           label="New Leads"
           value={statusCounts.NEW || 0}
           icon={Sparkles}
-          onClick={() => { setSelectedStatus('NEW'); setPage(1); }}
+          onClick={() => { setSelectedStatus('NEW'); setCursor(undefined); }}
           className={selectedStatus === 'NEW' ? 'border-[#244A70] ring-1 ring-[#244A70]' : ''}
           subtext="Awaiting initial outreach"
         />
@@ -176,7 +185,7 @@ export const LeadsListPage: React.FC = () => {
           label="Qualified"
           value={statusCounts.QUALIFIED || 0}
           icon={UserCheck}
-          onClick={() => { setSelectedStatus('QUALIFIED'); setPage(1); }}
+          onClick={() => { setSelectedStatus('QUALIFIED'); setCursor(undefined); }}
           className={selectedStatus === 'QUALIFIED' ? 'border-[#244A70] ring-1 ring-[#244A70]' : ''}
           subtext="Requirements validated"
         />
@@ -185,17 +194,17 @@ export const LeadsListPage: React.FC = () => {
           label="Won Deals"
           value={statusCounts.WON || 0}
           icon={Award}
-          onClick={() => { setSelectedStatus('WON'); setPage(1); }}
+          onClick={() => { setSelectedStatus('WON'); setCursor(undefined); }}
           className={selectedStatus === 'WON' ? 'border-[#244A70] ring-1 ring-[#244A70]' : ''}
           subtext="Converted to active contracts"
         />
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-[#DCE3EC] shadow-xs space-y-3">
-        <form onSubmit={handleSearchSubmit} className="flex flex-col md:flex-row gap-3">
+      <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-[#DCE3EC] shadow-xs space-y-3">
+        <form noValidate onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           {/* Search Input */}
-          <div className="relative flex-1">
+          <div className="relative w-full lg:flex-1 lg:min-w-[220px]">
             <Search className="w-4 h-4 text-[#8491A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
             <input
               id="lead-search-input"
@@ -203,12 +212,12 @@ export const LeadsListPage: React.FC = () => {
               value={searchTerm}
               onChange={handleSearchChange}
               placeholder="Search by company, contact name, or email..."
-              className="w-full h-8 pl-9 pr-8 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none transition-all focus:ring-2 focus:ring-[#244A70]/15"
+              className="w-full h-8 pl-9 pr-8 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] placeholder-[#8491A3] outline-none transition-all focus:ring-2 focus:ring-focus/15"
             />
             {searchTerm && (
               <button
                 type="button"
-                onClick={() => { setSearchTerm(''); setDebouncedSearch(''); setPage(1); }}
+                onClick={() => { setSearchTerm(''); setDebouncedSearch(''); setCursor(undefined); }}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer inline-flex items-center justify-center"
                 title="Clear search"
               >
@@ -218,12 +227,12 @@ export const LeadsListPage: React.FC = () => {
           </div>
 
           {/* Status Filter */}
-          <div className="w-full md:w-44">
+          <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-44">
             <select
               id="lead-status-filter"
               value={selectedStatus}
-              onChange={(e) => { setSelectedStatus(e.target.value as LeadStatus | ''); setPage(1); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              onChange={(e) => { setSelectedStatus(e.target.value as LeadStatus | ''); setCursor(undefined); }}
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Statuses</option>
               {Object.entries(LEAD_STATUS_LABELS).map(([key, label]) => (
@@ -235,12 +244,12 @@ export const LeadsListPage: React.FC = () => {
           </div>
 
           {/* Priority Filter */}
-          <div className="w-full md:w-40">
+          <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-40">
             <select
               id="lead-priority-filter"
               value={selectedPriority}
-              onChange={(e) => { setSelectedPriority(e.target.value as LeadPriority | ''); setPage(1); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              onChange={(e) => { setSelectedPriority(e.target.value as LeadPriority | ''); setCursor(undefined); }}
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Priorities</option>
               {Object.entries(LEAD_PRIORITY_LABELS).map(([key, label]) => (
@@ -252,12 +261,12 @@ export const LeadsListPage: React.FC = () => {
           </div>
 
           {/* Source Filter */}
-          <div className="w-full md:w-44">
+          <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-44">
             <select
               id="lead-source-filter"
               value={selectedSource}
-              onChange={(e) => { setSelectedSource(e.target.value as LeadSource | ''); setPage(1); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              onChange={(e) => { setSelectedSource(e.target.value as LeadSource | ''); setCursor(undefined); }}
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Sources</option>
               {Object.entries(LEAD_SOURCE_LABELS).map(([key, label]) => (
@@ -269,7 +278,7 @@ export const LeadsListPage: React.FC = () => {
           </div>
 
           {/* Sort Control */}
-          <div className="w-full md:w-44">
+          <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-40 xl:w-44">
             <select
               id="lead-sort-filter"
               value={`${sortBy}-${sortOrder}`}
@@ -277,9 +286,9 @@ export const LeadsListPage: React.FC = () => {
                 const [sb, so] = e.target.value.split('-');
                 setSortBy(sb);
                 setSortOrder(so as 'asc' | 'desc');
-                setPage(1);
+                setCursor(undefined);
               }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-[#244A70] rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="createdAt-desc">Newest First</option>
               <option value="createdAt-asc">Oldest First</option>
@@ -295,7 +304,7 @@ export const LeadsListPage: React.FC = () => {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="px-3.5 py-2 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer shrink-0"
+              className="w-full sm:w-auto px-3.5 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer shrink-0"
             >
               Clear Filters
             </button>
@@ -305,18 +314,29 @@ export const LeadsListPage: React.FC = () => {
 
       {/* Main Leads Table Area */}
       <div className="bg-white rounded-xl border border-[#DCE3EC] shadow-xs overflow-hidden">
+        {isMobileView && !isLoading && !isError && leads.length > 0 ? (
+          <div className="divide-y divide-[#DCE3EC]">
+            {leads.map((lead) => (
+              <LeadMobileCard
+                key={lead.id}
+                lead={lead}
+                onSelect={(selected) => setSelectedLead(selected)}
+              />
+            ))}
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                <th className="px-5 py-3">Lead / Company</th>
-                <th className="px-5 py-3">Contact</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Source</th>
-                <th className="px-5 py-3">Priority</th>
-                <th className="px-5 py-3">Est. Value</th>
-                <th className="px-5 py-3">Assigned To</th>
-                <th className="px-5 py-3">Created</th>
+                <th className="px-3.5 sm:px-5 py-3">Lead / Company</th>
+                <th className="hidden md:table-cell px-3.5 sm:px-5 py-3">Contact</th>
+                <th className="px-3.5 sm:px-5 py-3">Status</th>
+                <th className="hidden lg:table-cell px-3.5 sm:px-5 py-3">Source</th>
+                <th className="hidden sm:table-cell px-3.5 sm:px-5 py-3">Priority</th>
+                <th className="px-3.5 sm:px-5 py-3">Est. Value</th>
+                <th className="hidden xl:table-cell px-3.5 sm:px-5 py-3">Assigned To</th>
+                <th className="hidden xl:table-cell px-3.5 sm:px-5 py-3">Created</th>
               </tr>
             </thead>
             <tbody>
@@ -365,7 +385,7 @@ export const LeadsListPage: React.FC = () => {
                       </p>
                       <button
                         onClick={() => refetch()}
-                        className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#244A70] text-white hover:bg-[#1B3856] transition-colors cursor-pointer shadow-xs"
+                        className="px-4 py-2 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer shadow-xs"
                       >
                         Try Again
                       </button>
@@ -414,18 +434,15 @@ export const LeadsListPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        )}
 
         {/* Pagination Toolbar */}
-        {!isLoading && !isError && total > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-5 py-3 border-t border-[#DCE3EC] bg-[#F8FAFC] gap-3">
-            <div className="flex items-center gap-2 text-xs text-[#64748B]">
+        {!isLoading && !isError && leads.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between px-4 sm:px-5 py-3 border-t border-[#DCE3EC] bg-[#F8FAFC] gap-3">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-[#64748B]">
               <span>Showing</span>
-              <span className="font-semibold text-[#17263A]">
-                {Math.min((page - 1) * limit + 1, total)} - {Math.min(page * limit, total)}
-              </span>
-              <span>of</span>
-              <span className="font-semibold text-[#17263A]">{total}</span>
-              <span>leads</span>
+              <span className="font-semibold text-[#17263A]">{leads.length}</span>
+              <span>lead(s)</span>
 
               <span className="mx-2 text-slate-300">|</span>
 
@@ -434,7 +451,7 @@ export const LeadsListPage: React.FC = () => {
                 value={limit}
                 onChange={(e) => {
                   setLimit(Number(e.target.value));
-                  setPage(1);
+                  setCursor(undefined);
                 }}
                 className="py-1 px-2 text-xs bg-white border border-[#DCE3EC] rounded text-[#17263A] outline-none cursor-pointer"
               >
@@ -445,13 +462,10 @@ export const LeadsListPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-[#64748B]">
-                Page {page} of {totalPages}
-              </span>
               <button
                 type="button"
-                onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-                disabled={page <= 1}
+                onClick={() => pagination?.previousCursor && setCursor(pagination.previousCursor)}
+                disabled={!pagination?.hasPreviousPage || !pagination?.previousCursor}
                 className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE3EC] text-[#17263A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
@@ -459,8 +473,8 @@ export const LeadsListPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
-                disabled={page >= totalPages}
+                onClick={() => pagination?.nextCursor && setCursor(pagination.nextCursor)}
+                disabled={!pagination?.hasNextPage || !pagination?.nextCursor}
                 className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE3EC] text-[#17263A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
               >
                 <span>Next</span>
@@ -521,7 +535,7 @@ export const LeadsListPage: React.FC = () => {
           setSelectedSource('');
           setSortBy('createdAt');
           setSortOrder('desc');
-          setPage(1);
+          setCursor(undefined);
           void queryClient.invalidateQueries({ queryKey: LEADS_QUERY_KEY });
         }}
       />

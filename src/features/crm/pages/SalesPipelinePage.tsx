@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, Search, TrendingUp } from 'lucide-react';
+import { Award, BriefcaseBusiness, ChartNoAxesCombined, DollarSign, RefreshCw, Search, TrendingUp } from 'lucide-react';
 import { crmApi } from '../api/crm.api';
 import type { SalesPipelineDto, SalesPipelineLeadDto, SalesPipelineStage } from '../types/crm.types';
 import { formatVnd } from '@/shared/utils/currency';
@@ -11,15 +11,16 @@ const STAGES: Array<{
   description: string;
   tone: string;
   surface: string;
+  accent: string;
 }> = [
-  { key: 'NEW', label: 'New inbound', description: 'New opportunities', tone: 'text-slate-700', surface: 'bg-slate-200/70' },
-  { key: 'CONTACTED', label: 'Contacted', description: 'Initial dialogue', tone: 'text-sky-800', surface: 'bg-sky-100' },
-  { key: 'QUALIFIED', label: 'Qualified', description: 'Needs confirmed', tone: 'text-[#244A70]', surface: 'bg-[#EEF1F6]' },
-  { key: 'PROPOSAL', label: 'Proposal', description: 'Quote or proposal sent', tone: 'text-amber-800', surface: 'bg-amber-100' },
-  { key: 'NEGOTIATION', label: 'Negotiation', description: 'Commercial discussion', tone: 'text-blue-900', surface: 'bg-blue-100' },
-  { key: 'WON', label: 'Closed won', description: 'Successfully closed', tone: 'text-emerald-800', surface: 'bg-emerald-100' },
-  { key: 'LOST', label: 'Closed lost', description: 'Closed opportunities', tone: 'text-rose-800', surface: 'bg-rose-100' },
-  { key: 'UNMAPPED', label: 'Needs review', description: 'Stage needs review', tone: 'text-slate-700', surface: 'bg-slate-200/70' },
+  { key: 'NEW', label: 'New inbound', description: 'New opportunities', tone: 'text-slate-700', surface: 'bg-slate-200/70', accent: 'bg-slate-400' },
+  { key: 'CONTACTED', label: 'Contacted', description: 'Initial dialogue', tone: 'text-sky-800', surface: 'bg-sky-100', accent: 'bg-sky-500' },
+  { key: 'QUALIFIED', label: 'Qualified', description: 'Needs confirmed', tone: 'text-[#244A70]', surface: 'bg-[#EEF1F6]', accent: 'bg-[#50749A]' },
+  { key: 'PROPOSAL', label: 'Proposal', description: 'Quote or proposal sent', tone: 'text-amber-800', surface: 'bg-amber-100', accent: 'bg-amber-500' },
+  { key: 'NEGOTIATION', label: 'Negotiation', description: 'Commercial discussion', tone: 'text-blue-900', surface: 'bg-blue-100', accent: 'bg-blue-600' },
+  { key: 'WON', label: 'Closed won', description: 'Successfully closed', tone: 'text-emerald-800', surface: 'bg-emerald-100', accent: 'bg-emerald-500' },
+  { key: 'LOST', label: 'Closed lost', description: 'Closed opportunities', tone: 'text-rose-800', surface: 'bg-rose-100', accent: 'bg-rose-500' },
+  { key: 'UNMAPPED', label: 'Needs review', description: 'Stage needs review', tone: 'text-slate-700', surface: 'bg-slate-200/70', accent: 'bg-slate-400' },
 ];
 
 type LoadError = 'permission' | 'unexpected';
@@ -107,13 +108,18 @@ export const SalesPipelinePage: React.FC = () => {
   const wonRevenue = sumByCurrency(visibleLeads.filter((lead) => lead.stage === 'WON'));
   const averageDealSize = averageByCurrency(activeLeads);
   const wonDeals = visibleLeads.filter((lead) => lead.stage === 'WON').length;
+  const stageOverview = STAGES.map((stage) => {
+    const leads = groupedLeads.get(stage.key) ?? [];
+    const value = Array.from(sumByCurrency(leads).values()).reduce((total, amount) => total + amount, 0);
+    return { ...stage, count: leads.length, value };
+  });
 
   return (
     <main className="space-y-6" aria-busy={loading}>
       <div className="flex flex-col gap-4 border-b border-[#DCE3EC] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#17263A]">Sales Pipeline</h1>
-          
+          <p className="mt-1 text-xs font-medium text-slate-500">A clear view of every opportunity, from first contact to close.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -140,10 +146,32 @@ export const SalesPipelinePage: React.FC = () => {
       {!loading && !loadError && pipeline && (
         <>
           <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4" aria-label="Pipeline summary">
-            <MetricCard label="Pipeline value" value={formatCurrencyTotals(pipelineValue)} detail={`${visibleLeads.length} tracked opportunities`} />
-            <MetricCard label="Active deals" value={`${activeLeads.length}`} detail="Open opportunities" />
-            <MetricCard label="Closed won revenue" value={formatCurrencyTotals(wonRevenue)} detail={`${wonDeals} closed won`} />
-            <MetricCard label="Average active deal" value={formatCurrencyTotals(averageDealSize)} detail="Amounts shown in VND" />
+            <MetricCard icon={DollarSign} iconTone="bg-blue-50 text-blue-700" label="Pipeline value" value={formatCurrencyTotals(pipelineValue)} detail={`${visibleLeads.length} tracked opportunities`} />
+            <MetricCard icon={BriefcaseBusiness} iconTone="bg-sky-50 text-sky-700" label="Active deals" value={`${activeLeads.length}`} detail="Open opportunities" />
+            <MetricCard icon={Award} iconTone="bg-emerald-50 text-emerald-700" label="Closed won revenue" value={formatCurrencyTotals(wonRevenue)} detail={`${wonDeals} closed won`} />
+            <MetricCard icon={ChartNoAxesCombined} iconTone="bg-violet-50 text-violet-700" label="Average active deal" value={formatCurrencyTotals(averageDealSize)} detail="Amounts shown in VND" />
+          </section>
+
+          <section className="rounded-2xl border border-[#DCE3EC] bg-white p-4 shadow-2xs" aria-label="Pipeline stage overview">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#17263A]">Stage overview</h2>
+                <p className="mt-0.5 text-[11px] font-medium text-slate-500">Opportunity count and value at each step</p>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">{visibleLeads.length} opportunities</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
+              {stageOverview.map((stage) => (
+                <div key={stage.key} className="min-w-0 rounded-xl border border-[#E8EDF3] bg-[#FAFBFD] p-3">
+                  <div className={`mb-2 h-1 w-8 rounded-full ${stage.accent}`} />
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={`truncate text-[10px] font-bold uppercase tracking-wide ${stage.tone}`}>{stage.label}</span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${stage.surface} ${stage.tone}`}>{stage.count}</span>
+                  </div>
+                  <p className="mt-1 truncate text-xs font-semibold text-[#17263A]">Total {formatMoney(stage.value)}</p>
+                </div>
+              ))}
+            </div>
           </section>
 
           <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE3EC] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between shadow-2xs">
@@ -156,7 +184,7 @@ export const SalesPipelinePage: React.FC = () => {
                 placeholder="Search by company, contact, source, or salesperson..."
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full h-9 rounded-xl border border-[#DCE3EC] bg-white pl-9 pr-4 text-xs font-medium text-slate-800 outline-none focus:border-[#244A70] focus:ring-2 focus:ring-[#244A70]/20"
+                className="w-full h-9 rounded-xl border border-[#DCE3EC] bg-white pl-9 pr-4 text-xs font-medium text-slate-800 outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
               />
             </label>
             <p className="text-xs font-medium text-slate-600" aria-live="polite">
@@ -185,7 +213,7 @@ export const SalesPipelinePage: React.FC = () => {
             <button
               type="button"
               onClick={() => void loadPipeline()}
-              className="mt-4 rounded-xl bg-[#244A70] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d3c5c] shadow-2xs cursor-pointer"
+              className="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d3c5c] shadow-2xs cursor-pointer"
             >
               Try again
             </button>
@@ -200,29 +228,29 @@ export const SalesPipelinePage: React.FC = () => {
         <div className="rounded-2xl border border-dashed border-[#DCE3EC] bg-white px-6 py-16 text-center" role="status">
           <h2 className="font-semibold text-[#17263A]">No matching opportunities</h2>
           <p className="mt-2 text-xs text-slate-500 font-medium">Try another search term or clear the search.</p>
-          <button type="button" onClick={() => setSearchTerm('')} className="mt-3 text-xs font-semibold text-[#244A70] hover:underline cursor-pointer">
+          <button type="button" onClick={() => setSearchTerm('')} className="mt-3 text-xs font-semibold text-link hover:underline cursor-pointer">
             Clear search
           </button>
         </div>
       ) : (
         <div className="overflow-x-auto px-2 py-2" aria-label="Sales pipeline board">
-          <div className="grid min-h-[500px] gap-4" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(260px, 1fr))` }}>
+          <div className="grid min-h-[360px] gap-3" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(190px, 1fr))` }}>
             {STAGES.map((stage) => {
               const leads = groupedLeads.get(stage.key) ?? [];
               return (
-                <section key={stage.key} aria-labelledby={`pipeline-stage-${stage.key}`} className={`flex min-h-[460px] flex-col rounded-xl p-3 ${stage.key === 'WON' ? 'bg-emerald-50/50' : 'bg-[#F4F7FB]'}`}>
-                  <header className="border-b border-[#DCE3EC] pb-3 px-1">
+                <section key={stage.key} aria-labelledby={`pipeline-stage-${stage.key}`} className={`flex min-h-[340px] flex-col rounded-2xl border border-[#E6EBF2] p-2.5 ${stage.key === 'WON' ? 'bg-emerald-50/50' : stage.key === 'LOST' ? 'bg-rose-50/40' : 'bg-[#F7F9FC]'}`}>
+                  <header className="border-b border-[#DCE3EC] pb-2.5 px-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 id={`pipeline-stage-${stage.key}`} className={`text-xs font-bold uppercase tracking-wider ${stage.tone}`}>{stage.label}</h2>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${stage.surface} ${stage.tone}`} aria-label={`${leads.length} opportunities`}>
+                      <h2 id={`pipeline-stage-${stage.key}`} className={`text-[11px] font-bold uppercase tracking-wide ${stage.tone}`}>{stage.label}</h2>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${stage.surface} ${stage.tone}`} aria-label={`${leads.length} opportunities`}>
                         {leads.length}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600 font-medium">{stage.description}</p>
                   </header>
-                  <div className="flex-1 space-y-3 overflow-y-auto pt-3">
+                  <div className="flex-1 space-y-2 overflow-y-auto pt-2.5">
                     {leads.length === 0 ? (
-                      <p className="py-12 text-center text-xs italic text-slate-600 font-medium">No opportunities in this stage.</p>
+                      <p className="py-8 text-center text-[11px] font-medium text-slate-400">No opportunities</p>
                     ) : leads.map((lead) => (
                       <PipelineLeadCard key={lead.id} lead={lead} onOpen={() => navigate(`/crm/leads/${encodeURIComponent(lead.id)}`)} />
                     ))}
@@ -237,11 +265,24 @@ export const SalesPipelinePage: React.FC = () => {
   );
 };
 
-const MetricCard = ({ label, value, detail }: { label: string; value: string; detail: string }) => (
-  <div className="rounded-2xl border border-[#DCE3EC] bg-white p-4 sm:p-5 shadow-2xs">
-    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</span>
-    <div className="mt-1.5 break-words text-xl font-bold text-[#17263A]">{value}</div>
-    <span className="mt-1 block text-xs text-slate-500 font-medium">{detail}</span>
+const MetricCard = ({ icon: Icon, iconTone, label, value, detail }: {
+  icon: React.ElementType;
+  iconTone: string;
+  label: string;
+  value: string;
+  detail: string;
+}) => (
+  <div className="relative overflow-hidden rounded-2xl border border-[#DCE3EC] bg-white p-4 shadow-2xs transition-shadow hover:shadow-sm sm:p-5">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{label}</span>
+        <div className="mt-2 break-words text-xl font-bold tracking-tight text-[#17263A]">{value}</div>
+      </div>
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+    </div>
+    <span className="mt-2 block text-[11px] font-medium text-slate-500">{detail}</span>
   </div>
 );
 
@@ -250,13 +291,10 @@ const PipelineLeadCard = ({ lead, onOpen }: { lead: SalesPipelineLeadDto; onOpen
     type="button"
     onClick={onOpen}
     aria-label={`View ${lead.company} lead details`}
-    className="block w-full rounded-xl border border-[#DCE3EC] bg-white p-3.5 text-left text-xs shadow-2xs transition-all hover:border-[#244A70] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#244A70] cursor-pointer group"
+    className="block w-full rounded-xl border border-[#DCE3EC] bg-white p-3.5 text-left text-xs shadow-2xs transition-all hover:border-brand-accent hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer group"
   >
     <div className="flex items-start justify-between gap-2">
       <span className="line-clamp-2 font-bold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors">{lead.company}</span>
-      <span className="shrink-0 rounded-lg bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#244A70] border border-blue-200/60" aria-label={`Score ${lead.score ?? 'not set'}`}>
-        {lead.score ?? '—'}
-      </span>
     </div>
     <div className="mt-1.5 block line-clamp-1 text-xs text-slate-600 font-medium">{lead.contactName}</div>
     <div className="mt-2.5 block border-t border-[#DCE3EC] pt-2 text-xs font-bold text-slate-900">

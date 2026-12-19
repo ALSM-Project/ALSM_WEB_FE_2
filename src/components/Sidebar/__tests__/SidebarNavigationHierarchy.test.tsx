@@ -101,7 +101,7 @@ describe('Sidebar Navigation Hierarchy & Route Resolution', () => {
       // Partner Directory is rendered
       const dirLink = screen.getByRole('link', { name: /Partner Directory/i });
       expect(dirLink).toBeInTheDocument();
-      expect(dirLink).toHaveClass('bg-[#0652CC]');
+      expect(dirLink).toHaveClass('bg-sidebar-active', 'text-sidebar-active-foreground');
 
       // Register Partner is strictly NOT in the sidebar
       expect(screen.queryByRole('link', { name: /Register Partner/i })).not.toBeInTheDocument();
@@ -117,7 +117,7 @@ describe('Sidebar Navigation Hierarchy & Route Resolution', () => {
       expect(screen.getByText('Partner Management')).toBeInTheDocument();
       const projLink = screen.getByRole('link', { name: /Partner Projects/i });
       expect(projLink).toBeInTheDocument();
-      expect(projLink).toHaveClass('bg-[#0652CC]');
+      expect(projLink).toHaveClass('bg-sidebar-active', 'text-sidebar-active-foreground');
     });
 
     it('keeps Register Partner excluded from sidebar on /partners/new while keeping Partner Directory active', () => {
@@ -130,7 +130,7 @@ describe('Sidebar Navigation Hierarchy & Route Resolution', () => {
       expect(screen.getByText('Partner Management')).toBeInTheDocument();
       const dirLink = screen.getByRole('link', { name: /Partner Directory/i });
       expect(dirLink).toBeInTheDocument();
-      expect(dirLink).toHaveClass('bg-[#0652CC]');
+      expect(dirLink).toHaveClass('bg-sidebar-active', 'text-sidebar-active-foreground');
 
       // Register Partner should not exist as a sidebar link
       expect(screen.queryByRole('link', { name: /Register Partner/i })).not.toBeInTheDocument();
@@ -166,7 +166,7 @@ describe('Sidebar Navigation Hierarchy & Route Resolution', () => {
       // Detailed items exist directly at top level
       const reviewLink = screen.getByRole('link', { name: /Quality Review/i });
       expect(reviewLink).toBeInTheDocument();
-      expect(reviewLink).toHaveClass('bg-[#0652CC]');
+      expect(reviewLink).toHaveClass('bg-sidebar-active', 'text-sidebar-active-foreground');
       expect(screen.getByRole('link', { name: /My Assigned Work/i })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Dashboard/i })).toBeInTheDocument();
     });

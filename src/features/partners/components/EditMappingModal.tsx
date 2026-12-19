@@ -85,7 +85,7 @@ export const EditMappingModal: React.FC<EditMappingModalProps> = ({
                     value={mapping.sourceField}
                     onChange={(e) => handleFieldChange(index, 'sourceField', e.target.value)}
                     placeholder={isCobol ? 'e.g. 1000-PROCESS-RECORD' : 'e.g. CUSTINP'}
-                    className="w-full px-2.5 py-1.5 bg-white border border-[#DCE3EC] rounded font-mono text-xs focus:ring-1 focus:ring-[#244A70] outline-none"
+                    className="w-full px-2.5 py-1.5 bg-white border border-[#DCE3EC] rounded font-mono text-xs focus:ring-1 focus:ring-focus outline-none"
                   />
                 </div>
                 <div className="col-span-1 flex justify-center items-end pb-1 text-[#8491A3]">
@@ -100,7 +100,7 @@ export const EditMappingModal: React.FC<EditMappingModalProps> = ({
                     value={mapping.targetProperty}
                     onChange={(e) => handleFieldChange(index, 'targetProperty', e.target.value)}
                     placeholder={isCobol ? 'e.g. processRecord' : 'e.g. customerId'}
-                    className="w-full px-2.5 py-1.5 bg-white border border-[#DCE3EC] rounded font-mono text-xs focus:ring-1 focus:ring-[#244A70] outline-none"
+                    className="w-full px-2.5 py-1.5 bg-white border border-[#DCE3EC] rounded font-mono text-xs focus:ring-1 focus:ring-focus outline-none"
                   />
                 </div>
               </div>
@@ -148,7 +148,7 @@ export const EditMappingModal: React.FC<EditMappingModalProps> = ({
           variant="outline"
           size="sm"
           onClick={handleAddRow}
-          className="w-full flex items-center justify-center gap-1.5 text-xs text-[#244A70] border-dashed border-[#244A70]"
+          className="w-full flex items-center justify-center gap-1.5 text-xs text-link border-dashed border-[#244A70]"
         >
           <Plus className="w-3.5 h-3.5" /> Add Mapping Rule
         </Button>

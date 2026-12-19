@@ -75,10 +75,7 @@ export const UsageDashboardPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Service Usage & Quotas"
-          subtitle="Monitor organization resource consumption, quota limits, and conversion volume."
-        />
+        <PageHeader title="Service Usage & Quotas" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-40 bg-slate-100 rounded-xl animate-pulse" />
@@ -92,10 +89,7 @@ export const UsageDashboardPage: React.FC = () => {
   if (isError || !data) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title="Service Usage & Quotas"
-          subtitle="Monitor organization resource consumption, quota limits, and conversion volume."
-        />
+        <PageHeader title="Service Usage & Quotas" />
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 flex items-start gap-4">
           <AlertTriangle className="w-6 h-6 text-rose-500 shrink-0 mt-0.5" />
           <div className="flex-1">
@@ -131,10 +125,7 @@ export const UsageDashboardPage: React.FC = () => {
     <div className="space-y-6">
       {/* ── Page Header ───────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <PageHeader
-          title="Service Usage & Quotas"
-          subtitle="Monitor organization resource consumption, quota limits, and conversion volume."
-        />
+        <PageHeader title="Service Usage & Quotas" />
         <div className="flex items-center gap-3">
           <Button
             variant="primary"

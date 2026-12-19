@@ -4,12 +4,12 @@ import type { ListQuoteRequestsResponse, QuoteRequest, QuoteStatus } from '../ty
 export const quoteApi = {
   listQuoteRequests: (params?: {
     status?: QuoteStatus | '';
-    page?: number;
+    cursor?: string;
     limit?: number;
   }): Promise<ListQuoteRequestsResponse> => {
     const query = new URLSearchParams();
     if (params?.status) query.append('status', params.status);
-    if (params?.page) query.append('page', String(params.page));
+    if (params?.cursor) query.append('cursor', params.cursor);
     if (params?.limit) query.append('limit', String(params.limit));
     const qs = query.toString();
     return apiClient.get<ListQuoteRequestsResponse>(
