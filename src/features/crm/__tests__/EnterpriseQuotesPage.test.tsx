@@ -150,15 +150,14 @@ describe('TablePagination Component', () => {
       />
     );
 
-    expect(screen.getByText(/Showing/i)).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getAllByText('5').length).toBeGreaterThan(0);
-    expect(screen.getByText('8')).toBeInTheDocument();
-    expect(screen.getByText(/Page 1 of 2/i)).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Showing 1–5 of 8 contracts/i);
+    expect(screen.getByDisplayValue('1')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('5')).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/of\s*2/);
 
     // Previous button should be disabled on first page
-    const prevBtn = screen.getByRole('button', { name: 'Previous Page' });
-    const nextBtn = screen.getByRole('button', { name: 'Next Page' });
+    const prevBtn = screen.getByRole('button', { name: 'Previous page' });
+    const nextBtn = screen.getByRole('button', { name: 'Next page' });
     expect(prevBtn).toBeDisabled();
     expect(nextBtn).toBeEnabled();
 
@@ -167,14 +166,14 @@ describe('TablePagination Component', () => {
     expect(onPageChange).toHaveBeenCalledWith(2);
 
     // Changing per page dropdown calls onPageSizeChange and resets page
-    const select = screen.getByRole('combobox', { name: 'Active contracts per page' });
+    const select = screen.getByDisplayValue('5');
     fireEvent.change(select, { target: { value: '10' } });
     expect(onPageSizeChange).toHaveBeenCalledWith(10);
     expect(onPageChange).toHaveBeenCalledWith(1);
   });
 
-  it('returns null when totalItems is 0', () => {
-    const { container } = render(
+  it('renders disabled pagination controls when totalItems is 0', () => {
+    render(
       <TablePagination
         currentPage={1}
         pageSize={5}
@@ -184,7 +183,9 @@ describe('TablePagination Component', () => {
         onPageSizeChange={vi.fn()}
       />
     );
-    expect(container.firstChild).toBeNull();
+    expect(document.body.textContent).toMatch(/Showing 0 of 0 contracts/i);
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
   });
 });
 
@@ -360,11 +361,11 @@ describe('EnterpriseQuotesPage Executed Contracts Pagination Integration', () =>
     expect(screen.queryByText('ALSM-CTR-2026-89AA')).not.toBeInTheDocument();
 
     // Verify pagination controls for active contracts
-    const perPageSelect = screen.getByRole('combobox', { name: 'Active contracts per page' });
-    expect(perPageSelect).toHaveValue('5');
+    const perPageSelects = screen.getAllByDisplayValue('5');
+    expect(perPageSelects[perPageSelects.length - 1]).toHaveValue('5');
 
     // Click Next page
-    const nextButtons = screen.getAllByRole('button', { name: 'Next Page' });
+    const nextButtons = screen.getAllByRole('button', { name: 'Next page' });
     // The active contracts table pagination is the last one rendered on overview
     const activeContractsNextBtn = nextButtons[nextButtons.length - 1];
     fireEvent.click(activeContractsNextBtn);

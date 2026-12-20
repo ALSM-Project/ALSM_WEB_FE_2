@@ -633,7 +633,7 @@ export const RolesPage: React.FC = () => {
                       </button>
                     )}
 
-                    {canManage && (
+                    {canManage && !selectedRole.isSystem && (
                       <button
                         type="button"
                         onClick={() => {

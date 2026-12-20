@@ -76,14 +76,14 @@ describe('PartnerListPage', () => {
     expect(screen.queryByText('New Project')).not.toBeInTheDocument();
   });
 
-  it('displays Add Partner and New Project buttons when user has permissions', async () => {
+  it('displays Add Partner and View Details buttons when user has permissions', async () => {
     render(<PartnerListPage />, {
       wrapper: createWrapper(['partner.view', 'partner.create', 'partner_project.create']),
     });
 
     expect(await screen.findByText('Fintech Nexus International')).toBeInTheDocument();
     expect(screen.getByText('Add Partner')).toBeInTheDocument();
-    expect(screen.getAllByText('New Project').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /View Details/i }).length).toBeGreaterThan(0);
   });
 
   it('opens centered Register Partner modal when clicking Add Partner', async () => {

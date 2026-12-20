@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PermissionGuard } from '@/app/guards';
 import { UserRolesPage } from '@/features/rbac/pages/UserRolesPage';
 import { rbacApi } from '@/features/rbac/api/rbac.api';
-import { usersApi } from '@/features/users/api/users.api';
 
 const authority = vi.hoisted(() => ({ admin: false, permissions: [] as string[] }));
 vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({
@@ -44,28 +43,26 @@ describe('global administration UI follows the persisted-admin API boundary', ()
     render(<PermissionGuard permission="organizations.view"><span>Other authorized workflow</span></PermissionGuard>);
     expect(screen.getByText('Other authorized workflow')).toBeInTheDocument();
   });
-  it('hides global lifecycle actions from team leads while retaining the existing role UI', async () => {
+  it('hides global lifecycle actions from team leads while keeping View Details entry', async () => {
     render(<MemoryRouter><UserRolesPage /></MemoryRouter>);
     await screen.findByText('Target Staff');
-    expect(screen.getByRole('button', { name: 'Roles' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View Details' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Offboard' })).not.toBeInTheDocument();
   });
-  it('requires confirmation permission for the global offboard-with-transfer wizard', async () => {
+  it('routes lifecycle actions to UserDetailPage instead of rendering inline Offboard/Unlock buttons', async () => {
     authority.admin = true;
     authority.permissions = authority.permissions.filter((key) => key !== 'resources.transfer.confirm');
     render(<MemoryRouter><UserRolesPage /></MemoryRouter>);
     await screen.findByText('Target Staff');
-    expect(screen.getByRole('button', { name: 'Unlock' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View Details' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Offboard' })).not.toBeInTheDocument();
   });
-  it('does not report local unlock success when the backend rejects authorization', async () => {
+  it('does not expose inline Unlock action or false unlock feedback in UserRolesPage list', async () => {
     authority.admin = true;
-    vi.mocked(usersApi.unlockUser).mockRejectedValue(new Error('Authorization denied'));
     render(<MemoryRouter><UserRolesPage /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Unlock' }));
-    await screen.findByText('Authorization denied');
-    expect(screen.getByRole('button', { name: 'Unlock' })).toBeInTheDocument();
+    await screen.findByText('Target Staff');
+    expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeInTheDocument();
     expect(screen.queryByText(/successfully unlocked|restored to active state/i)).not.toBeInTheDocument();
   });
 });

@@ -666,7 +666,10 @@ export const partnersApi = {
         }
 
         const alreadyInList = partnerList.some(
-          (pl) => pl.id === org.id || pl.name.toLowerCase().trim() === org.name.toLowerCase().trim()
+          (pl) =>
+            pl.id === org.id ||
+            (org.contactEmail && pl.contactEmail && pl.contactEmail.toLowerCase().trim() === org.contactEmail.toLowerCase().trim()) ||
+            pl.name.toLowerCase().trim() === org.name.toLowerCase().trim()
         );
 
         if (!alreadyInList) {

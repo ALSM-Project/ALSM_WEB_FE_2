@@ -10,10 +10,8 @@ import {
   Monitor,
   ShieldAlert,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
-import { Badge, Button, PageHeader, StatCard, TableActions } from '@/shared/ui';
+import { Badge, Button, PageHeader, Pagination, StatCard, TableActions } from '@/shared/ui';
 import { crmApi } from '../api/crm.api';
 
 export const ServiceUsagePage: React.FC = () => {
@@ -215,13 +213,13 @@ export const ServiceUsagePage: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4 text-left whitespace-nowrap">Organization & Domain</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Engagement Mode</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Active Contract</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[220px]">Screen Capacity</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Programs & Projects</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Seats & Storage</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Quota Status</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Organization</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap hidden xl:table-cell">Service</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap hidden min-[1440px]:table-cell">Contract</th>
+                <th className="py-3 px-4 text-left whitespace-nowrap">Screens</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap hidden xl:table-cell">Programs & Projects</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap hidden min-[1440px]:table-cell">Seats & Storage</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
@@ -248,26 +246,20 @@ export const ServiceUsagePage: React.FC = () => {
 
                   return (
                     <tr key={org.organizationId} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-4 align-middle min-w-[200px]">
+                      <td className="py-3 px-4 align-middle min-w-[160px]">
                         <div className="font-semibold text-slate-900">{org.name}</div>
-                        <div className="text-[11px] text-slate-500 font-mono whitespace-nowrap">{org.domain}</div>
                       </td>
 
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap hidden xl:table-cell">
                         <Badge
                           variant={isManaged ? 'primary' : 'info'}
                           title={isManaged ? 'Managed Modernization Services' : 'Platform-Based Modernization'}
                         >
-                          {isManaged ? 'Managed Services' : 'Self-Service'}
+                          {isManaged ? 'Managed' : 'Self-Service'}
                         </Badge>
-                        {org.engagementType && (
-                          <div className="text-[11px] text-slate-500 mt-1 whitespace-nowrap">
-                            {org.engagementType}
-                          </div>
-                        )}
                       </td>
 
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap hidden min-[1440px]:table-cell">
                         <div className="font-mono font-semibold text-slate-800 text-[11px] whitespace-nowrap">
                           {org.contractNumber}
                         </div>
@@ -276,10 +268,10 @@ export const ServiceUsagePage: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 align-middle min-w-[220px]">
+                      <td className="py-3 px-4 align-middle min-w-[135px]">
                         <div className="flex items-center justify-between text-[11px] font-semibold mb-1 tabular-nums">
                           <span className="text-slate-800 whitespace-nowrap">
-                            {org.screenCapacity.used} / {org.screenCapacity.allocated} Screens
+                            {org.screenCapacity.used} / {org.screenCapacity.allocated}
                           </span>
                           <span className="font-mono text-slate-500">{pct}%</span>
                         </div>
@@ -289,12 +281,9 @@ export const ServiceUsagePage: React.FC = () => {
                             style={{ width: `${Math.min(100, pct)}%` }}
                           />
                         </div>
-                        <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums whitespace-nowrap">
-                          {org.screenCapacity.remaining} remaining
-                        </div>
                       </td>
 
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-slate-700">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-slate-700 hidden xl:table-cell">
                         <div>
                           <span className="font-semibold">{org.programCapacity.used}</span>
                           <span className="text-slate-400"> / {org.programCapacity.allocated} Programs</span>
@@ -305,7 +294,7 @@ export const ServiceUsagePage: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-slate-700">
+                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-slate-700 hidden min-[1440px]:table-cell">
                         <div>
                           <span className="font-semibold">{org.userSeats.used}</span>
                           <span className="text-slate-400"> / {org.userSeats.allocated} Seats</span>
@@ -343,87 +332,18 @@ export const ServiceUsagePage: React.FC = () => {
         </div>
 
         {/* Pagination Controls */}
-        <div className="px-4 py-3 border-t border-slate-100 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <span>
-              Showing {items.length > 0 ? (safeCurrentPage - 1) * pageSize + 1 : 0} to{' '}
-              {Math.min(safeCurrentPage * pageSize, items.length)} of {items.length} organizations
-            </span>
-            <span className="text-slate-300">|</span>
-            <span>Rows per page:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setCurrentPage(1);
-              }}
-              className="px-2 py-0.5 text-xs bg-white border border-slate-200 rounded font-semibold text-slate-700"
-            >
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5 self-end sm:self-auto">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={safeCurrentPage <= 1}
-              className="text-xs px-2.5 py-1 bg-white"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 mr-1" />
-              Previous
-            </Button>
-            <div className="flex items-center gap-1 px-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((page) => {
-                  if (totalPages <= 7) return true;
-                  if (page === 1 || page === totalPages) return true;
-                  if (Math.abs(page - safeCurrentPage) <= 1) return true;
-                  return false;
-                })
-                .reduce<(number | string)[]>((acc, page, idx, arr) => {
-                  if (idx > 0 && page - (arr[idx - 1] as number) > 1) {
-                    acc.push('...');
-                  }
-                  acc.push(page);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  typeof item === 'string' ? (
-                    <span key={`ellipsis-${idx}`} className="px-2 text-slate-400">
-                      ...
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setCurrentPage(item)}
-                      className={`min-w-[28px] h-7 px-2 text-xs rounded border transition-colors ${
-                        safeCurrentPage === item
-                          ? 'bg-primary text-white border-[#244A70] font-bold'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={safeCurrentPage >= totalPages}
-              className="text-xs px-2.5 py-1 bg-white"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5 ml-1" />
-            </Button>
-          </div>
-        </div>
+        <Pagination
+          page={safeCurrentPage}
+          pageSize={pageSize}
+          total={items.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
+          itemLabel="organizations"
+        />
       </div>
     </div>
   );

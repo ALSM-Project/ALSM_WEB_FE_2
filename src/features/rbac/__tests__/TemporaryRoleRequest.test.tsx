@@ -165,9 +165,9 @@ describe('UC-95 Request Temporary Role Frontend Workflow', () => {
 
     fireEvent.click(screen.getByText(/Pending Requests \(1\)/i));
 
-    // Shows self-request badge instead of action buttons
-    expect(screen.getByText('Self-Request (Awaiting Review)')).toBeInTheDocument();
-    expect(screen.queryByText('Approve')).not.toBeInTheDocument();
+    // Opens View Details dossier and verifies self-request cannot be approved
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
+    expect(screen.queryByRole('button', { name: /^Approve$/i })).not.toBeInTheDocument();
   });
 
   it('allows Team Lead to approve requests from other staff members', async () => {
@@ -213,7 +213,8 @@ describe('UC-95 Request Temporary Role Frontend Workflow', () => {
     fireEvent.click(screen.getByText(/Pending Requests \(1\)/i));
 
     expect(screen.getByText('Charlie Conversion')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Approve/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Reject/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
+    expect(screen.getByRole('button', { name: /^Approve$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Reject$/i })).toBeInTheDocument();
   });
 });

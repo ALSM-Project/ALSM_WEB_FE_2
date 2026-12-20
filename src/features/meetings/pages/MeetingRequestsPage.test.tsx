@@ -136,7 +136,7 @@ describe('MeetingRequestsPage (Enterprise Consultation Management)', () => {
 
     const details = await screen.findByRole('dialog', { name: 'Meeting request details' });
     expect(details.parentElement?.parentElement).toBe(document.body);
-    expect(details).toHaveClass('max-w-5xl');
+    expect(details.style.maxWidth).toBe('min(1024px, calc(100dvw - 32px))');
     expect(within(details).getByRole('heading', { name: 'Legacy scope' })).toBeInTheDocument();
     expect(within(details).getByText('IBM 3270 BMS')).toBeInTheDocument();
     expect(within(details).getByText('120')).toBeInTheDocument();
@@ -185,7 +185,10 @@ describe('MeetingRequestsPage (Enterprise Consultation Management)', () => {
       .mockRejectedValueOnce(new Error('Could not save the schedule.'))
       .mockResolvedValueOnce({ ...mockMeeting, status: 'CONFIRMED' });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Schedule' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'View Details' }));
+    const details = screen.getByRole('dialog');
+    fireEvent.click(within(details).getByRole('button', { name: /^Schedule$/ }));
+    fireEvent.click(within(details).getByRole('button', { name: 'Schedule meeting' }));
     const dialog = screen.getByRole('dialog', { name: 'Confirm meeting' });
     const link = within(dialog).getByLabelText(/meeting link/i);
     fireEvent.change(link, { target: { value: 'https://meet.google.com/test-meet-url' } });

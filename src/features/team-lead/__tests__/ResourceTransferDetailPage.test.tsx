@@ -145,8 +145,8 @@ describe('ResourceTransferDetailPage', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'BMS Oracle Modernization Core' })).toBeInTheDocument();
     });
 
-    // Back button
-    expect(screen.getByText('Back to Transfer Approvals')).toBeInTheDocument();
+    // Top back button removed (navigation uses breadcrumbs/sidebar)
+    expect(screen.queryByText('Back to Transfer Approvals')).not.toBeInTheDocument();
 
     // Header metadata
     expect(screen.getAllByText('req-101').length).toBeGreaterThan(0);

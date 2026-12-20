@@ -310,7 +310,8 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
       render(<MemoryRouter><DiscountApprovalPage /></MemoryRouter>);
 
       await screen.findByText('Fintech Nexus International');
-      fireEvent.click(screen.getAllByRole('button', { name: /^approve$/i })[0]);
+      fireEvent.click(screen.getAllByRole('button', { name: /^view details$/i })[0]);
+      fireEvent.click(screen.getByRole('button', { name: /approve discount/i }));
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Approval' }));
 
       expect(await screen.findByRole('status')).toHaveTextContent(/approved/i);
@@ -330,7 +331,7 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
       expect(screen.queryByText('Fintech Nexus International')).not.toBeInTheDocument();
     });
 
-    it('enforces granular action-level permissions: hides action buttons and displays View Only when lacking approve/reject rights', async () => {
+    it('enforces granular action-level permissions: hides action buttons in detail modal when lacking approve/reject rights', async () => {
       // Set permissions to ONLY view queue (no approve, no reject)
       mockUserPermissions = ['sales.discounts.view'];
 
@@ -349,16 +350,15 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
         expect(screen.getByText('Fintech Nexus International')).toBeInTheDocument();
       });
 
-      // Approve and Reject buttons should NOT be rendered in table
+      fireEvent.click(screen.getAllByRole('button', { name: /^view details$/i })[0]);
+
+      // Approve and Reject buttons should NOT be rendered
       expect(screen.queryByRole('button', { name: /^approve\b/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^reject\b/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /escalate to vp/i })).not.toBeInTheDocument();
-
-      // View Only indicators should be displayed
-      expect(screen.getAllByText('View Only').length).toBeGreaterThan(0);
     });
 
-    it('displays Approve button when user has sales.discounts.approve, but hides Reject if sales.discounts.reject is missing', async () => {
+    it('displays Approve button in detail modal when user has sales.discounts.approve, but hides Reject if sales.discounts.reject is missing', async () => {
       mockUserPermissions = ['sales.discounts.view', 'sales.discounts.approve'];
 
       render(
@@ -375,14 +375,16 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
         expect(screen.getByText('Fintech Nexus International')).toBeInTheDocument();
       });
 
-      // Approve button should be visible
-      expect(screen.getAllByRole('button', { name: /^approve\b/i }).length).toBeGreaterThan(0);
+      fireEvent.click(screen.getAllByRole('button', { name: /^view details$/i })[0]);
+
+      // Approve button should be visible in modal footer
+      expect(screen.getByRole('button', { name: /^approve\b/i })).toBeInTheDocument();
 
       // Reject button should NOT be visible
       expect(screen.queryByRole('button', { name: /^reject\b/i })).not.toBeInTheDocument();
     });
 
-    it('displays Reject button when user has sales.discounts.reject, but hides Approve if sales.discounts.approve is missing', async () => {
+    it('displays Reject button in detail modal when user has sales.discounts.reject, but hides Approve if sales.discounts.approve is missing', async () => {
       mockUserPermissions = ['sales.discounts.view', 'sales.discounts.reject'];
 
       render(
@@ -399,8 +401,10 @@ describe('Section 3.12: Sales Reporting and Discount Approval Workflows', () => 
         expect(screen.getByText('Fintech Nexus International')).toBeInTheDocument();
       });
 
-      // Reject button should be visible
-      expect(screen.getAllByRole('button', { name: /^reject\b/i }).length).toBeGreaterThan(0);
+      fireEvent.click(screen.getAllByRole('button', { name: /^view details$/i })[0]);
+
+      // Reject button should be visible in modal footer
+      expect(screen.getByRole('button', { name: /^reject\b/i })).toBeInTheDocument();
 
       // Approve and Escalate buttons should NOT be visible
       expect(screen.queryByRole('button', { name: /^approve\b/i })).not.toBeInTheDocument();

@@ -896,7 +896,7 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           <div className="flex flex-1 min-h-0">
             {/* Sidebar Preview */}
             <div
-              className={`w-38 p-2 flex flex-col space-y-1 shrink-0 overflow-y-auto min-h-0 select-none ${
+              className={`w-[144px] p-2 flex flex-col space-y-1 shrink-0 overflow-y-auto overflow-x-hidden min-h-0 select-none ${
                 selectedApp === 'WEB_1'
                   ? 'bg-white text-[#17263A] border-r border-[#DCE3EC]'
                   : 'bg-[#17263A] text-white border-r border-[#17263A]'
@@ -1466,15 +1466,9 @@ const RoleHomeScreen: React.FC<{
 
   // Fallback Overview Screen
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-2.5 text-xs">
       <h3 className="text-xs font-bold text-[#17263A]">{roleInfo.homeTitle || roleInfo.label}</h3>
-      <p className="text-slate-600 text-xs font-medium">{roleInfo.tagline}</p>
-      <div className="p-3 bg-slate-50 rounded-xl space-y-1">
-        <span className="font-bold text-[#17263A] block text-xs">Navigation Scope</span>
-        <span className="text-slate-600 text-xs font-medium">
-          All permissible modules and actions for this role are visible in the miniature sidebar. Click any item to preview its screen.
-        </span>
-      </div>
+      <p className="text-slate-600 text-xs font-medium leading-relaxed">{roleInfo.tagline}</p>
     </div>
   );
 };

@@ -100,7 +100,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
             portal: 'WEB2',
             memberType: 'INTERNAL_EMPLOYEE',
             status: 'ACTIVE',
-            limit: 100,
+            limit: 20,
           })
           .catch(() => ({ items: [] as WorkforceEmployee[] })),
         workforceApi.getInternalStaff().catch(() => [] as WorkforceEmployee[]),

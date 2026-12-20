@@ -110,6 +110,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
       expect(screen.getByText('Alice Developer')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     const revokeBtn = screen.getByRole('button', { name: /Revoke/i });
     expect(revokeBtn).toBeInTheDocument();
   });
@@ -128,6 +129,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
     });
 
     expect(screen.getAllByText(/Expired/i).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     expect(screen.queryByRole('button', { name: /Revoke/i })).not.toBeInTheDocument();
   });
 
@@ -152,6 +154,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
       expect(screen.getByText('Alice Developer')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     expect(screen.queryByRole('button', { name: /Revoke/i })).not.toBeInTheDocument();
   });
 
@@ -168,6 +171,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
       expect(screen.getByText('Alice Developer')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     fireEvent.click(screen.getByRole('button', { name: /Revoke/i }));
 
     expect(screen.getByRole('heading', { level: 2, name: /(Revoke Temporary Role|Revoke Temporary Elevation Immediately)/i })).toBeInTheDocument();
@@ -188,6 +192,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
       expect(screen.getByText('Alice Developer')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     fireEvent.click(screen.getByRole('button', { name: /Revoke/i }));
     expect(screen.getByRole('heading', { level: 2, name: /(Revoke Temporary Role|Revoke Temporary Elevation Immediately)/i })).toBeInTheDocument();
 
@@ -211,6 +216,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
       expect(screen.getByText('Alice Developer')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     fireEvent.click(screen.getByRole('button', { name: /Revoke/i }));
 
     const submitBtn = screen.getByRole('button', { name: /Confirm Revoke Elevation/i });
@@ -244,6 +250,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
       expect(screen.getByText('Alice Developer')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     fireEvent.click(screen.getByRole('button', { name: /Revoke/i }));
 
     const reasonInput = screen.getByPlaceholderText(/e\.g\. Work completed early/i);
@@ -280,6 +287,7 @@ describe('UC-93 Revoke Temporary Role Frontend Workflow', () => {
       expect(screen.getByText('Alice Developer')).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
     fireEvent.click(screen.getByRole('button', { name: /Revoke/i }));
 
     const checkbox = screen.getByRole('checkbox');

@@ -111,7 +111,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
             portal: 'WEB2',
             memberType: 'INTERNAL_EMPLOYEE',
             status: 'ACTIVE',
-            limit: 100,
+            limit: 20,
           });
           if (wfResp?.items && wfResp.items.length > 0) {
             items = wfResp.items.map((emp, idx) => ({

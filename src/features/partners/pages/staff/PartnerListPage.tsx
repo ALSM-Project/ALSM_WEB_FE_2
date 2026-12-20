@@ -16,7 +16,7 @@ import { Partner } from '../../types/partner.types';
 import { PartnerStatusBadge } from '../../components/PartnerStatusBadge';
 import { RegisterPartnerModal } from '../../components/RegisterPartnerModal';
 import { CreatePartnerProjectModal } from '../../components/CreatePartnerProjectModal';
-import { Button } from '@/shared/ui';
+import { Button, Pagination } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
 export interface PartnerListPageProps {
@@ -33,6 +33,8 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [specialFilter, setSpecialFilter] = useState<'ALL' | 'ACTIVE' | 'HAS_PROJECTS' | 'HAS_EXPORTS'>('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(openCreateModalOnInit);
   const [selectedProjectPartner, setSelectedProjectPartner] = useState<Partner | null>(null);
   const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] = useState(false);
@@ -76,6 +78,14 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
 
     return matchSearch && matchStatus && matchSpecial;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, specialFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedPartners = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const totalPartners = partners.length;
   const activePartners = partners.filter((p) => p.status === 'ACTIVE').length;
@@ -283,17 +293,17 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
       </div>
 
       {/* Partner Data Table */}
-      <div className="alsm-table-container rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
-        <div className="overflow-x-auto">
-        <table className="alsm-table w-full text-xs text-left border-collapse">
+      <div className="alsm-table-container rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+        <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
+        <table className="w-full text-xs text-left border-collapse">
           <thead>
             <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-              <th className="py-3 px-4 text-left whitespace-nowrap">Partner Name & Domain</th>
-              <th className="py-3 px-4 text-left whitespace-nowrap">Engagement Tier</th>
-              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Conversion Lead</th>
-              <th className="py-3 px-4 text-right whitespace-nowrap">Projects</th>
-              <th className="py-3 px-4 text-center whitespace-nowrap">Status</th>
-              <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Partner</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap hidden @[1120px]:table-cell">Engagement Tier</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap hidden @[1280px]:table-cell">Conversion Lead</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap">Projects</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Status</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -315,72 +325,53 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
                 </td>
               </tr>
             ) : (
-              filtered.map((partner) => (
+              paginatedPartners.map((partner) => (
                 <tr
                   key={partner.id}
                   onClick={() => navigate(`/partners/${partner.id}`)}
                   className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                 >
-                  <td className="py-3 px-4 align-middle">
-                    <div>
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle max-w-[180px]">
+                    <div className="min-w-0">
                       <button
                         onClick={() => navigate(`/partners/${partner.id}`)}
-                        className="font-semibold text-sm text-slate-900 group-hover:text-link-hover hover:underline text-left block transition-colors cursor-pointer"
+                        className="font-semibold text-sm text-slate-900 group-hover:text-link-hover hover:underline text-left block transition-colors cursor-pointer truncate max-w-full"
+                        title={partner.name}
                       >
                         {partner.name}
                       </button>
-                      <div className="flex items-center gap-2 text-xs text-slate-600 font-medium mt-0.5">
-                        <span className="font-mono whitespace-nowrap">{partner.domain || 'no-domain.com'}</span>
-                        <span className="text-slate-300">•</span>
-                        <span className="truncate">{partner.contactEmail}</span>
+                      <div className="text-xs text-slate-500 font-medium mt-0.5 truncate" title={partner.contactEmail || partner.domain}>
+                        {partner.contactEmail || partner.domain || '—'}
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 align-middle text-left whitespace-nowrap font-medium text-slate-700">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap font-medium text-slate-700 hidden @[1120px]:table-cell max-w-[165px]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-full" title={partner.engagementType || 'Dedicated Modernization'}>
                       {partner.engagementType || 'Dedicated Modernization'}
                     </span>
                   </td>
-                  <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
-                    <div className="font-semibold text-slate-800 text-xs">
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap hidden @[1280px]:table-cell">
+                    <div className="font-semibold text-slate-800 text-xs truncate max-w-[150px]">
                       {partner.assignedStaffName || 'Not assigned'}
                     </div>
-                    <span className="text-xs text-slate-500 font-mono font-medium">SLA: 4h response</span>
                   </td>
-                  <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-right whitespace-nowrap tabular-nums">
                     <span className="font-bold text-sm text-slate-900">{partner.projectCount}</span>
                   </td>
-                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
                     <PartnerStatusBadge status={partner.status} type="partner" />
                   </td>
-                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/partners/${partner.id}`);
-                        }}
-                        className="text-xs text-link hover:bg-blue-50/60 transition-colors font-semibold h-7"
-                      >
-                        View Details
-                      </Button>
-                      {hasPermission('partner_project.create') && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedProjectPartner(partner);
-                            setIsCreateProjectModalOpen(true);
-                          }}
-                          className="text-xs flex items-center gap-1 border-slate-200 text-link hover:bg-blue-50/60 font-semibold h-7"
-                        >
-                          <Plus className="w-3 h-3" /> New Project
-                        </Button>
-                      )}
-                    </div>
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/partners/${partner.id}`)}
+                      className="w-[116px] h-8 justify-center text-xs font-medium"
+                      title="View partner profile and projects"
+                    >
+                      View Details
+                    </Button>
                   </td>
                 </tr>
               ))
@@ -388,6 +379,20 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
           </tbody>
         </table>
         </div>
+        {!loading && (
+          <Pagination
+            page={safePage}
+            pageSize={pageSize}
+            total={filtered.length}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="partners"
+          />
+        )}
       </div>
 
       {/* Centered Register Partner Modal */}

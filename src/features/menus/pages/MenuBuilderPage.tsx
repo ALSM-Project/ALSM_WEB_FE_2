@@ -3,7 +3,7 @@ import { useMenuBuilder } from '@/features/menu-builder/hooks/useMenuBuilder';
 import { MenuTreeItem } from '../components/MenuTreeItem';
 import { MenuItemEditor } from '../components/MenuItemEditor';
 import { LivePreviewPanel } from '../components/LivePreviewPanel';
-import { Button, Input, Card } from '@/shared/ui';
+import { Button, Input, Card, Modal } from '@/shared/ui';
 import { MenuItem } from '../types/menu';
 import { findSiblingsOfItem } from '../utils/navigationTreeUtils';
 import {
@@ -13,6 +13,7 @@ import {
   Minimize2,
   Globe,
   RefreshCw,
+  Eye,
 } from 'lucide-react';
 
 export const MenuBuilderPage: React.FC = () => {
@@ -53,6 +54,9 @@ export const MenuBuilderPage: React.FC = () => {
     children: item.children && item.children.length > 0 ? item.children.map(mapNavNodeToMenuItem) : undefined,
   });
 
+  const [mobilePane, setMobilePane] = useState<'TREE' | 'EDITOR' | 'PREVIEW'>('TREE');
+  const [showPreviewPanel, setShowPreviewPanel] = useState(true);
+  const [previewDrawerOpen, setPreviewDrawerOpen] = useState(false);
   const mappedTree: MenuItem[] = menuTree.map(mapNavNodeToMenuItem);
 
   const displayedTree = React.useMemo(() => {
@@ -217,8 +221,28 @@ export const MenuBuilderPage: React.FC = () => {
           
         </div>
 
-        {/* Application Selector */}
-        <div className="flex items-center space-x-3 shrink-0">
+        {/* Application Selector & Responsive Preview Controls */}
+        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setPreviewDrawerOpen(true)}
+            className="hidden lg:inline-flex xl:hidden items-center gap-1.5 h-9 px-3 text-xs font-semibold"
+          >
+            <Eye className="w-3.5 h-3.5 text-[#244A70]" />
+            <span>Preview</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowPreviewPanel((prev) => !prev)}
+            className="hidden xl:inline-flex min-[1440px]:hidden items-center gap-1.5 h-9 px-3 text-xs font-semibold"
+          >
+            <Eye className="w-3.5 h-3.5 text-[#244A70]" />
+            <span>{showPreviewPanel ? 'Hide Preview' : 'Show Preview'}</span>
+          </Button>
           <div className="flex items-center space-x-2 bg-white border border-[#DCE3EC] rounded-xl px-3 py-1.5 shadow-xs">
             <Globe className="w-4 h-4 text-[#244A70]" />
             <span className="text-xs font-semibold text-[#17263A]">App Target:</span>
@@ -241,10 +265,40 @@ export const MenuBuilderPage: React.FC = () => {
         </div>
       )}
 
-      {/* 3-Column Workspace Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      {/* Small-screen Tabs ONLY (< 1024px) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
+        <div className="inline-flex p-1 bg-[#EEF1F6] rounded-lg border border-[#DCE3EC] gap-1">
+          {(['TREE', 'EDITOR', 'PREVIEW'] as const).map((pane) => (
+            <button
+              key={pane}
+              type="button"
+              onClick={() => setMobilePane(pane)}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                mobilePane === pane
+                  ? 'bg-white text-[#17263A] shadow-2xs border border-[#DCE3EC]'
+                  : 'text-slate-600 hover:text-[#17263A]'
+              }`}
+            >
+              {pane === 'TREE' ? 'Navigation' : pane === 'EDITOR' ? 'Configuration' : 'Preview'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3-Panel Enterprise Workspace Layout (26% Tree / 40% Editor / 34% Live Preview on >=1280px & >=1440px) */}
+      <div
+        className={`grid grid-cols-1 lg:grid-cols-[minmax(250px,34%)_minmax(0,1fr)] ${
+          showPreviewPanel
+            ? 'xl:grid-cols-[26fr_40fr_34fr]'
+            : 'xl:grid-cols-[32fr_68fr]'
+        } min-[1440px]:grid-cols-[26fr_40fr_34fr] gap-4 min-[1440px]:gap-5 items-start`}
+      >
         {/* COLUMN 1: Navigation Tree */}
-        <Card variant="default" padding="md" className="h-[700px] flex flex-col justify-between overflow-hidden shadow-xs">
+        <Card
+          variant="default"
+          padding="md"
+          className={`${mobilePane === 'TREE' ? 'flex' : 'hidden lg:flex'} h-[700px] flex-col justify-between overflow-hidden shadow-xs min-w-0`}
+        >
           <div className="pb-3 mb-3 border-b border-[#DCE3EC] flex items-center justify-between shrink-0">
             <div>
               <h2 className="text-base font-bold text-[#17263A]">Navigation Tree</h2>
@@ -382,23 +436,50 @@ export const MenuBuilderPage: React.FC = () => {
         </Card>
 
         {/* COLUMN 2: Menu Item Properties */}
-        <MenuItemEditor
-          selectedItemId={selectedItemId}
-          sidebarNav={mappedTree}
-          onUpdate={handleUpdateItem}
-          onMoveParent={handleMoveParent}
-          onAddChild={handleAddChildItem}
-          onDelete={handleDeleteItem}
-        />
+        <div className={`${mobilePane === 'EDITOR' ? 'block' : 'hidden lg:block'} min-w-0`}>
+          <MenuItemEditor
+            selectedItemId={selectedItemId}
+            sidebarNav={mappedTree}
+            onUpdate={handleUpdateItem}
+            onMoveParent={handleMoveParent}
+            onAddChild={handleAddChildItem}
+            onDelete={handleDeleteItem}
+          />
+        </div>
 
         {/* COLUMN 3: Live Preview */}
+        <div
+          className={`${
+            mobilePane === 'PREVIEW'
+              ? 'block'
+              : showPreviewPanel
+              ? 'hidden xl:block'
+              : 'hidden min-[1440px]:block'
+          } min-w-0`}
+        >
+          <LivePreviewPanel
+            sidebarNav={mappedTree}
+            selectedItemId={selectedItemId}
+            selectedApp={selectedApp}
+            onSelectItem={(id) => setSelectedItemId(id)}
+          />
+        </div>
+      </div>
+
+      {/* Laptop (1024px-1279px) Live Preview Drawer/Modal */}
+      <Modal
+        isOpen={previewDrawerOpen}
+        onClose={() => setPreviewDrawerOpen(false)}
+        title="Live Preview"
+        maxWidth="lg"
+      >
         <LivePreviewPanel
           sidebarNav={mappedTree}
           selectedItemId={selectedItemId}
           selectedApp={selectedApp}
           onSelectItem={(id) => setSelectedItemId(id)}
         />
-      </div>
+      </Modal>
     </div>
   );
 };

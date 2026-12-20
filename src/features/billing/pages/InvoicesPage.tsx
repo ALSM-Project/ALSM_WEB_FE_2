@@ -11,7 +11,7 @@ import {
   DollarSign,
   Calendar,
 } from 'lucide-react';
-import { Card, Button, Input, Modal } from '@/shared/ui';
+import { Card, Button, Input, Modal, Pagination } from '@/shared/ui';
 import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { invoicesApi } from '../api/invoices.api';
 import { ContractReceivables } from '../components/ContractReceivables';
@@ -25,6 +25,8 @@ export const InvoicesPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'ALL'>('ALL');
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceDto | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const fetchInvoices = async () => {
     try {
@@ -34,6 +36,7 @@ export const InvoicesPage: React.FC = () => {
         search: searchTerm || undefined,
       });
       setInvoices(data);
+      setCurrentPage(1);
     } catch {
       // handled by api fallback
     } finally {
@@ -250,7 +253,9 @@ export const InvoicesPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredInvoices.map((inv) => (
+                filteredInvoices
+                  .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                  .map((inv) => (
                   <tr key={inv.id} className="hover:bg-[#F8FAFC]/70 transition-colors">
                     <td className="py-3 px-4 align-middle font-mono font-semibold text-[#244A70] whitespace-nowrap">
                       {inv.invoiceNumber}
@@ -300,6 +305,20 @@ export const InvoicesPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <Pagination
+            page={Math.min(currentPage, Math.max(1, Math.ceil(filteredInvoices.length / pageSize)))}
+            pageSize={pageSize}
+            total={filteredInvoices.length}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="invoices"
+            className="border-[#DCE3EC]"
+          />
+        )}
       </div>
 
       {/* Invoice Detail Modal */}

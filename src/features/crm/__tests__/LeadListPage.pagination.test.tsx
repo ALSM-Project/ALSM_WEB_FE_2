@@ -47,17 +47,16 @@ describe('LeadListPage Pagination Suite', () => {
     });
 
     // Verify pagination bar
-    expect(screen.getByText(/Showing/i)).toBeInTheDocument();
-    expect(screen.getAllByText('1').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('10').length).toBeGreaterThan(0);
-    expect(screen.getByText('25')).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Showing 1–10 of 25 leads/i);
+    expect(screen.getByDisplayValue('1')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('10')).toBeInTheDocument();
 
     // Lead 1 is on page 1, Lead 11 is not
     expect(screen.getByText('Contact Person 1')).toBeInTheDocument();
     expect(screen.queryByText('Contact Person 11')).not.toBeInTheDocument();
 
     // Click Next
-    const nextBtn = screen.getByRole('button', { name: /Next/i });
+    const nextBtn = screen.getByRole('button', { name: /Next page/i });
     expect(nextBtn).not.toBeDisabled();
     fireEvent.click(nextBtn);
 
@@ -65,14 +64,14 @@ describe('LeadListPage Pagination Suite', () => {
     expect(screen.getByText('Contact Person 11')).toBeInTheDocument();
     expect(screen.queryByText('Contact Person 1')).not.toBeInTheDocument();
 
-    // Change page size to 5
+    // Change page size to 25
     const pageSizeSelect = screen.getByDisplayValue('10');
-    fireEvent.change(pageSizeSelect, { target: { value: '5' } });
+    fireEvent.change(pageSizeSelect, { target: { value: '25' } });
 
-    // Resets to Page 1 with 5 items
+    // Resets to Page 1 with 25 items
     expect(screen.getByText('Contact Person 1')).toBeInTheDocument();
-    expect(screen.queryByText('Contact Person 6')).not.toBeInTheDocument();
-    expect(screen.getAllByText('5').length).toBeGreaterThan(0);
+    expect(screen.getByText('Contact Person 25')).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Showing 1–25 of 25 leads/i);
   });
 
   it('sorts leads from oldest to newest by default and toggles sort order', async () => {

@@ -51,6 +51,7 @@ export const MeetingRequestsPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [pageNumber, setPageNumber] = useState(1);
   const [limit, setLimit] = useState(10);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
@@ -295,19 +296,6 @@ export const MeetingRequestsPage: React.FC = () => {
     });
   };
 
-  const handleQuickReject = async (meeting: MeetingRequest) => {
-    const reason = await promptDialog({
-      title: 'Reject Meeting Request',
-      label: 'Rejection Reason',
-      defaultValue: 'Scheduling conflict / Not qualified',
-      confirmLabel: 'Reject Request',
-      required: true,
-      requiredMessage: 'Please provide a reason for rejecting this meeting request.',
-    });
-    if (!reason?.trim()) return;
-    cancelMutation.mutate({ id: meeting.id, reason: reason.trim() });
-  };
-
   const handleClearFilters = () => {
     setSelectedStatus('');
     setSearchTerm('');
@@ -320,6 +308,7 @@ export const MeetingRequestsPage: React.FC = () => {
     setSortBy('createdAt');
     setSortOrder('desc');
     setCursor(undefined);
+    setPageNumber(1);
   };
 
   const hasActiveFilters = Boolean(
@@ -337,6 +326,12 @@ export const MeetingRequestsPage: React.FC = () => {
   const items = data?.items || [];
   const pagination = data?.pagination;
   const statusCounts = data?.statusCounts || {};
+  const filteredTotalRequests = selectedStatus
+    ? (statusCounts[selectedStatus] ?? items.length)
+    : Object.values(statusCounts).reduce((sum, count) => sum + Number(count || 0), 0);
+  const effectiveTotal = Math.max(filteredTotalRequests, items.length);
+  const rangeStart = items.length === 0 ? 0 : (pageNumber - 1) * limit + 1;
+  const rangeEnd = items.length === 0 ? 0 : Math.min(rangeStart + items.length - 1, effectiveTotal);
   const calendarConnected = data?.calendarIntegration?.isEnabled ?? false;
 
   // Real KPI calculations
@@ -656,7 +651,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
       {/* ── Filter Bar (Section 4.4 - Comprehensive & Functional) ────────────── */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
           {/* 1. Search */}
           <div className="relative md:col-span-2">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
@@ -802,19 +797,19 @@ export const MeetingRequestsPage: React.FC = () => {
         </Card>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  <th className="py-3 px-4">Meeting</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Organization</th>
-                  <th className="py-3 px-4">Requested Date</th>
-                  <th className="py-3 px-4">Meeting Type</th>
-                  <th className="py-3 px-4">Sales Representative</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Created At</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Meeting</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Customer</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell">Organization</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Requested Date</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1120px]:table-cell">Meeting Type</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Sales Rep</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Status</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Created</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -825,11 +820,11 @@ export const MeetingRequestsPage: React.FC = () => {
                     className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                   >
                     {/* 1. Meeting Title & ID */}
-                    <td className="py-3.5 px-4 max-w-xs">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[220px]">
                       <div className="font-bold text-[#17263A] group-hover:text-[#244A70] transition-colors truncate" title={item.topic || ''}>
                         {item.topic || 'Consultation Meeting'}
                       </div>
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex items-center gap-2 mt-0.5">
                         <span className="font-mono text-[10px] text-slate-400">{item.requestId}</span>
                         {(item.priority === 'HIGH' || item.priority === 'URGENT') && (
                           <Badge variant={getPriorityBadgeVariant(item.priority)}>
@@ -840,48 +835,57 @@ export const MeetingRequestsPage: React.FC = () => {
                     </td>
 
                     {/* 2. Customer Name & Email */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-800">
-                        {item.customer?.fullName || 'N/A'}
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate max-w-[180px]">
-                        {item.customer?.email || 'N/A'}
-                      </div>
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[190px]">
+                      {(() => {
+                        const rawName = item.customer?.fullName?.trim() || (item.customer as { name?: string } | undefined)?.name?.trim();
+                        const emailLocal = item.customer?.email?.split('@')[0]?.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+                        const displayName = rawName && rawName !== 'N/A' ? rawName : (emailLocal || item.customer?.companyName || 'Prospect Customer');
+                        return (
+                          <>
+                            <div className="font-semibold text-slate-800 truncate" title={displayName}>
+                              {displayName}
+                            </div>
+                            <div className="text-[11px] text-slate-500 truncate" title={item.customer?.email || ''}>
+                              {item.customer?.email || '—'}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </td>
 
                     {/* 3. Organization Name */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-700 flex items-center gap-1">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell max-w-[160px]">
+                      <div className="font-semibold text-slate-700 flex items-center gap-1 min-w-0">
                         <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate max-w-[160px]">{item.customer?.companyName || 'Individual / Prospect'}</span>
+                        <span className="truncate" title={item.customer?.companyName || ''}>{item.customer?.companyName || 'Individual / Prospect'}</span>
                       </div>
                     </td>
 
                     {/* 4. Requested Date */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                       <div className="text-slate-800 font-medium">
                         {item.scheduling?.requestedDate || (item.scheduling?.scheduledStartTime ? new Date(item.scheduling.scheduledStartTime).toLocaleDateString('vi-VN') : 'Flexible slot')}
                       </div>
                       {item.scheduling?.requestedTime && (
                         <div className="text-[10px] text-slate-400 font-mono">
-                          {item.scheduling.requestedTime} ({item.scheduling.timezone || 'ICT'})
+                          {item.scheduling.requestedTime}
                         </div>
                       )}
                     </td>
 
                     {/* 5. Meeting Type */}
-                    <td className="py-3.5 px-4">
-                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-[#244A70] border border-blue-100">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 hidden @[1120px]:table-cell">
+                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-[#244A70] border border-blue-100 whitespace-nowrap">
                         {formatMeetingType(item.consultationType)}
                       </span>
                     </td>
 
                     {/* 6. Sales Representative */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell whitespace-nowrap">
                       {item.assignment?.assignedSalesName ? (
                         <div className="flex items-center gap-1.5 text-slate-800 font-semibold">
-                          <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>{item.assignment.assignedSalesName}</span>
+                          <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="truncate max-w-[130px]">{item.assignment.assignedSalesName}</span>
                         </div>
                       ) : (
                         <span className="text-slate-400 italic text-[11px]">Unassigned</span>
@@ -889,56 +893,29 @@ export const MeetingRequestsPage: React.FC = () => {
                     </td>
 
                     {/* 7. Status Badge */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                       <Badge variant={getStatusBadgeVariant(item.status || 'NEW_REQUEST')}>
                           {formatBadgeLabel(item.status || 'NEW_REQUEST')}
                       </Badge>
                     </td>
 
                     {/* 8. Created At */}
-                    <td className="py-3.5 px-4 text-slate-500 text-[11px] font-mono">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell text-slate-500 text-[11px] font-mono whitespace-nowrap">
                       {new Date(item.createdAt).toLocaleDateString('vi-VN')}
                     </td>
 
-                    {/* 9. Actions (View, Schedule, Reject) */}
-                    <td className="align-middle py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-center gap-1.5">
+                    {/* 9. Actions (Master-Detail View Details) */}
+                    <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-center">
                         <Button
+                          type="button"
                           variant="outline"
                           size="sm"
                           onClick={() => handleOpenDrawer(item)}
-                          className="text-[11px] py-1 px-2.5 bg-white border-slate-200 text-[#17263A] hover:bg-slate-50"
+                          className="w-[116px] h-8 text-xs font-medium justify-center"
                         >
-                          View
+                          View Details
                         </Button>
-
-                        {/* Schedule action if not scheduled and not cancelled */}
-                        {item.status !== 'CANCELLED' && item.status !== 'COMPLETED' && !item.scheduling?.scheduledStartTime && (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() => {
-                              setActiveMeeting(item);
-                              setIsConfirmOpen(true);
-                            }}
-                            className="text-[11px] py-1 px-2.5 bg-primary text-white hover:bg-primary-hover"
-                          >
-                            Schedule
-                          </Button>
-                        )}
-
-                        {/* Reject / Cancel action if pending/new */}
-                        {item.status !== 'CANCELLED' && item.status !== 'COMPLETED' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleQuickReject(item)}
-                            className="text-[11px] py-1 px-2 text-rose-600 border-rose-200 hover:bg-rose-50"
-                            title="Reject consultation request"
-                          >
-                            Reject
-                          </Button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -949,47 +926,65 @@ export const MeetingRequestsPage: React.FC = () => {
 
           {/* Real Pagination Controls */}
           <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
-            <div className="flex items-center gap-2">
-              <span>
-                Showing {items.length} request{items.length === 1 ? '' : 's'}
-              </span>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span>Rows per page:</span>
+                <select
+                  value={limit}
+                  onChange={(e) => {
+                    setLimit(Number(e.target.value));
+                    setCursor(undefined);
+                    setPageNumber(1);
+                  }}
+                  aria-label="Rows per page"
+                  className="px-2 py-1 text-xs bg-white border border-slate-200 rounded-md font-semibold text-slate-700"
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
               <span className="text-slate-300">|</span>
-              <span>Rows per page:</span>
-              <select
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setCursor(undefined);
-                }}
-                className="px-2 py-0.5 text-xs bg-white border border-slate-200 rounded font-semibold text-slate-700"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
+              <span>
+                Showing <strong className="text-slate-800">{rangeStart}–{rangeEnd}</strong> of <strong className="text-slate-800">{effectiveTotal}</strong> requests
+              </span>
             </div>
 
             <div className="flex items-center gap-1.5 self-end sm:self-auto">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => pagination?.previousCursor && setCursor(pagination.previousCursor)}
+              <button
+                type="button"
+                onClick={() => {
+                  if (pagination?.previousCursor) {
+                    setCursor(pagination.previousCursor);
+                    setPageNumber((prev) => Math.max(1, prev - 1));
+                  }
+                }}
                 disabled={!pagination?.hasPreviousPage || !pagination?.previousCursor}
-                className="text-xs px-2.5 py-1 bg-white"
+                title="Previous page"
+                aria-label="Previous page"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
-                <span>Previous</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => pagination?.nextCursor && setCursor(pagination.nextCursor)}
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <span className="px-2 text-xs font-medium text-slate-700">
+                Page {pageNumber} of {Math.max(1, Math.ceil(effectiveTotal / limit))}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (pagination?.nextCursor) {
+                    setCursor(pagination.nextCursor);
+                    setPageNumber((prev) => prev + 1);
+                  }
+                }}
                 disabled={!pagination?.hasNextPage || !pagination?.nextCursor}
-                className="text-xs px-2.5 py-1 bg-white"
+                title="Next page"
+                aria-label="Next page"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-              </Button>
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
         </div>

@@ -91,8 +91,8 @@ describe('OrganizationsPage - Customer Support & Read-Only Access', () => {
       expect(screen.getByText('Fintech Nexus International')).toBeInTheDocument();
     });
 
-    // Check columns and buttons
-    expect(screen.getByText('org-acme-corp')).toBeInTheDocument();
+    // Check columns and buttons (raw org.id is intentionally omitted from table row)
+    expect(screen.queryByText('org-acme-corp')).not.toBeInTheDocument();
     expect(screen.getByText('contact@acme.corp')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Support View/i }).length).toBe(2);
   });

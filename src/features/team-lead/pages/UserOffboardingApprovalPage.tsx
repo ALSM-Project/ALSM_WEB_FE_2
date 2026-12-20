@@ -7,16 +7,13 @@ import {
   Clock,
   Search,
   RefreshCw,
-  Check,
   X,
   AlertTriangle,
   Plus,
   FileText,
   Ban,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
-import { Button, Modal } from '@/shared/ui';
+import { Button, Modal, Pagination } from '@/shared/ui';
 import { ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import {
   offboardingApprovalApi,
@@ -92,15 +89,6 @@ export const UserOffboardingApprovalPage: React.FC = () => {
     navigate(`${basePath}/${requestId}`);
   };
 
-  // Open Approval Confirmation
-  const handleOpenApprove = (e: React.MouseEvent, req: OffboardingRequestDto) => {
-    e.stopPropagation();
-    setApproveTarget(req);
-    setApprovalNote('');
-    setApprovalConfirmed(false);
-    setApprovalError(null);
-  };
-
   // Execute Approval
   const handleConfirmApprove = async () => {
     if (!approveTarget) return;
@@ -129,15 +117,6 @@ export const UserOffboardingApprovalPage: React.FC = () => {
     } finally {
       setIsApproving(false);
     }
-  };
-
-  // Open Rejection Modal
-  const handleOpenReject = (e: React.MouseEvent, req: OffboardingRequestDto) => {
-    e.stopPropagation();
-    setRejectTarget(req);
-    setRejectionReason('');
-    setRejectionNote('');
-    setRejectError(null);
   };
 
   // Submit Rejection
@@ -355,16 +334,16 @@ export const UserOffboardingApprovalPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-slate-500 font-bold uppercase text-xs tracking-wider">
+              <thead className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-slate-500 font-bold uppercase text-[11px] tracking-wider">
                 <tr>
-                  <th className="py-3.5 px-4 sm:px-5">Target Staff</th>
-                  <th className="py-3.5 px-4 sm:px-5">Type</th>
-                  <th className="py-3.5 px-4 sm:px-5">Team</th>
-                  <th className="py-3.5 px-4 sm:px-5">Requested By</th>
-                  <th className="py-3.5 px-4 sm:px-5">Successor</th>
-                  <th className="py-3.5 px-4 sm:px-5">Reason</th>
-                  <th className="py-3.5 px-4 sm:px-5">Status</th>
-                  <th className="py-3.5 px-4 sm:px-5 text-center">Actions</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Target Staff</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Type</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell">Team</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1120px]:table-cell">Requested By</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Successor</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Reason</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5">Status</th>
+                  <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DCE3EC]">
@@ -375,46 +354,46 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                     className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
                   >
                     {/* Staff info */}
-                    <td className="py-4 px-4 sm:px-5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[200px]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-7 h-7 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs uppercase shrink-0">
                           {req.targetUserName.charAt(0)}
                         </div>
-                        <div>
-                          <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors truncate" title={req.targetUserName}>
                             {req.targetUserName}
                           </div>
-                          <div className="text-xs text-slate-500 font-medium mt-0.5">{req.targetUserEmail}</div>
+                          <div className="text-[11px] text-slate-500 font-medium mt-0.5 truncate" title={req.targetUserEmail}>{req.targetUserEmail}</div>
                         </div>
                       </div>
                     </td>
 
                     {/* Offboarding Type */}
-                    <td className="py-4 px-4 sm:px-5 whitespace-nowrap">
-                      <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                         {req.offboardingType || 'Resignation'}
                       </span>
                     </td>
 
                     {/* Team */}
-                    <td className="py-4 px-4 sm:px-5">
-                      <span className="text-xs font-medium text-slate-700">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell max-w-[140px]">
+                      <span className="text-xs font-medium text-slate-700 truncate block" title={req.teamName || 'Operational Team'}>
                         {req.teamName || 'Operational Team'}
                       </span>
                     </td>
 
                     {/* Requested By */}
-                    <td className="py-4 px-4 sm:px-5 whitespace-nowrap">
-                      <div className="text-xs font-medium text-[#17263A]">{req.requestedByName}</div>
-                      <div className="text-xs text-slate-500 font-mono mt-0.5">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap hidden @[1120px]:table-cell">
+                      <div className="text-xs font-medium text-[#17263A] truncate max-w-[125px]">{req.requestedByName}</div>
+                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">
                         {new Date(req.createdAt).toLocaleDateString()}
                       </div>
                     </td>
 
                     {/* Proposed Successor */}
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                       {req.transferToUserName ? (
-                        <span className="text-xs font-medium text-slate-800">
+                        <span className="text-xs font-medium text-slate-800 truncate max-w-[130px] block" title={req.transferToUserName}>
                           {req.transferToUserName}
                         </span>
                       ) : (
@@ -423,85 +402,57 @@ export const UserOffboardingApprovalPage: React.FC = () => {
                     </td>
 
                     {/* Reason */}
-                    <td className="py-4 px-4 sm:px-5 max-w-[220px]">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[180px] hidden @[1280px]:table-cell">
                       <span className="text-xs text-slate-800 line-clamp-1 font-medium" title={req.reason}>
                         {req.reason}
                       </span>
-                      {req.note && (
-                        <span className="text-xs text-slate-500 italic block line-clamp-1 mt-0.5" title={req.note}>
-                          "{req.note}"
-                        </span>
-                      )}
                     </td>
 
                     {/* Status Badge */}
-                    <td className="py-4 px-4 sm:px-5 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                       {(req.status === 'PENDING' || req.status === 'PENDING_APPROVAL') && (
-                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-amber-600 shrink-0" />
                           Pending Review
                         </span>
                       )}
                       {(req.status === 'APPROVED' || req.status === 'COMPLETED') && (
-                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                           Approved
                         </span>
                       )}
                       {req.status === 'REJECTED' && (
-                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 inline-flex items-center gap-1.5">
-                          <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 inline-flex items-center gap-1">
+                          <XCircle className="w-3 h-3 text-rose-600 shrink-0" />
                           Rejected
                         </span>
                       )}
                       {req.status === 'CANCELLED' && (
-                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 inline-flex items-center gap-1.5">
-                          <Ban className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 inline-flex items-center gap-1">
+                          <Ban className="w-3 h-3 text-slate-500 shrink-0" />
                           Cancelled
                         </span>
                       )}
                       {req.status === 'DRAFT' && (
-                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 inline-flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-slate-500 shrink-0" />
                           Draft
                         </span>
                       )}
                     </td>
 
-                    {/* Actions */}
-                    <td className="align-middle py-4 px-4 sm:px-5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-center gap-2">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleNavigateDetail(req.id)}
-                          className="h-8 px-3 text-xs font-semibold"
-                        >
-                          Review Impact
-                        </Button>
-
-                        {(req.status === 'PENDING' || req.status === 'PENDING_APPROVAL') && (
-                          <>
-                            <Button
-                              onClick={(e) => handleOpenApprove(e, req)}
-                              className="h-8 px-3 text-xs font-semibold shadow-xs"
-                              title="Approve and execute offboarding"
-                            >
-                              <Check className="w-3.5 h-3.5 mr-1" />
-                              Approve
-                            </Button>
-                            <Button
-                              variant="danger"
-                              onClick={(e) => handleOpenReject(e, req)}
-                              className="h-8 px-3 text-xs font-semibold"
-                              title="Reject offboarding request"
-                            >
-                              <X className="w-3.5 h-3.5 mr-1" />
-                              Reject
-                            </Button>
-                          </>
-                        )}
-                      </div>
+                    {/* Actions: Single unified Master–Detail entry */}
+                    <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleNavigateDetail(req.id)}
+                        className="w-[116px] h-8 justify-center text-xs font-medium"
+                      >
+                        View Details
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -511,55 +462,19 @@ export const UserOffboardingApprovalPage: React.FC = () => {
         )}
 
         {/* Pagination Controls */}
-        {filteredRequests.length > 0 && (
-          <div className="px-5 py-3.5 border-t border-[#DCE3EC] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white">
-            <div className="flex items-center gap-3">
-              <span className="font-medium text-slate-500">Rows per page:</span>
-              <select
-                value={itemsPerPage}
-                onChange={(e) => {
-                  setItemsPerPage(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-[#DCE3EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none focus:border-focus cursor-pointer"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-              <span className="text-slate-400">|</span>
-              <span>
-                Showing <span className="font-semibold text-slate-900">{filteredRequests.length === 0 ? 0 : startIndex + 1}</span> to{' '}
-                <span className="font-semibold text-slate-900">{endIndex}</span> of{' '}
-                <span className="font-semibold text-slate-900">{filteredRequests.length}</span> requests
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safeCurrentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Previous
-              </button>
-              <span className="px-2 text-xs font-semibold text-slate-700">
-                {safeCurrentPage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safeCurrentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                Next
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={safeCurrentPage}
+          pageSize={itemsPerPage}
+          total={filteredRequests.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setItemsPerPage(next);
+            setCurrentPage(1);
+          }}
+          itemLabel="requests"
+          className="border-[#DCE3EC]"
+        />
       </div>
 
       {/* QUICK APPROVAL CONFIRMATION MODAL */}

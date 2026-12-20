@@ -84,7 +84,7 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
     // Table headers and projects
     expect(await screen.findByText('General Ledger COBOL Migration')).toBeInTheDocument();
     expect(screen.getByText('Project & Category')).toBeInTheDocument();
-    expect(screen.getByText('Assigned Team Lead')).toBeInTheDocument();
+    expect(screen.getByText('Team Lead')).toBeInTheDocument();
     expect(screen.getByText('Allocated Staff')).toBeInTheDocument();
   });
 
@@ -101,21 +101,21 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
     expect(awaitingButton).toHaveClass('bg-amber-500');
   });
 
-  it('navigates to dedicated assign lead page when clicking Assign to Lead', async () => {
+  it('navigates to dedicated assign lead page when clicking Assign Lead', async () => {
     render(<AdminProjectsPage />, { wrapper: createWrapper() });
 
     // Wait for project row to render
     expect(await screen.findByText('General Ledger COBOL Migration')).toBeInTheDocument();
 
     // Click assign/reassign button on project
-    const assignButtons = screen.getAllByRole('button', { name: /Assign to Lead|Reassign Lead/i });
+    const assignButtons = screen.getAllByRole('button', { name: /Assign Lead|Reassign/i });
     expect(assignButtons.length).toBeGreaterThan(0);
     fireEvent.click(assignButtons[0]);
 
     // Navigates to dedicated assignment detail page
     expect(mockNavigate).toHaveBeenCalledWith('/admin/projects/6650aa00aa00aa00aa00aa01/assign-lead');
   });
-  it('renders Project & Category column with two-tier enterprise structure (Name + Category Badge + Monospace ID)', async () => {
+  it('renders Project & Category column with two-tier enterprise structure (Name + Category Badge without raw ID clutter)', async () => {
     render(<AdminProjectsPage />, { wrapper: createWrapper() });
 
     const nameEl = await screen.findByText('General Ledger COBOL Migration');
@@ -128,19 +128,8 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveClass('whitespace-nowrap');
 
-    // Tier 2: Project ID in monospace with copy action
-    const idButton = screen.getByTitle(/Project ID: 6650aa00aa00aa00aa00aa01/);
-    expect(idButton).toBeInTheDocument();
-    expect(idButton).toHaveClass('font-mono');
-
-    // Click to copy
-    const writeTextSpy = vi.fn();
-    Object.assign(navigator, {
-      clipboard: { writeText: writeTextSpy },
-    });
-
-    fireEvent.click(idButton);
-    expect(writeTextSpy).toHaveBeenCalledWith('6650aa00aa00aa00aa00aa01');
+    // Raw ObjectId should not clutter the table cell
+    expect(screen.queryByTitle(/Project ID: 6650aa00aa00aa00aa00aa01/)).not.toBeInTheDocument();
   });
   it('strictly excludes SELF_SERVICE projects from Web 2 project table and metrics', async () => {
     const mixedProjects = [
@@ -193,8 +182,10 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
     // Close create modal
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
 
-    // Open Project Dossier Modal
-    const viewDetailsBtn = screen.getByTitle('View Project Details Dossier');
+    // Open Project Dossier Modal via More actions menu
+    const moreBtns = screen.getAllByRole('button', { name: /More actions/i });
+    fireEvent.click(moreBtns[0]);
+    const viewDetailsBtn = await screen.findByText('Project Details');
     fireEvent.click(viewDetailsBtn);
 
     expect(await screen.findByText('Enterprise Project Dossier')).toBeInTheDocument();

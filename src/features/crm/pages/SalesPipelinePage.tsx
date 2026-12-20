@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Award, BriefcaseBusiness, ChartNoAxesCombined, DollarSign, RefreshCw, Search, TrendingUp } from 'lucide-react';
 import { crmApi } from '../api/crm.api';
 import type { SalesPipelineDto, SalesPipelineLeadDto, SalesPipelineStage } from '../types/crm.types';
-import { formatVnd } from '@/shared/utils/currency';
 
 const STAGES: Array<{
   key: SalesPipelineStage;
@@ -54,7 +53,8 @@ const averageByCurrency = (leads: SalesPipelineLeadDto[]): Map<string, number> =
   return new Map(Array.from(totals, ([currency, total]) => [currency, total / (counts.get(currency) ?? 1)]));
 };
 
-const formatMoney = (amount: number): string => formatVnd(amount);
+const formatMoney = (amount: number): string =>
+  `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(amount))} VND`;
 
 const formatCurrencyTotals = (totals: Map<string, number>): string =>
   totals.size > 0
@@ -103,6 +103,11 @@ export const SalesPipelinePage: React.FC = () => {
     return groups;
   }, [visibleLeads]);
 
+  const visibleStages = useMemo(
+    () => STAGES.filter((stage) => stage.key !== 'UNMAPPED' || (groupedLeads.get('UNMAPPED')?.length ?? 0) > 0),
+    [groupedLeads],
+  );
+
   const activeLeads = visibleLeads.filter((lead) => lead.stage !== 'WON' && lead.stage !== 'LOST');
   const pipelineValue = sumByCurrency(visibleLeads.filter((lead) => lead.stage !== 'LOST'));
   const wonRevenue = sumByCurrency(visibleLeads.filter((lead) => lead.stage === 'WON'));
@@ -115,7 +120,7 @@ export const SalesPipelinePage: React.FC = () => {
   });
 
   return (
-    <main className="space-y-6" aria-busy={loading}>
+    <main className="space-y-6 min-w-0 w-full" aria-busy={loading}>
       <div className="flex flex-col gap-4 border-b border-[#DCE3EC] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#17263A]">Sales Pipeline</h1>
@@ -233,22 +238,21 @@ export const SalesPipelinePage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="overflow-x-auto px-2 py-2" aria-label="Sales pipeline board">
-          <div className="grid min-h-[360px] gap-3" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(190px, 1fr))` }}>
-            {STAGES.map((stage) => {
+        <div className="overflow-x-auto rounded-2xl border border-[#DCE3EC] bg-white p-2.5 shadow-2xs min-w-0 w-full" aria-label="Sales pipeline board">
+          <div className="grid min-h-[460px] gap-2.5" style={{ gridTemplateColumns: `repeat(${visibleStages.length}, minmax(228px, 1fr))` }}>
+            {visibleStages.map((stage) => {
               const leads = groupedLeads.get(stage.key) ?? [];
               return (
-                <section key={stage.key} aria-labelledby={`pipeline-stage-${stage.key}`} className={`flex min-h-[340px] flex-col rounded-2xl border border-[#E6EBF2] p-2.5 ${stage.key === 'WON' ? 'bg-emerald-50/50' : stage.key === 'LOST' ? 'bg-rose-50/40' : 'bg-[#F7F9FC]'}`}>
-                  <header className="border-b border-[#DCE3EC] pb-2.5 px-1">
+                <section key={stage.key} aria-labelledby={`pipeline-stage-${stage.key}`} className={`flex min-h-[440px] flex-col rounded-xl p-2.5 ${stage.key === 'WON' ? 'bg-emerald-50/50' : 'bg-[#F4F7FB]'}`}>
+                  <header className="border-b border-[#DCE3EC] pb-2 px-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 id={`pipeline-stage-${stage.key}`} className={`text-[11px] font-bold uppercase tracking-wide ${stage.tone}`}>{stage.label}</h2>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${stage.surface} ${stage.tone}`} aria-label={`${leads.length} opportunities`}>
+                      <h2 id={`pipeline-stage-${stage.key}`} className={`text-xs font-bold uppercase tracking-wider ${stage.tone}`}>{stage.label}</h2>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${stage.surface} ${stage.tone}`} aria-label={`${leads.length} opportunities`}>
                         {leads.length}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-600 font-medium">{stage.description}</p>
                   </header>
-                  <div className="flex-1 space-y-2 overflow-y-auto pt-2.5">
+                  <div className="flex-1 space-y-2.5 overflow-y-auto pt-2.5">
                     {leads.length === 0 ? (
                       <p className="py-8 text-center text-[11px] font-medium text-slate-400">No opportunities</p>
                     ) : leads.map((lead) => (

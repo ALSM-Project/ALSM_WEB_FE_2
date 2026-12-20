@@ -25,7 +25,7 @@ export const Tabs: React.FC<TabsProps> = ({
   if (variant === 'pill') {
     return (
       <div className={`flex justify-center ${className}`}>
-        <div className="inline-flex p-1 bg-white rounded-lg gap-1 border border-[#DCE3EC] shadow-xs">
+        <div className="inline-flex flex-wrap justify-center max-w-full p-1 bg-white rounded-lg gap-1 border border-[#DCE3EC] shadow-xs">
           {tabs.map((tab) => {
             const isActive = tab.id === activeTab;
             return (

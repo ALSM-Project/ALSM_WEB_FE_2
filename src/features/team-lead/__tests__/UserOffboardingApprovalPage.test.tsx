@@ -165,83 +165,45 @@ describe('UserOffboardingApprovalPage (UC-89 Screen S73)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/team-lead/offboarding-approvals/create');
   });
 
-  it('navigates to dedicated Request Details page when clicking Review Impact', async () => {
+  it('navigates to dedicated Request Details page when clicking View Details', async () => {
     render(<UserOffboardingApprovalPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(screen.getByText('Departing Staff Alice')).toBeInTheDocument();
     });
 
-    const reviewButtons = screen.getAllByRole('button', { name: /Review Impact/i });
-    fireEvent.click(reviewButtons[0]);
+    const viewDetailsButtons = screen.getAllByRole('button', { name: /View Details/i });
+    expect(screen.queryByRole('button', { name: /^Approve$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Reject$/i })).not.toBeInTheDocument();
+    fireEvent.click(viewDetailsButtons[0]);
 
     expect(mockNavigate).toHaveBeenCalledWith('/team-lead/offboarding-approvals/req-01');
   });
 
-  it('approves an offboarding request and triggers UC-83 execution', async () => {
+  it('navigates to detail page for pending request approval instead of inline table actions', async () => {
     render(<UserOffboardingApprovalPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(screen.getByText('Departing Staff Alice')).toBeInTheDocument();
     });
 
-    const approveButton = screen.getByRole('button', { name: /^Approve$/i });
-    fireEvent.click(approveButton);
+    const viewDetailsButtons = screen.getAllByRole('button', { name: /View Details/i });
+    fireEvent.click(viewDetailsButtons[0]);
 
-    await waitFor(() => {
-      expect(screen.getByText(/Approve User Offboarding/i)).toBeInTheDocument();
-    });
-
-    const checkbox = screen.getByRole('checkbox');
-    fireEvent.click(checkbox);
-
-    const confirmApproveBtn = screen.getByRole('button', {
-      name: /Approve & Execute Offboarding/i,
-    });
-    fireEvent.click(confirmApproveBtn);
-
-    await waitFor(() => {
-      expect(offboardingApprovalApi.approveRequest).toHaveBeenCalledWith(
-        'req-01',
-        expect.objectContaining({
-          transferToUserId: 'staff-02',
-        }),
-      );
-    });
+    expect(mockNavigate).toHaveBeenCalledWith('/team-lead/offboarding-approvals/req-01');
   });
 
-  it('rejects an offboarding request with mandatory rejection reason', async () => {
+  it('navigates to detail page when clicking the row for rejection review', async () => {
     render(<UserOffboardingApprovalPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(screen.getByText('Departing Staff Alice')).toBeInTheDocument();
     });
 
-    const rejectButton = screen.getByRole('button', { name: /^Reject$/i });
-    fireEvent.click(rejectButton);
+    const row = screen.getByText('Departing Staff Alice').closest('tr');
+    expect(row).toBeInTheDocument();
+    fireEvent.click(row!);
 
-    await waitFor(() => {
-      expect(screen.getByText(/Reject User Offboarding Request/i)).toBeInTheDocument();
-    });
-
-    const textarea = screen.getByPlaceholderText(/Explain why this request is rejected/i);
-    fireEvent.change(textarea, {
-      target: { value: 'Active deliverables required for current quarter release' },
-    });
-
-    const confirmRejectBtn = screen.getByRole('button', {
-      name: /Reject Offboarding Request/i,
-    });
-    fireEvent.click(confirmRejectBtn);
-
-    await waitFor(() => {
-      expect(offboardingApprovalApi.rejectRequest).toHaveBeenCalledWith(
-        'req-01',
-        expect.objectContaining({
-          rejectionReason:
-            'Active deliverables required for current quarter release',
-        }),
-      );
-    });
+    expect(mockNavigate).toHaveBeenCalledWith('/team-lead/offboarding-approvals/req-01');
   });
 });
