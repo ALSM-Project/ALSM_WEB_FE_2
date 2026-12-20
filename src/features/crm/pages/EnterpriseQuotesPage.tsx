@@ -17,10 +17,8 @@ import {
   ShieldCheck,
   Copy,
   Check,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
-import { Button, Badge, PageHeader, toast } from '@/shared/ui';
+import { Button, Badge, PageHeader, Pagination, TableActions, toast } from '@/shared/ui';
 import { formatVnd } from '@/shared/utils/currency';
 import { crmApi, LeadDto } from '../api/crm.api';
 import { contractsApi, EnterpriseContract } from '@/features/contracts/api/contracts.api';
@@ -87,70 +85,26 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
   itemName = 'records',
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [5, 10, 25, 50],
-  ariaLabel = 'Per page',
+  pageSizeOptions = [10, 25, 50, 100],
 }) => {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
-  const startIndex = (safeCurrentPage - 1) * pageSize;
-  const endIndex = Math.min(startIndex + pageSize, totalItems);
-
-  if (totalItems === 0) return null;
 
   return (
-    <div className="p-3.5 bg-white border-t border-[#DCE3EC] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-        <span>
-          Showing <strong>{startIndex + 1}</strong> to <strong>{endIndex}</strong> of{' '}
-          <strong>{totalItems}</strong> {itemName}
-        </span>
-        <span className="text-slate-300">|</span>
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 font-medium">Per page:</span>
-          <select
-            aria-label={ariaLabel}
-            value={pageSize}
-            onChange={(e) => {
-              onPageSizeChange(parseInt(e.target.value) || 5);
-              onPageChange(1);
-            }}
-            className="px-2.5 py-1 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 text-xs font-semibold outline-none cursor-pointer shadow-2xs"
-          >
-            {pageSizeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={safeCurrentPage <= 1}
-          onClick={() => onPageChange(Math.max(1, safeCurrentPage - 1))}
-          className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-2xs"
-          title="Previous Page"
-          aria-label="Previous Page"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-        <span className="font-semibold text-slate-800">
-          Page {safeCurrentPage} of {totalPages}
-        </span>
-        <button
-          type="button"
-          disabled={safeCurrentPage >= totalPages}
-          onClick={() => onPageChange(Math.min(totalPages, safeCurrentPage + 1))}
-          className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-2xs"
-          title="Next Page"
-          aria-label="Next Page"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-    </div>
+    <Pagination
+      page={safeCurrentPage}
+      pageSize={pageSize}
+      total={totalItems}
+      totalPages={totalPages}
+      onPageChange={onPageChange}
+      onPageSizeChange={(next) => {
+        onPageSizeChange(next);
+        onPageChange(1);
+      }}
+      pageSizeOptions={pageSizeOptions}
+      itemLabel={itemName}
+      className="border-[#DCE3EC]"
+    />
   );
 };
 
@@ -807,26 +761,20 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               <div className="divide-y divide-[#F4F7FB] text-xs">
                 <div className="pb-3 space-y-1">
                   <div className="flex items-center justify-between font-bold text-slate-800">
-                    <span>Platform-Based Modernization</span>
+                    <span>Self-Service Conversion</span>
                     <span className="text-[#244A70] font-bold">
                       {contracts.filter((c) => c.serviceMode === 'SELF_SERVICE' || c.serviceMode === 'SELF_SERVICE_CONVERSION').length} contracts
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 font-medium">
-                    Customers independently compile BMS/DSPF to React 19.
-                  </p>
                 </div>
 
                 <div className="pt-3 space-y-1">
                   <div className="flex items-center justify-between font-bold text-slate-800">
-                    <span>Managed Modernization Services</span>
+                    <span>Managed Conversion</span>
                     <span className="text-emerald-800 font-bold">
                       {contracts.filter((c) => c.serviceMode === 'WE_CONVERT_FOR_YOU' || c.serviceMode === 'HYBRID').length || 1} contracts
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 font-medium">
-                    Full-service managed modernization delivered via Web 3.
-                  </p>
                 </div>
               </div>
             </div>
@@ -866,17 +814,17 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               </Button>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                    <th className="py-3 px-4 text-left whitespace-nowrap">Customer / Organization</th>
-                    <th className="py-3 px-4 text-left whitespace-nowrap">Contract Number</th>
-                    <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Plan & Service Model</th>
-                    <th className="py-3 px-4 text-right whitespace-nowrap">Contract Value</th>
-                    <th className="hidden sm:table-cell py-3 px-4 text-center whitespace-nowrap">Signature Status</th>
-                    <th className="hidden xl:table-cell py-3 px-4 text-left whitespace-nowrap">Created Date</th>
-                    <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Customer / Organization</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Contract Number</th>
+                    <th className="hidden @[1120px]:table-cell py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Plan & Service</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap">Value</th>
+                    <th className="hidden @[960px]:table-cell py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Signature</th>
+                    <th className="hidden @[1280px]:table-cell py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Created</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -898,21 +846,18 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     paginatedPendingSignatures.map((c) => (
                       <tr key={c.id} className="hover:bg-amber-50/20 transition-colors">
                         {/* Customer */}
-                        <td className="py-3 px-4 align-middle">
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle max-w-[210px]">
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5 min-w-0">
                             <Building2 className="w-4 h-4 text-slate-500 shrink-0" />
-                            {c.customer?.companyName || c.organizationName || c.customer?.representativeName || 'Enterprise Customer'}
+                            <span className="truncate">{c.customer?.companyName || c.organizationName || c.customer?.representativeName || 'Enterprise Customer'}</span>
                           </div>
-                          <div className="text-xs text-slate-600 pl-5.5 mt-0.5">
-                            {c.customer?.representativeName && (
-                              <span>Representative: {c.customer.representativeName} • </span>
-                            )}
-                            <span>{c.customer?.contactEmail || 'N/A'}</span>
+                          <div className="text-[11px] text-slate-500 pl-5.5 mt-0.5 truncate" title={c.customer?.contactEmail || ''}>
+                            {c.customer?.contactEmail || c.customer?.representativeName || 'N/A'}
                           </div>
                         </td>
 
                         {/* Contract Number */}
-                        <td className="py-3 px-4 align-middle font-mono font-bold text-[#244A70] whitespace-nowrap">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle font-mono font-bold text-[#244A70] whitespace-nowrap">
                           <span
                             onClick={() => navigate(`/sales/contracts/${c.id}`)}
                             className="cursor-pointer hover:underline"
@@ -923,61 +868,50 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* Plan & Service */}
-                        <td className="hidden xl:table-cell py-3 px-4 align-middle text-left">
-                          <div className="font-semibold text-slate-800 whitespace-nowrap">{c.plan || 'Enterprise Modernization'}</div>
-                          <span className="text-xs text-slate-600 whitespace-nowrap">
-                            {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Services' : 'Self-Service'}
+                        <td className="hidden @[1120px]:table-cell py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left max-w-[175px]">
+                          <div className="font-semibold text-slate-800 truncate">{c.plan || 'Enterprise Modernization'}</div>
+                          <span className="text-[11px] text-slate-600 whitespace-nowrap">
+                            {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Conversion' : 'Self-Service Conversion'}
                           </span>
                         </td>
 
                         {/* Total Value */}
-                        <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap font-mono font-bold text-slate-900">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-right tabular-nums whitespace-nowrap font-mono font-bold text-slate-900">
                           {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
                         </td>
 
                         {/* Signature Status */}
-                        <td className="hidden sm:table-cell py-3 px-4 align-middle text-center whitespace-nowrap">
+                        <td className="hidden @[960px]:table-cell py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
                           {getSignatureBadge(c)}
                         </td>
 
                         {/* Created Date */}
-                        <td className="hidden xl:table-cell py-3 px-4 align-middle text-left tabular-nums whitespace-nowrap font-mono text-xs text-slate-600">
+                        <td className="hidden @[1280px]:table-cell py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left tabular-nums whitespace-nowrap font-mono text-xs text-slate-600">
                           {c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-US') : 'Recent'}
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleCopySigningLink(c)}
-                              className="text-xs px-2.5 text-slate-700 border-slate-300 hover:bg-slate-50"
-                              title="Copy e-signature link to clipboard"
-                            >
-                              {copiedContractId === c.id ? (
-                                <span className="inline-flex items-center gap-1.5 text-emerald-600 font-bold">
-                                  <Check className="w-3.5 h-3.5 shrink-0" />
-                                  <span>Copied</span>
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Copy className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                                  <span>Copy Link</span>
-                                </span>
-                              )}
-                            </Button>
-
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="bg-primary hover:bg-primary-hover text-white text-xs px-3"
-                            >
-                              <PenTool className="w-3.5 h-3.5 shrink-0" />
-                              <span>Review & Sign</span>
-                            </Button>
-                          </div>
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
+                          <TableActions
+                            maxVisible={1}
+                            actions={[
+                              {
+                                key: 'review-sign',
+                                label: 'Review & Sign',
+                                icon: <PenTool className="w-3.5 h-3.5" />,
+                                variant: 'primary',
+                                primary: true,
+                                onClick: () => navigate(`/sales/contracts/${c.id}`),
+                              },
+                              {
+                                key: 'copy-link',
+                                label: copiedContractId === c.id ? 'Copied' : 'Copy Signing Link',
+                                icon: copiedContractId === c.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />,
+                                variant: 'outline',
+                                onClick: () => handleCopySigningLink(c),
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     ))
@@ -1068,12 +1002,11 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                             <Building2 className="w-4 h-4 text-slate-500 shrink-0" />
                             {c.customer?.companyName || c.organizationName || c.customer?.representativeName || 'Enterprise Customer'}
                           </div>
-                          <div className="text-xs text-slate-600 pl-5.5 mt-0.5">
-                            {c.customer?.representativeName && (
-                              <span>Representative: {c.customer.representativeName} • </span>
-                            )}
-                            <span className="font-mono text-xs text-slate-500">{c.organizationId?.slice(0, 10)}</span>
-                          </div>
+                          {c.customer?.representativeName && (
+                            <div className="text-xs text-slate-600 pl-5.5 mt-0.5 truncate">
+                              Representative: {c.customer.representativeName}
+                            </div>
+                          )}
                         </td>
 
                         {/* Contract Number */}
@@ -1416,161 +1349,138 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
 
           {/* Contracts Table */}
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap">
-                    <th className="py-3.5 px-4 min-w-[160px]">Contract Number</th>
-                    <th className="py-3.5 px-4 min-w-[200px]">Contract Name</th>
-                    <th className="py-3.5 px-4 min-w-[170px]">Customer</th>
-                    <th className="py-3.5 px-4 min-w-[150px]">Organization</th>
-                    <th className="py-3.5 px-4 min-w-[160px]">Contract Type</th>
-                    <th className="py-3.5 px-4 min-w-[140px]">Service Model</th>
-                    <th className="py-3.5 px-4 min-w-[160px]">Plan</th>
-                    <th className="py-3.5 px-4 min-w-[130px]">Contract Value</th>
-                    <th className="py-3.5 px-4 min-w-[120px]">Effective Date</th>
-                    <th className="py-3.5 px-4 min-w-[120px]">Expiration Date</th>
-                    <th className="py-3.5 px-4 min-w-[170px]">Signature Status</th>
-                    <th className="py-3.5 px-4 min-w-[120px]">Contract Status</th>
-                    <th className="py-3.5 px-4 text-center min-w-[130px]">Actions</th>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap">
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Contract</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Customer</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell">Service & Plan</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right">Value</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Term Dates</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Status</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {contractsLoading && contracts.length === 0 ? (
                     <tr>
-                      <td colSpan={13} className="align-middle py-8 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
                         Loading legal enterprise contracts...
                       </td>
                     </tr>
                   ) : tableContracts.length === 0 ? (
                     <tr>
-                      <td colSpan={13} className="align-middle py-8 text-center text-slate-500">
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
                         No contracts found in this category.
                       </td>
                     </tr>
                   ) : (
-                    paginatedTableContracts.map((c) => (
-                      <tr
-                        key={c.id}
-                        onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                        className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                      >
-                        {/* 1. Contract Number */}
-                        <td className="py-4 px-4 font-mono font-bold text-[#17263A] group-hover:text-[#244A70] whitespace-nowrap">
-                          {c.contractNumber}
-                        </td>
+                    paginatedTableContracts.map((c) => {
+                      const customerLabel = c.customer?.companyName || c.customer?.representativeName || c.organizationName || 'Customer';
+                      const effectiveLabel = c.effectiveDate ? new Date(c.effectiveDate).toLocaleDateString('en-US') : 'Immediate';
+                      const expirationLabel = c.endDate
+                        ? new Date(c.endDate).toLocaleDateString('en-US')
+                        : '—';
+                      return (
+                        <tr
+                          key={c.id}
+                          onClick={() => navigate(`/sales/contracts/${c.id}`)}
+                          className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                        >
+                          {/* 1. Contract Number + Name */}
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[230px]">
+                            <div className="font-mono font-bold text-[#17263A] group-hover:text-[#244A70] whitespace-nowrap">
+                              {c.contractNumber}
+                            </div>
+                            <div className="text-[11px] font-medium text-slate-600 truncate mt-0.5" title={c.title}>
+                              {c.title || 'Enterprise Modernization Agreement'}
+                            </div>
+                          </td>
 
-                        {/* 2. Contract Name */}
-                        <td className="py-4 px-4 max-w-[240px]">
-                          <span className="font-semibold text-slate-900 truncate block" title={c.title}>
-                            {c.title || 'Enterprise Modernization Agreement'}
-                          </span>
-                        </td>
-
-                        {/* 3. Customer */}
-                        <td className="py-4 px-4">
-                          <span className="font-bold text-slate-800 block">
-                            {c.customer?.companyName || c.customer?.representativeName || c.organizationName || 'Customer'}
-                          </span>
-                        </td>
-
-                        {/* 4. Organization */}
-                        <td className="py-4 px-4">
-                          <span className="text-slate-700 font-mono text-xs block">
-                            {c.organizationName || c.organizationId?.slice(0, 8) || 'Tenant'}
-                          </span>
-                        </td>
-
-                        {/* 5. Contract Type */}
-                        <td className="py-4 px-4 text-slate-700">
-                          {(c.contractType || 'ENTERPRISE_MSA').replace(/_/g, ' ')}
-                        </td>
-
-                        {/* 6. Service Model */}
-                        <td className="py-4 px-4">
-                          <span
-                            className={`inline-block px-2.5 py-1 rounded text-xs font-semibold ${
-                              c.serviceMode === 'WE_CONVERT_FOR_YOU' || c.serviceMode === 'HYBRID'
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                : 'bg-blue-50 text-[#244A70] border border-blue-200'
-                            }`}
-                          >
-                            {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Modernization Services' : 'Platform-Based Modernization'}
-                          </span>
-                        </td>
-
-                        {/* 7. Plan */}
-                        <td className="py-4 px-4 font-semibold text-slate-800">
-                          {c.plan || 'Enterprise Core Modernization'}
-                        </td>
-
-                        {/* 8. Contract Value */}
-                        <td className="py-4 px-4 font-mono font-bold text-emerald-800 whitespace-nowrap">
-                          {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
-                        </td>
-
-                        {/* 9. Effective Date */}
-                        <td className="py-4 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
-                          {c.effectiveDate ? new Date(c.effectiveDate).toLocaleDateString('en-US') : 'Immediate'}
-                        </td>
-
-                        {/* 10. Expiration Date */}
-                        <td className="py-4 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
-                          {c.endDate ? new Date(c.endDate).toLocaleDateString('en-US') : '12 months'}
-                        </td>
-
-                        {/* 11. Signature Status */}
-                        <td className="py-4 px-4 whitespace-nowrap">
-                          {getSignatureBadge(c)}
-                        </td>
-
-                        {/* 12. Contract Status */}
-                        <td className="py-4 px-4 whitespace-nowrap">
-                          {getContractStatusBadge(c)}
-                        </td>
-
-                        {/* 13. Actions */}
-                        <td className="align-middle py-4 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-1.5">
-                            {isContractPendingCustomerSign(c) && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleCopySigningLink(c)}
-                                className="text-xs px-2 py-1 text-slate-700 border-slate-300 hover:bg-slate-50"
-                                title="Copy e-signature link to clipboard"
-                                aria-label={`Copy e-signature link for ${c.contractNumber}`}
-                              >
-                                {copiedContractId === c.id ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                ) : (
-                                  <Copy className="w-3.5 h-3.5" />
-                                )}
-                              </Button>
+                          {/* 2. Customer */}
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[180px]">
+                            <span className="font-semibold text-slate-800 truncate block" title={customerLabel}>
+                              {customerLabel}
+                            </span>
+                            {c.organizationName && c.organizationName !== customerLabel && (
+                              <span className="text-[11px] text-slate-500 truncate block" title={c.organizationName}>
+                                {c.organizationName}
+                              </span>
                             )}
+                          </td>
 
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="text-xs px-2.5 text-slate-700 border-slate-300 hover:bg-slate-50"
+                          {/* 3. Service Model & Plan */}
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell max-w-[190px]">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${
+                                c.serviceMode === 'WE_CONVERT_FOR_YOU' || c.serviceMode === 'HYBRID'
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  : 'bg-blue-50 text-[#244A70] border border-blue-200'
+                              }`}
                             >
-                              View
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => void downloadContractPdf(c)}
-                              className="w-7 h-7 p-0 text-slate-700 border-slate-300 hover:bg-slate-50 inline-flex items-center justify-center"
-                              title="Download certified PDF agreement"
-                              aria-label={`Download PDF for ${c.contractNumber}`}
-                            >
-                              <Download className="w-3.5 h-3.5 shrink-0" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                              {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Conversion' : 'Self-Service Conversion'}
+                            </span>
+                            <div className="text-[11px] font-medium text-slate-600 truncate mt-0.5" title={c.plan || 'Enterprise Core'}>
+                              {c.plan || 'Enterprise Core'}
+                            </div>
+                          </td>
+
+                          {/* 4. Contract Value */}
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-right font-mono font-bold text-emerald-800 whitespace-nowrap tabular-nums">
+                            {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
+                          </td>
+
+                          {/* 5. Effective & Expiration Dates */}
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell font-mono text-[11px] text-slate-700 whitespace-nowrap tabular-nums">
+                            <div>Start: {effectiveLabel}</div>
+                            <div className="text-slate-500">End: {expirationLabel}</div>
+                          </td>
+
+                          {/* 6. Signature Status & Contract Status */}
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
+                            <div className="flex flex-col gap-1 items-start">
+                              {getSignatureBadge(c)}
+                              {getContractStatusBadge(c)}
+                            </div>
+                          </td>
+
+                          {/* 7. Actions */}
+                          <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <TableActions
+                              maxVisible={2}
+                              actions={[
+                                {
+                                  key: 'view',
+                                  label: isContractPendingCustomerSign(c) ? 'Review & Sign' : 'View',
+                                  variant: isContractPendingCustomerSign(c) ? 'primary' : 'outline',
+                                  primary: true,
+                                  onClick: () => navigate(`/sales/contracts/${c.id}`),
+                                },
+                                {
+                                  key: 'pdf',
+                                  label: 'Download PDF',
+                                  icon: <Download className="w-3.5 h-3.5" />,
+                                  variant: 'outline',
+                                  onClick: () => void downloadContractPdf(c),
+                                },
+                                ...(isContractPendingCustomerSign(c)
+                                  ? [
+                                      {
+                                        key: 'copy',
+                                        label: copiedContractId === c.id ? 'Copied!' : 'Copy Signing Link',
+                                        icon: copiedContractId === c.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />,
+                                        variant: 'outline' as const,
+                                        onClick: () => handleCopySigningLink(c),
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>

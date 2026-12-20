@@ -44,7 +44,12 @@ const NavInspector: React.FC = () => {
   );
 };
 
-const setupTestContext = (permissions: string[], isPlatformAdmin: boolean = false, roles: string[] = []) => {
+const setupTestContext = (
+  permissions: string[],
+  isPlatformAdmin: boolean = false,
+  roles: string[] = [],
+  navNodes?: unknown[],
+) => {
   tokenStore.setTokens({ accessToken: 'test-access-token', refreshToken: 'test-refresh-token' });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -60,7 +65,7 @@ const setupTestContext = (permissions: string[], isPlatformAdmin: boolean = fals
   });
 
   // Provide mock backendNavNodes that mirror the seeded database items
-  queryClient.setQueryData(['navigation', 'WEB_2'], [
+  queryClient.setQueryData(['navigation', 'WEB_2'], navNodes ?? [
     {
       id: 'web2_group_dashboard',
       key: 'group.dashboard',
@@ -377,7 +382,46 @@ describe('Database-Driven Navigation & Role-Based Permissions', () => {
     expect(screen.getByTestId('group-web2_group_administration')).toBeInTheDocument();
     expect(screen.getByTestId('group-web2_group_commercial')).toBeInTheDocument();
     expect(screen.getByText('Demo Projects')).toBeInTheDocument();
-    expect(screen.getByText('Quality Review')).toBeInTheDocument();
+    // Not in the menu data, so it must not be injected by the client
+    expect(screen.queryByText('Quality Review')).not.toBeInTheDocument();
+  });
+
+  it('shows exactly the Menu Builder items: deleted ones stay gone and stored ones are not hidden', () => {
+    const page = (id: string, label: string, route: string, order: number) => ({
+      id, key: id, label, icon: 'Folder', route, order, visibility: true, requiredPermissions: [],
+    });
+    const group = (id: string, label: string, order: number, children: unknown[]) => ({
+      id, key: id, label, icon: 'Folder', route: null, order, visibility: true, requiredPermissions: [], children,
+    });
+
+    render(<NavInspector />, {
+      wrapper: setupTestContext([], true, [], [
+        group('web2_group_team_lead', 'Team Lead', 1, [
+          page('web2_tl_projects', 'Employee Allocation', '/team-lead/projects', 1),
+          page('web2_tl_members', 'Team Members', '/admin/users', 2),
+        ]),
+        group('web2_group_administration', 'Administration', 2, [
+          page('web2_admin_bank_accounts', 'Bank Accounts', '/admin/bank-accounts', 1),
+        ]),
+        group('web2_group_partners', 'Partner Management', 3, [
+          page('web2_partner_list', 'Partner Directory', '/partners', 1),
+        ]),
+      ]),
+    });
+
+    const shown = Array.from(
+      screen.getByTestId('nav-inspector').querySelectorAll('[data-testid^="label-"], [data-testid^="child-"]'),
+    ).map((el) => el.textContent);
+    expect(shown).toEqual([
+      'Team Lead', 'Employee Allocation', 'Team Members',
+      'Administration', 'Bank Accounts',
+      'Partner Management', 'Partner Directory',
+    ]);
+  });
+
+  it('does not invent default groups when the menu is empty', () => {
+    render(<NavInspector />, { wrapper: setupTestContext([], true, [], []) });
+    expect(screen.getByTestId('nav-inspector')).toBeEmptyDOMElement();
   });
 
   it('renders the CRM & Sales group for SALES_MANAGER and hides unauthorized reports', () => {

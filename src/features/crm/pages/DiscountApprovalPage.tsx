@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  CheckCircle2, XCircle, RefreshCw, ShieldCheck, 
-  AlertTriangle, Eye, Info, Send, Plus
+  CheckCircle2, RefreshCw, ShieldCheck, 
+  AlertTriangle, Info, Plus
 } from 'lucide-react';
 import { crmApi, PendingDiscountDto, LeadDto } from '../api/crm.api';
-import { Button, Modal, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
+import { Button, Modal, NumericInput, Pagination, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import { formatVnd } from '@/shared/utils/currency';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
@@ -37,6 +37,12 @@ export const DiscountApprovalPage: React.FC = () => {
 
   // Status Filter
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'REQUIRES_HIGHER_APPROVAL' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter]);
 
   // Modals
   const [detailItem, setDetailItem] = useState<PendingDiscountDto | null>(null);
@@ -402,7 +408,9 @@ export const DiscountApprovalPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredDiscounts.map((item) => {
+                filteredDiscounts
+                  .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                  .map((item) => {
                   const isExceedingLimit = item.discountPercent > MANAGER_LIMIT;
                   const isPending = item.status === 'PENDING';
                   const isHigherApproval = item.status === 'REQUIRES_HIGHER_APPROVAL' || (isExceedingLimit && isPending);
@@ -459,69 +467,17 @@ export const DiscountApprovalPage: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setDetailItem(item)}
-                            className="text-xs border-[#DCE3EC] text-[#17263A] hover:bg-[#F8FAFC] py-1 cursor-pointer"
-                            title="View full quote rationale and details"
-                          >
-                            <Eye className="w-3.5 h-3.5 mr-1 text-slate-500" />
-                            Details
-                          </Button>
-
-                          {isPending && (
-                            <>
-                              {canReject && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={actionLoading}
-                                  onClick={() => setRejectItem(item)}
-                                  className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50 py-1 cursor-pointer"
-                                >
-                                  <XCircle className="w-3.5 h-3.5 mr-1" />
-                                  Reject
-                                </Button>
-                              )}
-
-                              {canApprove && (
-                                !isExceedingLimit ? (
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    disabled={actionLoading}
-                                    onClick={() => setApproveItem(item)}
-                                    className="text-xs py-1 cursor-pointer"
-                                  >
-                                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                                    Approve
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    disabled={actionLoading}
-                                    onClick={() => handleEscalateToVP(item)}
-                                    className="text-xs bg-primary hover:bg-primary-hover py-1 text-white cursor-pointer"
-                                    title="Escalate to VP of Sales for >20% authorization"
-                                  >
-                                    <Send className="w-3.5 h-3.5 mr-1" />
-                                    Escalate to VP
-                                  </Button>
-                                )
-                              )}
-
-                              {!canApprove && !canReject && (
-                                <span className="text-xs text-slate-500 font-medium px-2 py-0.5 rounded bg-slate-100">
-                                  View Only
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </div>
+                      <td className="py-2.5 px-4 align-middle text-center whitespace-nowrap">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDetailItem(item)}
+                          className="w-[116px] h-8 justify-center text-xs font-medium"
+                          title="View full quote rationale and approval details"
+                        >
+                          View Details
+                        </Button>
                       </td>
                     </tr>
                   );
@@ -530,6 +486,19 @@ export const DiscountApprovalPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <Pagination
+            page={Math.min(currentPage, Math.max(1, Math.ceil(filteredDiscounts.length / pageSize)))}
+            pageSize={pageSize}
+            total={filteredDiscounts.length}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="discount requests"
+          />
+        )}
       </div>
 
       {/* Detail Modal */}

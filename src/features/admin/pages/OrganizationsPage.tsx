@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Building, Search, Plus, Eye, RefreshCw, Mail, CheckCircle2,
   FolderKanban, Users, AlertCircle, ArrowRight, ArrowLeft,
-  ChevronLeft, ChevronRight, Trash2
+  Trash2
 } from 'lucide-react';
 import { adminApi, OrganizationDto, EngagementTypeDto, OrganizationInvitationStatus } from '../api/admin.api';
-import { Badge, Button, Input, Modal, NumericInput, TableActions, TableActionItem, formatBadgeLabel, type NumericDraft } from '@/shared/ui';
+import { Badge, Button, Input, Modal, NumericInput, Pagination, TableActions, TableActionItem, formatBadgeLabel, type NumericDraft } from '@/shared/ui';
 import { ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { SUPPORT_VIEW_UNAVAILABLE_MESSAGE } from '../context/SupportViewContext';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -380,13 +380,13 @@ export const OrganizationsPage: React.FC = () => {
           <table className="w-full text-left border-collapse text-xs table-auto">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[220px]">Organisation Name</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[140px]">Type</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap min-w-[80px]">Members</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap min-w-[80px]">Projects</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap min-w-[90px]">Status</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[110px]">Created Date</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap min-w-[180px]">Actions</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Organisation Name</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Type</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap">Members</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap">Projects</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Status</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap hidden @[1280px]:table-cell">Created Date</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]" aria-live="polite" aria-busy={loading}>
@@ -465,8 +465,8 @@ export const OrganizationsPage: React.FC = () => {
                       onClick={() => navigate(`/admin/organizations/${org.id}`)}
                       className="hover:bg-blue-50/40 transition-colors group cursor-pointer"
                     >
-                      <td className="py-3 px-4 align-middle min-w-[220px]">
-                        <div className="flex items-center gap-2.5">
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle max-w-[200px]">
+                        <div className="flex items-center gap-2 min-w-0">
                           <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#244A70] flex items-center justify-center font-bold text-xs shrink-0">
                             {org.name.slice(0, 2).toUpperCase()}
                           </div>
@@ -474,43 +474,38 @@ export const OrganizationsPage: React.FC = () => {
                             <div className="group-hover:text-[#244A70] transition-colors font-semibold text-[#17263A] truncate">
                               {org.name}
                             </div>
-                            <div className="text-[11px] text-slate-500 font-medium flex items-center gap-2 mt-0.5">
-                              <span className="font-mono text-slate-500 whitespace-nowrap" title={org.id}>
-                                {org.id}
-                              </span>
-                              {org.contactEmail && (
-                                <span className="inline-flex items-center gap-1 text-slate-600 truncate">
-                                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                                  <span className="truncate">{org.contactEmail}</span>
-                                </span>
-                              )}
-                            </div>
+                            {org.contactEmail && (
+                              <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5 truncate">
+                                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="truncate">{org.contactEmail}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap min-w-[140px]">
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap">
                         {renderOrganizationType(org.type)}
                       </td>
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-[#17263A] font-semibold min-w-[80px]">
-                        <span className="inline-flex items-center justify-end gap-1.5">
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-right whitespace-nowrap tabular-nums text-[#17263A] font-semibold">
+                        <span className="inline-flex items-center justify-end gap-1">
                           <Users className="w-3.5 h-3.5 text-[#8491A3] shrink-0" />
                           <span>{memberCount}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums text-[#17263A] font-semibold min-w-[80px]">
-                        <span className="inline-flex items-center justify-end gap-1.5">
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-right whitespace-nowrap tabular-nums text-[#17263A] font-semibold">
+                        <span className="inline-flex items-center justify-end gap-1">
                           <FolderKanban className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
                           <span>{projectCount}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap min-w-[90px]">
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
                         {getStatusBadge(org.status)}
                       </td>
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-slate-500 min-w-[110px]">
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap tabular-nums text-slate-500 hidden @[1280px]:table-cell">
                         {new Date(org.createdAt).toLocaleDateString()}
                       </td>
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap min-w-[180px]" onClick={(e) => e.stopPropagation()}>
-                        <TableActions actions={rowActions} maxVisible={2} />
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <TableActions actions={rowActions} maxVisible={2} slotWidths={['124px', '80px']} reserveOverflowSlot />
                       </td>
                     </tr>
                   );
@@ -521,90 +516,20 @@ export const OrganizationsPage: React.FC = () => {
         </div>
 
         {/* Pagination Bar */}
-        {!loading && filteredOrgs.length > 0 && (
-          <div className="p-3.5 bg-white border-t border-[#DCE3EC] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-            <div className="flex flex-wrap items-center gap-2">
-              <span>
-                Showing <strong className="font-semibold text-slate-900">{(currentPage - 1) * pageSize + 1}</strong> to{' '}
-                <strong className="font-semibold text-slate-900">{Math.min(currentPage * pageSize, filteredOrgs.length)}</strong> of{' '}
-                <strong className="font-semibold text-slate-900">{filteredOrgs.length}</strong> organisations
-              </span>
-              <span className="text-slate-300 mx-1">|</span>
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 font-medium">Per page:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(parseInt(e.target.value) || 10);
-                    setCurrentPage(1);
-                  }}
-                  className="px-2.5 py-1 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 text-xs font-semibold outline-none focus:border-focus cursor-pointer shadow-2xs"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-2xs"
-                title="Previous Page"
-                aria-label="Previous Page"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <div className="flex items-center gap-1">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
-                  if (
-                    totalPages <= 7 ||
-                    pageNum === 1 ||
-                    pageNum === totalPages ||
-                    (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
-                  ) {
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => setCurrentPage(pageNum)}
-                        className={`min-w-7 h-7 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                          currentPage === pageNum
-                            ? 'bg-primary text-white shadow-2xs'
-                            : 'bg-white border border-[#DCE3EC] text-slate-700 hover:bg-[#F8FAFC] shadow-2xs'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  }
-                  if (
-                    (pageNum === 2 && currentPage > 3) ||
-                    (pageNum === totalPages - 1 && currentPage < totalPages - 2)
-                  ) {
-                    return (
-                      <span key={pageNum} className="px-1 text-slate-400">
-                        ...
-                      </span>
-                    );
-                  }
-                  return null;
-                })}
-              </div>
-
-              <button
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-2xs"
-                title="Next Page"
-                aria-label="Next Page"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        {!loading && (
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={filteredOrgs.length}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="organisations"
+            className="border-[#DCE3EC]"
+          />
         )}
       </div>
 

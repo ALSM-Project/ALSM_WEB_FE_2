@@ -240,8 +240,8 @@ export const AppLayout: React.FC = () => {
           )}
 
 
-          {/* Content Area - Full Available Workspace Width */}
-          <main className="flex-grow px-4 sm:px-5 xl:px-6 2xl:px-8 py-5 w-full min-w-0">
+          {/* Content Area - Full Available Workspace Width (Container Query Root) */}
+          <main className="@container flex-grow px-4 sm:px-5 xl:px-6 2xl:px-8 py-5 w-full min-w-0">
             <ErrorBoundary>
               <React.Suspense
                 fallback={

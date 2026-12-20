@@ -2,11 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, Plus, Phone, Mail, Building,
-  ArrowRight, TrendingUp, Users, ArrowUpDown, UserCheck,
-  ChevronLeft, ChevronRight
+  TrendingUp, Users, ArrowUpDown, UserCheck
 } from 'lucide-react';
 import { crmApi, LeadDto } from '../api/crm.api';
-import { Button } from '@/shared/ui';
+import { Button, Pagination } from '@/shared/ui';
 import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 import { formatVnd } from '@/shared/utils/currency';
 import { AddLeadModal } from '../components/AddLeadModal';
@@ -105,21 +104,25 @@ export const LeadListPage: React.FC = () => {
   }, [sortedLeads, startIndex, endIndex]);
 
   const getStageBadge = (stage: LeadDto['stage']) => {
+    const baseClass =
+      'inline-flex items-center justify-center h-6 min-w-[96px] px-2.5 rounded-full text-xs font-medium border whitespace-nowrap';
     switch (stage) {
       case 'NEW':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">New</span>;
+        return <span className={`${baseClass} bg-slate-100 text-slate-700 border-slate-200`}>New</span>;
       case 'CONTACTED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Contacted</span>;
+        return <span className={`${baseClass} bg-blue-50 text-blue-700 border-blue-200`}>Contacted</span>;
       case 'QUALIFIED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Qualified</span>;
+        return <span className={`${baseClass} bg-indigo-50 text-indigo-700 border-indigo-200`}>Qualified</span>;
       case 'PROPOSAL':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Proposal</span>;
+        return <span className={`${baseClass} bg-amber-50 text-amber-700 border-amber-200`}>Proposal</span>;
+      case 'NEGOTIATION':
+        return <span className={`${baseClass} bg-sky-50 text-sky-700 border-sky-200`}>Negotiation</span>;
       case 'WON':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Won (Customer)</span>;
+        return <span className={`${baseClass} bg-emerald-50 text-emerald-700 border-emerald-200`}>Won</span>;
       case 'LOST':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Lost</span>;
+        return <span className={`${baseClass} bg-rose-50 text-rose-700 border-rose-200`}>Lost</span>;
       default:
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{stage}</span>;
+        return <span className={`${baseClass} bg-slate-100 text-slate-800 border-slate-200`}>{stage}</span>;
     }
   };
 
@@ -211,13 +214,13 @@ export const LeadListPage: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4 text-left whitespace-nowrap">Contact & Company</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Contact Info</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Deal Value</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Stage</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Rep</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Last Activity</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
+                <th className="py-3 px-3 text-left whitespace-nowrap">Contact & Company</th>
+                <th className="py-3 px-3 text-left whitespace-nowrap">Contact Info</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">Deal Value</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap">Stage</th>
+                <th className="py-3 px-3 text-left whitespace-nowrap">Assigned Rep</th>
+                <th className="py-3 px-3 text-left whitespace-nowrap">Last Activity</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap w-[140px]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC] text-xs">
@@ -245,57 +248,58 @@ export const LeadListPage: React.FC = () => {
                     className="hover:bg-[#F8FAFC] cursor-pointer transition-colors group"
                     title="Click to view lead details"
                   >
-                    <td className="py-3 px-4 align-middle">
-                      <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors">
+                    <td className="py-2.5 px-3 align-middle max-w-[200px]">
+                      <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors truncate" title={lead.contactName}>
                         {lead.contactName}
                       </div>
-                      <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-0.5">
+                      <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-0.5 min-w-0">
                         <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{lead.company}</span>
+                        <span className="truncate" title={lead.company}>{lead.company}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 align-middle">
-                      <div className="text-xs text-slate-700 font-medium flex items-center gap-1.5">
+                    <td className="py-2.5 px-3 align-middle max-w-[200px]">
+                      <div className="text-xs text-slate-700 font-medium flex items-center gap-1.5 min-w-0">
                         <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="whitespace-nowrap">{lead.email}</span>
+                        <span className="truncate" title={lead.email}>{lead.email}</span>
                       </div>
                       {lead.phone && (
                         <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-0.5 tabular-nums">
                           <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="whitespace-nowrap">{lead.phone}</span>
+                          <span className="truncate">{lead.phone}</span>
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums font-semibold text-xs text-slate-800">
+                    <td className="py-2.5 px-3 align-middle text-right whitespace-nowrap tabular-nums font-semibold text-xs text-slate-800">
                       {formatVnd(lead.dealValue || 0)}
                     </td>
-                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                    <td className="py-2.5 px-3 align-middle text-center whitespace-nowrap">
                       {getStageBadge(lead.stage)}
                     </td>
-                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap text-xs text-slate-700">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-2.5 px-3 align-middle text-left text-xs text-slate-700 max-w-[150px]">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{lead.assignedToName || 'Unassigned'}</span>
+                        <span className="truncate" title={lead.assignedToName || 'Unassigned'}>
+                          {lead.assignedToName || 'Unassigned'}
+                        </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 align-middle text-left whitespace-nowrap tabular-nums text-xs text-slate-500 font-medium">
+                    <td className="py-2.5 px-3 align-middle text-left whitespace-nowrap tabular-nums text-xs text-slate-500 font-medium">
                       {lead.lastContactAt
                         ? new Date(lead.lastContactAt).toLocaleDateString()
                         : 'No activity'}
                     </td>
-                    <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                    <td className="py-2.5 px-3 align-middle text-center whitespace-nowrap w-[140px]">
                       <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
                         <Button
-                          variant="secondary"
+                          variant="outline"
                           size="sm"
-                          className="text-xs h-8 px-3 border border-[#DCE3EC] text-link hover:bg-[#F8FAFC]"
+                          className="w-[116px] h-8 text-xs font-medium justify-center"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/sales/leads/${lead.id}`);
                           }}
                         >
-                          View
-                          <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                          View Details
                         </Button>
                       </div>
                     </td>
@@ -307,58 +311,19 @@ export const LeadListPage: React.FC = () => {
         </div>
 
         {/* Pagination Bar */}
-        {sortedLeads.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-white border-t border-[#DCE3EC] text-xs text-slate-600">
-            <div className="flex items-center gap-3">
-              <span className="font-medium text-slate-500">Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:border-focus cursor-pointer shadow-2xs"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-              <span className="text-slate-300">|</span>
-              <span>
-                Showing <strong className="font-semibold text-slate-900">{sortedLeads.length === 0 ? 0 : startIndex + 1}</strong> to{' '}
-                <strong className="font-semibold text-slate-900">{endIndex}</strong> of{' '}
-                <strong className="font-semibold text-slate-900">{sortedLeads.length}</strong> leads
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                disabled={safeCurrentPage <= 1}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#DCE3EC] bg-white text-xs font-semibold text-slate-700 hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </button>
-
-              <span className="px-2 text-xs font-semibold text-slate-700">
-                {safeCurrentPage} / {totalPages}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                disabled={safeCurrentPage >= totalPages}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#DCE3EC] bg-white text-xs font-semibold text-slate-700 hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={safeCurrentPage}
+          pageSize={pageSize}
+          total={sortedLeads.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
+          itemLabel="leads"
+          className="border-[#DCE3EC]"
+        />
       </div>
 
       {/* Add Lead Modal */}

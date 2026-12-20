@@ -43,6 +43,27 @@ const getStaffSpecializations = (staffId: string, idx: number): string[] => {
   return skillSets[(hash + idx) % skillSets.length];
 };
 
+const isConversionStaffRole = (roleOrRoles?: string | string[]): boolean => {
+  const list = Array.isArray(roleOrRoles) ? roleOrRoles : roleOrRoles ? [roleOrRoles] : [];
+  if (list.length === 0) return true;
+  return list.some((r) => {
+    const norm = r.toLowerCase().replace(/[_\s-]/g, '');
+    return (
+      norm === 'conversionstaff' ||
+      norm === 'staff' ||
+      norm.includes('conversion') ||
+      norm.includes('engineer')
+    );
+  });
+};
+
+const extractApiErrorMessage = (err: any, fallback: string): string => {
+  const raw = err?.response?.data?.message;
+  if (Array.isArray(raw) && raw.length > 0) return raw.join(', ');
+  if (typeof raw === 'string' && raw.trim()) return raw;
+  return err?.message || fallback;
+};
+
 export const CreateResourceTransferPage: React.FC = () => {
   const navigate = useNavigate();
 
@@ -83,14 +104,16 @@ export const CreateResourceTransferPage: React.FC = () => {
               portal: 'WEB2',
               memberType: 'INTERNAL_EMPLOYEE',
               status: 'ACTIVE',
-              limit: 50,
+              limit: 20,
             })
             .catch(() => ({ items: [] as WorkforceEmployee[] })),
         ]);
 
         const rawProjects = Array.isArray(fetchedProjects) ? fetchedProjects : [];
         setAllProjectsRaw(rawProjects);
-        let rawStaff: WorkforceEmployee[] = Array.isArray(workforceRes?.items) ? workforceRes.items : [];
+        let rawStaff: WorkforceEmployee[] = (Array.isArray(workforceRes?.items) ? workforceRes.items : []).filter(
+          (emp) => isConversionStaffRole((emp as any).roles ?? emp.role),
+        );
 
         if (rawStaff.length === 0) {
           const assignable = await partnersApi.getAssignableStaff().catch(() => []);
@@ -255,7 +278,7 @@ export const CreateResourceTransferPage: React.FC = () => {
       // Navigate directly to the dedicated detail page
       navigate(`/team-lead/resource-transfers/${created.id}`);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to submit transfer request.');
+      setErrorMsg(extractApiErrorMessage(err, 'Failed to submit transfer request.'));
     } finally {
       setIsSubmitting(false);
     }

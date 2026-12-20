@@ -117,14 +117,17 @@ describe('ResourceTransferApprovalPage (UC-88)', () => {
     expect(screen.getAllByText(/Approved/i).length).toBeGreaterThan(0);
   });
 
-  it('navigates to dedicated transfer request detail page when Details button is clicked', async () => {
+  it('navigates to dedicated transfer request detail page when View Details button is clicked', async () => {
     render(<ResourceTransferApprovalPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(screen.getByText('Core Banking BMS Modernization')).toBeInTheDocument();
     });
 
-    const detailsButtons = screen.getAllByRole('button', { name: /^Details$/i });
+    expect(screen.queryByRole('button', { name: /^Approve$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Reject$/i })).not.toBeInTheDocument();
+
+    const detailsButtons = screen.getAllByRole('button', { name: /^View Details$/i });
     fireEvent.click(detailsButtons[0]);
 
     await waitFor(() => {
@@ -145,65 +148,6 @@ describe('ResourceTransferApprovalPage (UC-88)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Transfer Request Detail View')).toBeInTheDocument();
-    });
-  });
-
-  it('requires explicit confirmation checkbox before executing approval (UC-88)', async () => {
-    render(<ResourceTransferApprovalPage />, { wrapper: createWrapper() });
-
-    await waitFor(() => {
-      expect(screen.getByText('Core Banking BMS Modernization')).toBeInTheDocument();
-    });
-
-    const approveButton = screen.getByRole('button', { name: /^Approve$/i });
-    fireEvent.click(approveButton);
-
-    await waitFor(() => {
-      expect(screen.getByText(/Confirm Transfer Approval/i)).toBeInTheDocument();
-    });
-
-    const submitBtn = screen.getByRole('button', { name: /Confirm & Execute Approval/i });
-    expect(submitBtn).toBeDisabled();
-
-    // Check confirmation checkbox
-    const checkbox = screen.getByRole('checkbox');
-    fireEvent.click(checkbox);
-    expect(checkbox).toBeChecked();
-    expect(submitBtn).not.toBeDisabled();
-
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(transferApprovalApi.approveRequest).toHaveBeenCalledWith('req-01', expect.anything());
-      expect(screen.getByText(/successfully approved/i)).toBeInTheDocument();
-    });
-  });
-
-  it('supports rejecting a transfer request with mandatory reason', async () => {
-    render(<ResourceTransferApprovalPage />, { wrapper: createWrapper() });
-
-    await waitFor(() => {
-      expect(screen.getByText('Core Banking BMS Modernization')).toBeInTheDocument();
-    });
-
-    const rejectButton = screen.getByRole('button', { name: /^Reject$/i });
-    fireEvent.click(rejectButton);
-
-    await waitFor(() => {
-      expect(screen.getByText(/Reject Resource Transfer Request/i)).toBeInTheDocument();
-    });
-
-    const textarea = screen.getByPlaceholderText(/e\.g\. Proposed engineer has reached maximum capacity/i);
-    fireEvent.change(textarea, { target: { value: 'Engineer workload exceeds quarterly limit' } });
-
-    const confirmRejectBtn = screen.getByRole('button', { name: /Confirm Rejection/i });
-    fireEvent.click(confirmRejectBtn);
-
-    await waitFor(() => {
-      expect(transferApprovalApi.rejectRequest).toHaveBeenCalledWith('req-01', {
-        reason: 'Engineer workload exceeds quarterly limit',
-      });
-      expect(screen.getByText(/has been rejected/i)).toBeInTheDocument();
     });
   });
 

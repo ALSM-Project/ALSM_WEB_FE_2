@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  FileSearch, Download, RefreshCw, User, ChevronLeft, ChevronRight,
-  FileText, Info, CheckCircle2, Eye, AlertCircle
+  FileSearch, Download, RefreshCw, User,
+  FileText, CheckCircle2, Eye, AlertCircle
 } from 'lucide-react';
 import { adminApi, AuditLogDto } from '../api/admin.api';
-import { Button } from '@/shared/ui';
+import { Button, Pagination } from '@/shared/ui';
 import { AuditDetailModal } from '../components/AuditDetailModal';
 import { formatIpAddress } from '@/shared/utils/network';
 
@@ -13,7 +13,6 @@ import { formatIpAddress } from '@/shared/utils/network';
 export const AuditLogsPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLogDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [isUsingMock, setIsUsingMock] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [exportingCsv, setExportingCsv] = useState<boolean>(false);
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
@@ -43,7 +42,6 @@ export const AuditLogsPage: React.FC = () => {
       });
 
       setLogs(Array.isArray(data) ? data : []);
-      setIsUsingMock(false);
     } catch (err: any) {
       console.error('Failed to load audit logs:', err);
       const msg = err?.response?.data?.message || err?.message;
@@ -53,7 +51,6 @@ export const AuditLogsPage: React.FC = () => {
         setErrorMsg(msg || 'Failed to connect to audit log service');
       }
       setLogs([]);
-      setIsUsingMock(false);
     } finally {
       setLoading(false);
     }
@@ -83,7 +80,7 @@ export const AuditLogsPage: React.FC = () => {
 
         // Date range filter
         const logTime = new Date(log.timestamp).getTime();
-        const now = isUsingMock ? new Date('2026-10-21T23:59:59Z').getTime() : Date.now();
+        const now = Date.now();
         let matchesDate = true;
         if (dateRangeFilter === 'TODAY') {
           matchesDate = now - logTime <= 24 * 60 * 60 * 1000;
@@ -229,33 +226,6 @@ export const AuditLogsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Prominent Simulated Records Notice (Requirement H) */}
-      {isUsingMock ? (
-        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-300 text-amber-950 text-xs flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Info className="w-4 h-4 text-amber-700 shrink-0" />
-            <span>
-              <strong>Simulated Audit Trail:</strong> The audit log entries presented below are generated test records representing platform activities, administrative interventions, and role adjustments. They do not constitute immutable production system logs.
-            </span>
-          </div>
-          <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-200 text-amber-900 shrink-0">
-            Mock Audit Data
-          </span>
-        </div>
-      ) : (
-        <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-950 text-xs flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-            <span>
-              <strong>Live Immutable Audit Trail:</strong> Displaying authoritative system audit records persisted in the database.
-            </span>
-          </div>
-          <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-200 text-blue-900 shrink-0">
-            Live Records ({logs.length})
-          </span>
-        </div>
-      )}
-
       {exportNotice && (
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -368,17 +338,17 @@ export const AuditLogsPage: React.FC = () => {
       </div>
 
       {/* Audit Log Table (Requirement H) */}
-      <div className="bg-white rounded-2xl border border-[#DCE3EC] shadow-xs">
-        <div className="overflow-x-auto">
+      <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-xs">
+        <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-[#526071] uppercase tracking-wider">
-                <th className="py-3 px-4 text-left whitespace-nowrap">Timestamp</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Actor</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Action</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Target Resource</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">IP Address</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Audit Details & Context</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Timestamp</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Actor</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Action</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Target Resource</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap hidden @[1280px]:table-cell">IP Address</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Audit Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
@@ -409,43 +379,38 @@ export const AuditLogsPage: React.FC = () => {
                     className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
                   >
                     {/* Timestamp */}
-                    <td className="py-3 px-4 align-middle font-mono text-xs text-[#526071] whitespace-nowrap tabular-nums">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle font-mono text-[11px] text-[#526071] whitespace-nowrap tabular-nums">
                       {new Date(log.timestamp).toLocaleString()}
                     </td>
 
                     {/* Actor */}
-                    <td className="py-3 px-4 align-middle font-semibold text-[#17263A] whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle font-semibold text-[#17263A] whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
-                        <span>{log.actor}</span>
+                        <span className="truncate max-w-[140px]" title={log.actor}>{log.actor}</span>
                       </div>
                     </td>
 
                     {/* Action */}
-                    <td className="py-3 px-4 align-middle whitespace-nowrap">
-                      <span className="font-mono text-xs px-2.5 py-0.5 rounded-md font-semibold bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] group-hover:border-[#244A70]/30 transition-colors inline-flex items-center whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle whitespace-nowrap">
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded font-semibold bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] group-hover:border-[#244A70]/30 transition-colors inline-flex items-center whitespace-nowrap">
                         {log.action}
                       </span>
                     </td>
 
-                    {/* Target Resource */}
-                    <td className="py-3 px-4 align-middle text-[#17263A]">
-                      <div className="font-semibold text-xs whitespace-nowrap">{log.resourceType?.toUpperCase()}</div>
-                      {log.resourceId && (
-                        <div className="font-mono text-xs text-[#526071] truncate max-w-[160px]" title={log.resourceId}>
-                          {log.resourceId}
-                        </div>
-                      )}
+                    {/* Target Resource (ObjectId moved to Details modal) */}
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-[#17263A]">
+                      <div className="font-semibold text-xs whitespace-nowrap" title={log.resourceId || undefined}>{log.resourceType?.toUpperCase()}</div>
                     </td>
 
                     {/* IP Address (Requirement H) */}
-                    <td className="py-3 px-4 align-middle font-mono text-xs text-slate-700 whitespace-nowrap tabular-nums">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle font-mono text-[11px] text-slate-700 whitespace-nowrap tabular-nums hidden @[1280px]:table-cell">
                       {formatIpAddress(log.ipAddress)}
                     </td>
 
                     {/* Context / Metadata */}
-                    <td className="py-3 px-4 align-middle text-[#526071] font-mono text-xs">
-                      <div className="flex items-center justify-between gap-2 max-w-sm">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-[#526071] font-mono text-[11px]">
+                      <div className="flex items-center justify-between gap-2 max-w-[190px] @[1280px]:max-w-[260px]">
                         <span className="truncate text-slate-700">
                           {log.metadata && Object.keys(log.metadata).length > 0
                             ? Object.entries(log.metadata)
@@ -474,54 +439,20 @@ export const AuditLogsPage: React.FC = () => {
         </div>
 
         {/* Pagination Bar (Requirement H) */}
-        {!loading && filteredLogs.length > 0 && (
-          <div className="p-3.5 border-t border-[#DCE3EC] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-700">
-            <div className="flex items-center gap-2">
-              <span>
-                Showing <strong>{(currentPage - 1) * pageSize + 1}</strong> to{' '}
-                <strong>{Math.min(currentPage * pageSize, filteredLogs.length)}</strong> of{' '}
-                <strong>{filteredLogs.length}</strong> records
-              </span>
-              <span className="text-slate-300">|</span>
-              <div className="flex items-center gap-1">
-                <span>Per page:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(parseInt(e.target.value) || 10);
-                    setCurrentPage(1);
-                  }}
-                  className="px-2 py-1 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] text-xs outline-none"
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] disabled:opacity-40 hover:bg-[#F8FAFC] transition-colors cursor-pointer"
-                title="Previous Page"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="font-semibold text-[#17263A]">
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] disabled:opacity-40 hover:bg-[#F8FAFC] transition-colors cursor-pointer"
-                title="Next Page"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        {!loading && (
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={filteredLogs.length}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="records"
+            className="border-[#DCE3EC]"
+          />
         )}
       </div>
 

@@ -25,6 +25,8 @@ import {
   FileCheck,
   X,
   } from 'lucide-react';
+import { apiClient } from '@/services/api/apiClient';
+import { saveBlob } from '../../utils/saveBlob';
 import {
   partnersApi,
   isServerProject,
@@ -1433,16 +1435,23 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                             )}
 
                             {/* Download Action */}
-                            <a
-                              href={d.downloadUrl || `/api/v1/projects/${project.id}/partner-export/download`}
-                              download
-                              target="_blank"
-                              rel="noreferrer"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-link-hover hover:bg-blue-50 transition-colors"
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const rawUrl = d.downloadUrl || `/api/v1/projects/${project.id}/partner-export/download`;
+                                  const apiPath = rawUrl.replace(/^\/api\/v1(?=\/)/, '');
+                                  const blob = await apiClient.get<Blob>(apiPath, { responseType: 'blob' });
+                                  saveBlob(blob, `${d.title || project.name || 'deliverable'}.zip`);
+                                } catch (err) {
+                                  setActionError(err instanceof Error ? err.message : 'Download failed');
+                                }
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-link-hover hover:bg-blue-50 transition-colors cursor-pointer"
                               title="Download result package"
                             >
                               <Download className="w-3.5 h-3.5" />
-                            </a>
+                            </button>
                           </div>
                         </td>
                       </tr>

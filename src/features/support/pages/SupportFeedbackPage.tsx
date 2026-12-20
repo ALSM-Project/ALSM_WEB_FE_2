@@ -9,6 +9,7 @@ import {
   Star,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { Pagination } from '@/shared/ui';
 import { env } from '@/shared/constants/env';
 import {
   supportFeedbackApi,
@@ -51,6 +52,8 @@ export const SupportFeedbackPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [ratingFilter, setRatingFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<FeedbackStatus>('IN_REVIEW');
@@ -77,6 +80,7 @@ export const SupportFeedbackPage: React.FC = () => {
         canViewSummary ? supportFeedbackApi.getSummary().catch(() => null) : Promise.resolve(null),
       ]);
       setItems(listRes);
+      setCurrentPage(1);
       if (summaryRes) setSummary(summaryRes);
     } catch {
       setErrorMsg('Unable to load customer feedback records. Please try again.');
@@ -304,7 +308,9 @@ export const SupportFeedbackPage: React.FC = () => {
           </div>
         ) : (
           <ul className="space-y-4">
-            {items.map((item) => {
+            {items
+              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .map((item) => {
               const badge = STATUS_BADGE_MAP[item.status] || STATUS_BADGE_MAP.SUBMITTED;
               const isEditing = editingId === item.id;
 
@@ -440,6 +446,20 @@ export const SupportFeedbackPage: React.FC = () => {
               );
             })}
           </ul>
+        )}
+        {!loading && (
+          <Pagination
+            page={Math.min(currentPage, Math.max(1, Math.ceil(items.length / pageSize)))}
+            pageSize={pageSize}
+            total={items.length}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="feedback items"
+            className="mt-4 rounded-xl border border-[#DCE3EC]"
+          />
         )}
       </div>
     </div>

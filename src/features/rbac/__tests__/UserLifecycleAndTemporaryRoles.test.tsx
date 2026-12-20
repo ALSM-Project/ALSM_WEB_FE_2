@@ -154,12 +154,12 @@ describe('User Lifecycle, Resource Transfer & Temporary Role Management (Section
       expect(screen.getByText(/I confirm the creation of this staff account/i)).toBeInTheDocument();
     });
 
-    it('navigates to dedicated Controlled Offboarding page when clicking Offboard', async () => {
+    it('navigates to user detail page when clicking View Details', async () => {
       render(
         <MemoryRouter initialEntries={['/admin/users']}>
           <Routes>
             <Route path="/admin/users" element={<UserRolesPage />} />
-            <Route path="/admin/users/:userId/offboard" element={<div>Controlled Offboarding Page Loaded</div>} />
+            <Route path="/admin/users/:userId" element={<div>User Detail Page Loaded</div>} />
           </Routes>
         </MemoryRouter>
       );
@@ -168,13 +168,12 @@ describe('User Lifecycle, Resource Transfer & Temporary Role Management (Section
         expect(screen.getByText('Sarah Jenkins')).toBeInTheDocument();
       });
 
-      // Find Offboard button for non-admin user
-      const offboardBtns = screen.getAllByRole('button', { name: /Offboard/i });
-      expect(offboardBtns.length).toBeGreaterThan(0);
-      fireEvent.click(offboardBtns[0]);
+      const viewDetailsBtns = screen.getAllByRole('button', { name: /View Details/i });
+      expect(viewDetailsBtns.length).toBeGreaterThan(0);
+      fireEvent.click(viewDetailsBtns[0]);
 
       await waitFor(() => {
-        expect(screen.getByText('Controlled Offboarding Page Loaded')).toBeInTheDocument();
+        expect(screen.getByText('User Detail Page Loaded')).toBeInTheDocument();
       });
     });
   });
@@ -338,8 +337,9 @@ describe('User Lifecycle, Resource Transfer & Temporary Role Management (Section
         expect(screen.getByText(/AST debugger tool access/i)).toBeInTheDocument();
       });
 
-      // Click Approve
-      const approveBtn = screen.getByRole('button', { name: /Approve/i });
+      // Open detail dossier and click Approve
+      fireEvent.click(screen.getByRole('button', { name: /View Details/i }));
+      const approveBtn = screen.getByRole('button', { name: /^Approve$/i });
       fireEvent.click(approveBtn);
 
       expect(screen.getByText('Authorize Elevation')).toBeInTheDocument();

@@ -11,8 +11,8 @@ export interface Column<T> {
   minWidth?: string;
   maxWidth?: string;
   priority?: 'primary' | 'secondary' | 'low';
-  /** Hide this column below a Tailwind breakpoint to prioritize primary columns on narrower screens */
-  hideBelow?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Hide this column below a container-width breakpoint to prioritize primary columns on narrower containers */
+  hideBelow?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   nowrap?: boolean;
   truncate?: boolean;
   numeric?: boolean;
@@ -37,10 +37,11 @@ export interface DataTableProps<T> {
 }
 
 const HIDE_BELOW_CLASS: Record<NonNullable<Column<unknown>['hideBelow']>, string> = {
-  sm: 'hidden sm:table-cell',
-  md: 'hidden md:table-cell',
-  lg: 'hidden lg:table-cell',
-  xl: 'hidden xl:table-cell',
+  sm: 'hidden @[640px]:table-cell',
+  md: 'hidden @[768px]:table-cell',
+  lg: 'hidden @[960px]:table-cell',
+  xl: 'hidden @[1120px]:table-cell',
+  '2xl': 'hidden @[1280px]:table-cell',
 };
 
 const ALIGN_CLASS: Record<'left' | 'center' | 'right', string> = {
@@ -61,7 +62,7 @@ export function DataTable<T>({
   tableLayout = 'auto',
   className = '',
 }: DataTableProps<T>) {
-  const cellPad = density === 'compact' ? 'py-2.5 px-2.5 xl:px-3.5' : 'py-3 px-3 xl:px-4';
+  const cellPad = density === 'compact' ? 'py-2 px-2.5 @[1120px]:px-3.5' : 'py-2.5 px-2.5 @[1120px]:px-3.5';
 
   return (
     <div className={`w-full min-w-0 max-w-full border border-[#DCE3EC] rounded-lg bg-white shadow-xs overflow-hidden ${className}`}>

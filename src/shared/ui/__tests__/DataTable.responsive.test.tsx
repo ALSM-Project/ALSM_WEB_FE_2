@@ -28,7 +28,7 @@ describe('DataTable responsive behavior', () => {
     );
 
     const secondaryHeader = screen.getByRole('columnheader', { name: 'Secondary' });
-    expect(secondaryHeader.className).toContain('hidden lg:table-cell');
+    expect(secondaryHeader.className).toContain('hidden @[960px]:table-cell');
   });
 
   it('renders mobileCardRender container for small screens alongside desktop table', () => {

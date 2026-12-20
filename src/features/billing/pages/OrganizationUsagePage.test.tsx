@@ -117,8 +117,8 @@ describe('OrganizationUsagePage (Admin Cross-Organization Quota Monitoring)', ()
 
     expect(await screen.findByText('Organization Usage & Quotas')).toBeInTheDocument();
     expect(await screen.findByText('Vietcombank Enterprise Core')).toBeInTheDocument();
-    expect(screen.getByText('org-vcb-001')).toBeInTheDocument();
-    expect(screen.getByText('120 / 200 screens')).toBeInTheDocument();
+    expect(screen.queryByText('org-vcb-001')).not.toBeInTheDocument();
+    expect(screen.getByText('120 / 200')).toBeInTheDocument();
     expect(screen.getByText('60%')).toBeInTheDocument();
     expect(screen.getAllByText('Healthy').length).toBeGreaterThan(0);
   });
@@ -126,7 +126,7 @@ describe('OrganizationUsagePage (Admin Cross-Organization Quota Monitoring)', ()
   it('filters by search term', async () => {
     renderPage();
 
-    const searchInput = await screen.findByPlaceholderText(/Search organization, company, Org ID/);
+    const searchInput = await screen.findByPlaceholderText(/Search organization or domain/i);
     fireEvent.change(searchInput, { target: { value: 'Vietcombank' } });
 
     expect(searchInput).toHaveValue('Vietcombank');

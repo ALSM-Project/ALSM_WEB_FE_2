@@ -4,14 +4,14 @@ import {
   FolderKanban, Users, Search, RefreshCw, AlertCircle,
   Building2,
   ShieldCheck, Check, UserPlus, CheckCircle2, ArrowRightLeft,
-  ChevronLeft, ChevronRight, MoreHorizontal
+  MoreHorizontal
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { adminApi } from '@/features/admin/api/admin.api';
 import { contractsApi } from '@/features/contracts/api/contracts.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
-import { Badge, StatusBadge, TableActions, TableActionItem } from '@/shared/ui';
+import { Badge, Pagination, StatusBadge, TableActions, TableActionItem } from '@/shared/ui';
 import { AdaptiveKpiGrid } from '@/shared/ui/AdaptiveKpiGrid';
 import { FilterToolbar, ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 
@@ -168,10 +168,10 @@ export const TeamLeadProjectsPage: React.FC = () => {
     const matchesScope = !isPlatformAdmin ? isAssignedToUser(p) : (viewScope === 'ALL' || isAssignedToUser(p));
 
     const matchesSearch =
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.partnerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.partnerName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (p.contractNumber && p.contractNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      p.organizationId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.organizationId || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (p.assignedStaffName && p.assignedStaffName.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (p.assignedTeamLeadName && p.assignedTeamLeadName.toLowerCase().includes(searchTerm.toLowerCase()));
 
@@ -634,57 +634,19 @@ export const TeamLeadProjectsPage: React.FC = () => {
         </table>
 
         {/* Pagination Bar */}
-        {filteredProjects.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3.5 bg-white border-t border-[#DCE3EC] text-xs text-slate-600">
-            <div className="flex items-center gap-2">
-              <span>Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:border-focus cursor-pointer"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-              <span className="text-slate-300 mx-1">|</span>
-              <span>
-                Showing <strong className="font-semibold text-slate-900">{startIndex + 1}</strong> to{' '}
-                <strong className="font-semibold text-slate-900">{endIndex}</strong> of{' '}
-                <strong className="font-semibold text-slate-900">{filteredProjects.length}</strong> projects
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                disabled={currentPage <= 1}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#DCE3EC] bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
-              >
-                <ChevronLeft className="w-3.5 h-3.5 mr-0.5" />
-                Previous
-              </button>
-              
-              <div className="flex items-center gap-1 px-2 font-medium">
-                <span className="font-bold text-slate-900">{currentPage}</span>
-                <span className="text-slate-400">/</span>
-                <span>{totalPages}</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                disabled={currentPage >= totalPages}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#DCE3EC] bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
-              >
-                Next
-                <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={currentPage}
+          pageSize={pageSize}
+          total={filteredProjects.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
+          itemLabel="projects"
+          className="border-[#DCE3EC]"
+        />
       </div>
     </div>
   );

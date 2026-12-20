@@ -23,7 +23,7 @@ import { PartnerStatusBadge } from '../../components/PartnerStatusBadge';
 import { ProgressBar } from '../../components/ProgressBar';
 import { CreatePartnerProjectModal } from '../../components/CreatePartnerProjectModal';
 import { CreateDemoProjectModal } from '../../components/CreateDemoProjectModal';
-import { Button, Input } from '@/shared/ui';
+import { Button, Input, Pagination } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useSupportView } from '@/features/admin/context/SupportViewContext';
 import { contractsApi } from '@/features/contracts/api/contracts.api';
@@ -49,6 +49,12 @@ export const PartnerProjectsPage: React.FC = () => {
   );
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
   const [isDemoModalOpen, setIsDemoModalOpen] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, typeFilter, statusFilter, scopeFilter]);
 
   useEffect(() => {
     if (searchParams.get('scope') === 'demo') {
@@ -555,7 +561,9 @@ export const PartnerProjectsPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredProjects.map((p) => {
+                filteredProjects
+                  .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                  .map((p) => {
                   return (
                     <tr
                       key={p.id}
@@ -577,7 +585,6 @@ export const PartnerProjectsPage: React.FC = () => {
                           <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200/80 whitespace-nowrap">
                             {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                           </span>
-                          <span className="text-xs text-slate-600 font-mono font-medium whitespace-nowrap">{p.id}</span>
                         </div>
                         <p className="text-xs text-slate-600 font-medium mt-0.5 truncate max-w-xs">
                           {p.targetFramework}
@@ -712,6 +719,19 @@ export const PartnerProjectsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <Pagination
+            page={Math.min(currentPage, Math.max(1, Math.ceil(filteredProjects.length / pageSize)))}
+            pageSize={pageSize}
+            total={filteredProjects.length}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setCurrentPage(1);
+            }}
+            itemLabel="projects"
+          />
+        )}
       </div>
 
       {/* Create Partner Project Modal */}

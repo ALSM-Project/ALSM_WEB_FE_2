@@ -36,11 +36,11 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
   useEffect(() => {
     if (lead) {
       setCompany(lead.company || lead.companyName || '');
-      setTaxId(lead.taxId || '0108849201');
+      setTaxId(lead.taxId || '');
       setRepresentativeName(lead.representativeName || lead.contactName || '');
-      setRepresentativeTitle(lead.representativeTitle || 'Director');
+      setRepresentativeTitle(lead.representativeTitle || '');
       setSignatoryEmail(lead.signatoryEmail || lead.email || '');
-      setAddress(lead.address || 'Hanoi, Vietnam');
+      setAddress(lead.address || '');
       setContactName(lead.contactName || '');
       setEmail(lead.email || '');
       setPhone(lead.phone || '');

@@ -2,18 +2,17 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, Check, UserCheck, RefreshCw, UserPlus, 
-  Lock, Unlock, UserMinus, ArrowRight, ChevronLeft, ChevronRight 
+  Lock
 } from 'lucide-react';
 import { rbacApi, UserRbacDto, RoleDto } from '../api/rbac.api';
 import { usersApi } from '../../users/api/users.api';
-import { Modal, Input, Button } from '@/shared/ui';
+import { Modal, Input, Button, Pagination } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
 export const UserRolesPage: React.FC = () => {
   const navigate = useNavigate();
   const { user: actor, hasPermission } = useAuth();
   const canLock = actor?.isPlatformAdmin === true && hasPermission('users.lock');
-  const canOffboard = actor?.isPlatformAdmin === true && hasPermission('users.offboard') && hasPermission('resources.transfer.confirm');
   const [users, setUsers] = useState<UserRbacDto[]>([]);
   const [roles, setRoles] = useState<RoleDto[]>([]);
   const [search, setSearch] = useState('');
@@ -135,26 +134,6 @@ export const UserRolesPage: React.FC = () => {
     }
   };
 
-  const handleUnlockAccount = async (user: UserRbacDto) => {
-    if (!canLock) return;
-    try {
-      setErrorMsg(null);
-      await usersApi.unlockUser(user.id);
-
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === user.id
-            ? { ...u, isLocked: false, lockReason: undefined, lockDuration: undefined }
-            : u
-        )
-      );
-      setSuccessMsg(`User ${user.email} has been unlocked and restored to active state.`);
-      setTimeout(() => setSuccessMsg(null), 4000);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to unlock user account');
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="flex h-96 w-full items-center justify-center space-x-2 text-xs text-[#526071]">
@@ -214,15 +193,15 @@ export const UserRolesPage: React.FC = () => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-white rounded-2xl border border-[#DCE3EC] shadow-xs">
-        <div className="overflow-x-auto">
+      <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-xs">
+        <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
         <table className="w-full text-left text-xs">
           <thead className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[#526071] uppercase font-semibold text-[11px] tracking-wider">
             <tr>
-              <th className="py-3 px-4 text-left whitespace-nowrap">User</th>
-              <th className="py-3 px-4 text-center whitespace-nowrap">Status & Security</th>
-              <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Roles</th>
-              <th className="py-3 px-4 text-center whitespace-nowrap">Lifecycle Actions</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">User</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Status & Security</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Assigned Roles</th>
+              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE3EC]">
@@ -240,26 +219,21 @@ export const UserRolesPage: React.FC = () => {
                   className="hover:bg-blue-50/40 cursor-pointer transition-colors group"
                   title="Click to open member details and assign roles"
                 >
-                  <td className="py-3 px-4 align-middle">
-                    <div className="flex items-center gap-3">
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle max-w-[230px]">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-full bg-[#EEF1F6] text-[#244A70] font-bold flex items-center justify-center text-xs shrink-0 group-hover:bg-[#244A70] group-hover:text-white transition-colors">
                         {user.fullName.split(' ').map((n) => n[0]).join('')}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-center gap-1.5">
-                          <span>{user.fullName}</span>
+                        <div className="font-semibold text-sm text-[#17263A] group-hover:text-[#244A70] transition-colors truncate" title={user.fullName}>
+                          {user.fullName}
                         </div>
-                        <div className="text-xs text-[#526071] whitespace-nowrap">{user.email}</div>
+                        <div className="text-xs text-[#526071] truncate" title={user.email}>{user.email}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
                     <div className="inline-flex flex-col gap-1 items-center">
-                      {user.isPlatformAdmin && (
-                        <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-[#17263A] text-white whitespace-nowrap">
-                          Platform Admin
-                        </span>
-                      )}
                       {user.isLocked ? (
                         <div className="space-y-1">
                           <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center gap-1 whitespace-nowrap">
@@ -267,13 +241,8 @@ export const UserRolesPage: React.FC = () => {
                             Account Locked
                           </span>
                           {user.lockReason && (
-                            <span className="text-xs text-rose-800 italic block line-clamp-1 max-w-[220px]" title={user.lockReason}>
+                            <span className="text-xs text-rose-800 italic block line-clamp-1 max-w-[180px]" title={user.lockReason}>
                               "{user.lockReason}"
-                            </span>
-                          )}
-                          {user.lockDuration && (
-                            <span className="text-xs font-mono font-semibold text-slate-600 block whitespace-nowrap">
-                              Duration: {user.lockDuration.replace(/_/g, ' ')}
                             </span>
                           )}
                         </div>
@@ -288,7 +257,7 @@ export const UserRolesPage: React.FC = () => {
                       )}
                     </div>
                   </td>
-                  <td className="py-3 px-4 align-middle text-left">
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left">
                     <div className="flex flex-wrap gap-1.5">
                       {user.roles.map((rId) => {
                         const matchedRole = roles.find((r) => r.id === rId);
@@ -303,67 +272,17 @@ export const UserRolesPage: React.FC = () => {
                       })}
                     </div>
                   </td>
-                  <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
-                    <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/admin/users/${user.id}`);
-                        }}
-                        className="px-2.5 py-1 bg-[#EEF1F6] text-link hover:bg-primary-hover hover:text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
-                        title="View member profile and manage roles"
-                      >
-                        <span>Details</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedUser(user);
-                        }}
-                        className="px-2.5 py-1 bg-white border border-[#DCE3EC] rounded-lg text-xs font-semibold text-[#17263A] hover:bg-[#EEF1F6] hover:text-link-hover transition-colors cursor-pointer"
-                      >
-                        Roles
-                      </button>
-
-                      {/* Lock / Unlock (SRS 3.13.9) */}
-                      {canLock && !user.isPlatformAdmin && (
-                        user.isLocked ? (
-                          <button
-                            onClick={() => handleUnlockAccount(user)}
-                            className="px-2 py-1 rounded-lg text-xs font-semibold border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 flex items-center gap-1"
-                            title="Unlock account"
-                          >
-                            <Unlock className="w-3.5 h-3.5 text-emerald-600" />
-                            Unlock
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => setLockTargetUser(user)}
-                            className="px-2 py-1 rounded-lg text-xs font-semibold border border-amber-300 bg-white text-amber-800 hover:bg-amber-50 flex items-center gap-1"
-                            title="Lock account and terminate active sessions"
-                          >
-                            <Lock className="w-3.5 h-3.5 text-amber-600" />
-                            Lock
-                          </button>
-                        )
-                      )}
-
-                      {/* Controlled Offboard (SRS 3.14.2) */}
-                      {canOffboard && !user.isPlatformAdmin && (user.isActive ?? true) && user.id !== actor?.id && (
-                        <button
-                          onClick={() => navigate(`/admin/users/${user.id}/offboard`)}
-                          className="px-2 py-1 rounded-lg text-xs font-semibold border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 flex items-center gap-1 cursor-pointer"
-                          title="Offboard user and transfer resources"
-                        >
-                          <UserMinus className="w-3.5 h-3.5" />
-                          Offboard
-                        </button>
-                      )}
-                    </div>
+                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/admin/users/${user.id}`)}
+                      className="w-[116px] h-8 justify-center text-xs font-medium"
+                      title="View user profile, roles, and lifecycle controls"
+                    >
+                      View Details
+                    </Button>
                   </td>
                 </tr>
               ))
@@ -373,60 +292,19 @@ export const UserRolesPage: React.FC = () => {
         </div>
 
         {/* Pagination Bar */}
-        {filteredUsers.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-[#DCE3EC] text-xs text-slate-700">
-            <div className="flex items-center gap-2">
-              <span>Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="bg-white border border-[#DCE3EC] rounded px-2 py-1 text-xs font-semibold text-[#17263A] focus:outline-none focus:border-focus cursor-pointer shadow-2xs"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-              <span className="text-slate-300">|</span>
-              <span>
-                Showing <strong className="font-semibold text-[#17263A]">{filteredUsers.length === 0 ? 0 : startIndex + 1}</strong> to{' '}
-                <strong className="font-semibold text-[#17263A]">{endIndex}</strong> of{' '}
-                <strong className="font-semibold text-[#17263A]">{filteredUsers.length}</strong> staff users
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                disabled={safeCurrentPage <= 1}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCE3EC] bg-white text-xs font-semibold text-[#17263A] hover:bg-[#F4F7FB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </button>
-
-              <div className="flex items-center gap-1 px-2 text-xs">
-                <span className="font-semibold text-[#17263A]">{safeCurrentPage}</span>
-                <span className="text-slate-400">/</span>
-                <span>{totalPages}</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                disabled={safeCurrentPage >= totalPages}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCE3EC] bg-white text-xs font-semibold text-[#17263A] hover:bg-[#F4F7FB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={safeCurrentPage}
+          pageSize={pageSize}
+          total={filteredUsers.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
+          itemLabel="staff users"
+          className="border-[#DCE3EC]"
+        />
       </div>
 
       {/* Lock Account Modal (SRS 3.13.9 / Requirement G) */}

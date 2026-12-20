@@ -8,8 +8,6 @@ import {
   Briefcase,
   Handshake,
   Globe,
-  User,
-  ShieldCheck,
   CheckCircle2,
   Download,
   RefreshCw,
@@ -21,9 +19,7 @@ import {
   ChevronRight,
   ArrowRight,
   FileText,
-  Copy,
   Ban,
-  Check,
 } from 'lucide-react';
 import { Badge, Button, Card, PageHeader, toast } from '@/shared/ui';
 import { organizationUsageApi } from '../api/organization-usage.api';
@@ -55,7 +51,7 @@ export const OrganizationUsagePage: React.FC = () => {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [limit, setLimit] = useState(10);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const [showManageQuotasAlert, setShowManageQuotasAlert] = useState(false);
 
@@ -152,13 +148,6 @@ export const OrganizationUsagePage: React.FC = () => {
     }
   };
 
-  const handleCopyOrgId = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(id);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-
   const handleManageQuotasClick = () => {
     if (!canManageQuotas) {
       setShowManageQuotasAlert(true);
@@ -236,12 +225,16 @@ export const OrganizationUsagePage: React.FC = () => {
     }
   };
 
+  const activeAdvancedFilterCount = [
+    subscriptionPlanFilter,
+    serviceMode,
+    contractStatus,
+    health,
+  ].filter(Boolean).length;
+
   const hasActiveFilters = Boolean(
     searchTerm ||
-      subscriptionPlanFilter ||
-      serviceMode ||
-      contractStatus ||
-      health ||
+      activeAdvancedFilterCount > 0 ||
       orgStatusFilter ||
       orgScopeFilter !== 'ORGANIZATIONS_ONLY' ||
       quickFilter !== 'ALL' ||
@@ -329,21 +322,30 @@ export const OrganizationUsagePage: React.FC = () => {
     const upper = (mode || 'CUSTOMER_SELF_SERVICE').toUpperCase();
     if (upper.includes('HYBRID')) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+        <span
+          title="Hybrid Modernization"
+          className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap"
+        >
           Hybrid
         </span>
       );
     }
     if (upper.includes('MANAGED') || upper.includes('WE_CONVERT')) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-          Managed Modernization Services
+        <span
+          title="Managed Modernization Services"
+          className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap"
+        >
+          Managed
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200">
-        Platform-Based Modernization
+      <span
+        title="Platform-Based Self-Service Modernization"
+        className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#244A70] border border-blue-200 whitespace-nowrap"
+      >
+        Self-Service
       </span>
     );
   };
@@ -442,7 +444,7 @@ export const OrganizationUsagePage: React.FC = () => {
       )}
 
       {/* ── 5 Key KPIs Required by User ───────────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 items-stretch">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-5 gap-3.5 items-stretch">
         {/* 1. Total Organizations */}
         <div
           onClick={() => handleQuickFilterClick('ALL')}
@@ -672,35 +674,6 @@ export const OrganizationUsagePage: React.FC = () => {
               <span>All Tenants (Inc. Workspaces)</span>
             </button>
           </div>
-
-          <div className="text-xs font-medium text-slate-600">
-            {orgScopeFilter === 'ORGANIZATIONS_ONLY' ? (
-              <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                Displaying Enterprise &amp; Partner Organizations (Personal accounts filtered)
-              </span>
-            ) : orgScopeFilter === 'ENTERPRISE' ? (
-              <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <Briefcase className="w-4 h-4 text-slate-500" />
-                Enterprise Organizations Only
-              </span>
-            ) : orgScopeFilter === 'PARTNER' ? (
-              <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <Handshake className="w-4 h-4 text-slate-500" />
-                Partner Organizations Only
-              </span>
-            ) : orgScopeFilter === 'ALL' ? (
-              <span className="inline-flex items-center gap-1.5 text-amber-800">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
-                Full Tenant Scope (Including individual developer workspaces)
-              </span>
-            ) : orgScopeFilter === 'PERSONAL_ONLY' ? (
-              <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <User className="w-4 h-4 text-slate-500" />
-                Personal Developer Workspaces Only
-              </span>
-            ) : null}
-          </div>
         </div>
 
         {/* Quick Filter Chips */}
@@ -755,10 +728,10 @@ export const OrganizationUsagePage: React.FC = () => {
           </button>
         </div>
 
-        {/* Detailed Filter Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* Primary Filter Row (Responsive: never squishes dropdown labels at 1024px–1366px) */}
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* 1. Search */}
-          <div className="relative">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
             <input
               type="text"
@@ -767,135 +740,138 @@ export const OrganizationUsagePage: React.FC = () => {
                 setSearchTerm(e.target.value);
                 setCursor(undefined);
               }}
-              placeholder="Search organization, company, Org ID, domain..."
-              className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
+              placeholder="Search organization or domain..."
+              className="w-full h-9 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-focus focus:bg-white"
             />
           </div>
 
-          {/* 2. Organization Scope */}
-          <div>
-            <select
-              value={orgScopeFilter}
-              onChange={(e) => {
-                setOrgScopeFilter(e.target.value as any);
-                setCursor(undefined);
-              }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-focus"
-            >
-              <option value="ORGANIZATIONS_ONLY">Enterprise &amp; Partners</option>
-              <option value="ENTERPRISE">Enterprise Only</option>
-              <option value="PARTNER">Partners Only</option>
-              <option value="ALL">All Tenants (Inc. Personal)</option>
-              <option value="PERSONAL_ONLY">Personal Workspaces Only</option>
-            </select>
-          </div>
+          {/* 2. Sort */}
+          <select
+            aria-label="Sort organizations"
+            value={`${sortBy}-${sortOrder}`}
+            onChange={(e) => {
+              const [sb, so] = e.target.value.split('-');
+              setSortBy(sb);
+              setSortOrder(so as 'asc' | 'desc');
+              setCursor(undefined);
+            }}
+            className="h-9 px-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-focus cursor-pointer"
+          >
+            <option value="screenUsagePct-desc">Sort: Highest Usage</option>
+            <option value="screenUsagePct-asc">Sort: Lowest Usage</option>
+            <option value="name-asc">Sort: Name (A–Z)</option>
+            <option value="daysUntilContractExpiry-asc">Sort: Nearest Expiry</option>
+          </select>
 
-          {/* 3. Service Mode */}
-          <div>
-            <select
-              value={serviceMode}
-              onChange={(e) => {
-                setServiceMode(e.target.value);
-                setCursor(undefined);
-              }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
-            >
-              <option value="">All Service Modes</option>
-              <option value="CUSTOMER_SELF_SERVICE">Platform-Based Modernization</option>
-              <option value="ALSM_MANAGED">Managed Modernization Services</option>
-              <option value="HYBRID">Hybrid Model</option>
-            </select>
-          </div>
-
-          {/* 4. Subscription Plan */}
-          <div>
-            <select
-              value={subscriptionPlanFilter}
-              onChange={(e) => {
-                setSubscriptionPlanFilter(e.target.value);
-                setCursor(undefined);
-              }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
-            >
-              <option value="">All Subscription Plans</option>
-              <option value="Trial">Trial / Evaluation</option>
-              <option value="Starter">Starter Plan</option>
-              <option value="Professional">Professional</option>
-              <option value="Enterprise">Enterprise</option>
-            </select>
-          </div>
-
-          {/* 5. Contract Status */}
-          <div>
-            <select
-              value={contractStatus}
-              onChange={(e) => {
-                setContractStatus(e.target.value);
-                setCursor(undefined);
-              }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
-            >
-              <option value="">All Contract States</option>
-              <option value="ACTIVE">Active</option>
-              <option value="TRIAL">Trial</option>
-              <option value="EXPIRED">Expired</option>
-              <option value="SUSPENDED">Suspended</option>
-            </select>
-          </div>
-
-          {/* 6. Usage Health */}
-          <div>
-            <select
-              value={health}
-              onChange={(e) => {
-                setHealth(e.target.value as any);
-                setCursor(undefined);
-              }}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
-            >
-              <option value="">All Usage Health</option>
-              <option value="HEALTHY">Normal (&lt;80%)</option>
-              <option value="NEAR_LIMIT">Near Limit (80–89%)</option>
-              <option value="AT_LIMIT">Critical (90–99%)</option>
-              <option value="EXCEEDED">Over Quota (≥100%)</option>
-              <option value="CONTRACT_EXPIRING">Expiring Soon (≤30d)</option>
-              <option value="SUSPENDED">Suspended</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Row 2: Secondary Options & Reset */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">Sort by:</span>
-            <select
-              value={`${sortBy}-${sortOrder}`}
-              onChange={(e) => {
-                const [sb, so] = e.target.value.split('-');
-                setSortBy(sb);
-                setSortOrder(so as 'asc' | 'desc');
-                setCursor(undefined);
-              }}
-              className="px-2.5 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium"
-            >
-              <option value="screenUsagePct-desc">Highest Screen Usage (Over Quota first)</option>
-              <option value="screenUsagePct-asc">Lowest Screen Usage</option>
-              <option value="name-asc">Organization Name (A-Z)</option>
-              <option value="daysUntilContractExpiry-asc">Nearest Contract Expiry</option>
-            </select>
-          </div>
+          {/* 4. Advanced Filters Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((v) => !v)}
+            aria-expanded={showAdvancedFilters}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              showAdvancedFilters || activeAdvancedFilterCount > 0
+                ? 'bg-blue-50 border-blue-300 text-[#244A70]'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Sliders className="w-3.5 h-3.5 shrink-0" />
+            <span>Filters</span>
+            {activeAdvancedFilterCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#244A70] text-white text-[10px] font-bold">
+                {activeAdvancedFilterCount}
+              </span>
+            )}
+          </button>
 
           {hasActiveFilters && (
             <button
               type="button"
               onClick={handleClearFilters}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Reset All Filters
+              <span>Reset Filters</span>
             </button>
           )}
         </div>
+
+        {/* Advanced Filters Drawer / Grid */}
+        {showAdvancedFilters && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Service Mode</label>
+              <select
+                value={serviceMode}
+                onChange={(e) => {
+                  setServiceMode(e.target.value);
+                  setCursor(undefined);
+                }}
+                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+              >
+                <option value="">All Service Modes</option>
+                <option value="CUSTOMER_SELF_SERVICE">Self-Service</option>
+                <option value="ALSM_MANAGED">Managed</option>
+                <option value="HYBRID">Hybrid</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Subscription Plan</label>
+              <select
+                value={subscriptionPlanFilter}
+                onChange={(e) => {
+                  setSubscriptionPlanFilter(e.target.value);
+                  setCursor(undefined);
+                }}
+                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+              >
+                <option value="">All Plans</option>
+                <option value="Trial">Trial / Evaluation</option>
+                <option value="Starter">Starter Plan</option>
+                <option value="Professional">Professional</option>
+                <option value="Enterprise">Enterprise</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Contract Status</label>
+              <select
+                value={contractStatus}
+                onChange={(e) => {
+                  setContractStatus(e.target.value);
+                  setCursor(undefined);
+                }}
+                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+              >
+                <option value="">All Contract States</option>
+                <option value="ACTIVE">Active</option>
+                <option value="TRIAL">Trial</option>
+                <option value="EXPIRED">Expired</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Usage Health</label>
+              <select
+                value={health}
+                onChange={(e) => {
+                  setHealth(e.target.value as any);
+                  setCursor(undefined);
+                }}
+                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+              >
+                <option value="">All Usage Health</option>
+                <option value="HEALTHY">Normal (&lt;80%)</option>
+                <option value="NEAR_LIMIT">Near Limit (80–89%)</option>
+                <option value="AT_LIMIT">Critical (90–99%)</option>
+                <option value="EXCEEDED">Over Quota (≥100%)</option>
+                <option value="CONTRACT_EXPIRING">Expiring Soon (≤30d)</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Organization Table with 9 Standard Columns ────────────────────────── */}
@@ -932,19 +908,19 @@ export const OrganizationUsagePage: React.FC = () => {
         </Card>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                  <th className="py-3 px-4 text-left whitespace-nowrap">Organization</th>
-                  <th className="py-3 px-4 text-left whitespace-nowrap">Service Mode</th>
-                  <th className="py-3 px-4 text-left whitespace-nowrap">Subscription Plan</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">Contract Status</th>
-                  <th className="py-3 px-4 text-left whitespace-nowrap min-w-[210px]">Screen Usage</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap min-w-[130px]">Project Usage</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap min-w-[130px]">Storage Usage</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">Usage Health</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
+                  <th className="py-3 px-3 @[1120px]:px-4 text-left whitespace-nowrap">Organization</th>
+                  <th className="hidden @[1120px]:table-cell py-3 px-3 text-left whitespace-nowrap">Service</th>
+                  <th className="hidden @[1280px]:table-cell py-3 px-3 text-left whitespace-nowrap">Plan</th>
+                  <th className="hidden @[1120px]:table-cell py-3 px-3 text-center whitespace-nowrap">Contract</th>
+                  <th className="py-3 px-3 @[1120px]:px-4 text-left whitespace-nowrap">Screens</th>
+                  <th className="py-3 px-3 @[1120px]:px-4 text-right whitespace-nowrap">Projects</th>
+                  <th className="hidden @[1280px]:table-cell py-3 px-3 text-right whitespace-nowrap">Storage</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Health</th>
+                  <th className="py-3 px-3 @[1120px]:px-4 text-center whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -971,102 +947,50 @@ export const OrganizationUsagePage: React.FC = () => {
                         isOverQuota ? 'bg-rose-50/30' : ''
                       }`}
                     >
-                      {/* 1. Organization: Name, Org ID, Contact */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-[#17263A] group-hover:text-[#244A70] transition-colors text-sm">
-                            {item.name}
-                          </span>
-                          {/* Organization Type Badge */}
-                          {item.organizationType === 'PARTNER' ? (
-                            <span className="text-xs bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded font-semibold uppercase">
-                              PARTNER
-                            </span>
-                          ) : item.organizationType === 'INTERNAL' ? (
-                            <span className="text-xs bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded font-semibold uppercase">
-                              INTERNAL
-                            </span>
-                          ) : item.organizationType === 'SELF_SERVICE' ||
-                            item.name.toLowerCase().endsWith("'s organization") ||
-                            item.name === 'Personal Workspace' ? (
-                            <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-semibold uppercase">
-                              PERSONAL
-                            </span>
-                          ) : (
-                            <span className="text-xs bg-blue-50 text-[#244A70] border border-blue-200 px-2 py-0.5 rounded font-semibold uppercase">
-                              ENTERPRISE
-                            </span>
-                          )}
-                          {item.orgStatus === 'SUSPENDED' && (
-                            <span className="text-xs bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-semibold">
-                              SUSPENDED
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-xs font-mono text-slate-500 mt-0.5">
-                          <span>{item.organizationId}</span>
-                          <button
-                            type="button"
-                            onClick={(e) => handleCopyOrgId(item.organizationId, e)}
-                            className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                            title="Copy Org ID"
-                          >
-                            {copiedId === item.organizationId ? (
-                              <Check className="w-3 h-3 text-emerald-600 inline" />
-                            ) : (
-                              <Copy className="w-3 h-3 inline" />
-                            )}
-                          </button>
-                          {item.domain && (
-                            <span className="font-sans text-slate-500 font-medium">
-                              • {item.domain}
-                            </span>
-                          )}
-                        </div>
+                      {/* 1. Organization: Clean display name only (ID, badges & domain moved to Details) */}
+                      <td className="py-3 px-3 xl:px-4 align-middle">
+                        <span className="font-semibold text-[#17263A] group-hover:text-[#244A70] transition-colors text-xs sm:text-sm block truncate max-w-[220px] xl:max-w-[260px]" title={item.name}>
+                          {item.name}
+                        </span>
                       </td>
 
-                      {/* 2. Service Mode */}
-                      <td className="py-3.5 px-3 whitespace-nowrap">
+                      {/* 2. Service */}
+                      <td className="hidden @[1120px]:table-cell py-3 px-3 align-middle whitespace-nowrap">
                         {renderServiceModeBadge(item.serviceMode)}
                       </td>
 
-                      {/* 3. Subscription Plan */}
-                      <td className="py-3.5 px-3">
-                        <span className="font-semibold text-slate-800 block text-xs">
+                      {/* 3. Plan */}
+                      <td className="hidden @[1280px]:table-cell py-3 px-3 align-middle whitespace-nowrap">
+                        <span className="font-medium text-slate-800 text-xs">
                           {item.subscriptionPlan || 'Trial'}
-                        </span>
-                        <span className="text-xs text-slate-500 font-mono">
-                          {item.contractNumber || 'CTR-DEFAULT'}
                         </span>
                       </td>
 
-                      {/* 4. Contract Status */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      {/* 4. Contract */}
+                      <td className="hidden @[1120px]:table-cell py-3 px-3 align-middle text-center whitespace-nowrap">
                         {renderContractStatusBadge(item.contractStatus)}
                       </td>
 
-                      {/* 5. Screen Usage (with accurate over-quota visualization) */}
-                      <td className="py-3 px-4 align-middle tabular-nums">
+                      {/* 5. Screens */}
+                      <td className="py-3 px-3 xl:px-4 align-middle tabular-nums min-w-[140px]">
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-slate-800">
-                              {screenUsage} / {screenCap} screens
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-slate-800 whitespace-nowrap">
+                              {screenUsage} / {screenCap}
                             </span>
                             <span
-                              className={`font-mono font-bold ${
+                              className={`font-mono font-semibold ${
                                 isOverQuota
                                   ? 'text-rose-600'
                                   : screenPct >= 80
                                   ? 'text-amber-600'
-                                  : 'text-slate-600'
+                                  : 'text-slate-500'
                               }`}
                             >
                               {screenPct}%
                             </span>
                           </div>
-
-                          {/* Progress Bar: turns red when over-quota */}
-                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                             <div
                               className={`h-full transition-all duration-300 ${
                                 isOverQuota
@@ -1078,33 +1002,22 @@ export const OrganizationUsagePage: React.FC = () => {
                               style={{ width: `${Math.min(100, Math.max(0, screenPct))}%` }}
                             />
                           </div>
-
-                          {/* Contextual Over Quota Notice */}
-                          {isOverQuota ? (
-                            <div className="flex items-center justify-between pt-0.5">
-                              <span className="inline-flex items-center gap-0.5 text-xs font-bold text-rose-700 bg-rose-100/90 px-2 py-0.5 rounded">
-                                +{overQuotaScreens} screens exceeded
-                              </span>
-                              <span className="text-xs font-semibold text-rose-600">
-                                Conversion blocked
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-slate-500 block font-normal">
-                              {item.remainingScreens ?? Math.max(0, screenCap - screenUsage)} remaining
+                          {isOverQuota && (
+                            <span className="inline-block text-[11px] font-semibold text-rose-700">
+                              +{overQuotaScreens} exceeded
                             </span>
                           )}
                         </div>
                       </td>
 
-                      {/* 6. Project Usage */}
-                      <td className="py-3 px-4 align-middle text-right tabular-nums">
+                      {/* 6. Projects */}
+                      <td className="py-3 px-3 xl:px-4 align-middle text-right tabular-nums min-w-[96px]">
                         <div className="space-y-1">
-                          <div className="flex items-center justify-end gap-2 text-xs">
-                            <span className="font-semibold text-slate-700">
+                          <div className="flex items-center justify-end gap-1.5 text-xs">
+                            <span className="font-semibold text-slate-700 whitespace-nowrap">
                               {activeProjects} / {projectCap}
                             </span>
-                            <span className="font-mono text-slate-500 text-xs">{projectPct}%</span>
+                            <span className="font-mono text-slate-500">{projectPct}%</span>
                           </div>
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                             <div
@@ -1115,14 +1028,14 @@ export const OrganizationUsagePage: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* 7. Storage Usage */}
-                      <td className="py-3 px-4 align-middle text-right tabular-nums">
+                      {/* 7. Storage */}
+                      <td className="hidden @[1280px]:table-cell py-3 px-3 align-middle text-right tabular-nums min-w-[110px]">
                         <div className="space-y-1">
-                          <div className="flex items-center justify-end gap-2 text-xs">
-                            <span className="font-semibold text-slate-700">
+                          <div className="flex items-center justify-end gap-1.5 text-xs">
+                            <span className="font-semibold text-slate-700 whitespace-nowrap">
                               {storageUsage} / {storageCap} GB
                             </span>
-                            <span className="font-mono text-slate-500 text-xs">{storagePct}%</span>
+                            <span className="font-mono text-slate-500">{storagePct}%</span>
                           </div>
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                             <div
@@ -1133,32 +1046,30 @@ export const OrganizationUsagePage: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* 8. Usage Health */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      {/* 8. Health */}
+                      <td className="py-3 px-3 align-middle text-center whitespace-nowrap">
                         {renderHealthBadge(item)}
                       </td>
 
-                      {/* 9. Actions: View Full Details, Amend Quota, View Contract */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      {/* 9. Actions */}
+                      <td className="py-3 px-3 xl:px-4 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1.5">
-                          {/* View Full Details Button */}
                           <Button
                             variant="primary"
                             size="sm"
                             onClick={() => handleViewFullDetails(item.organizationId)}
-                            className="text-xs py-1.5 px-3 font-semibold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                            className="h-8 px-2.5 text-xs font-semibold inline-flex items-center gap-1 shadow-2xs cursor-pointer"
                           >
                             <span>Details</span>
                             <ArrowRight className="w-3 h-3 text-white/80" />
                           </Button>
 
-                          {/* Amend Quota Button */}
                           {canManageQuotas && (
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => handleAmendQuotaRoute(item.organizationId)}
-                              className={`text-xs py-1.5 px-2.5 font-semibold ${
+                              className={`h-8 px-2.5 text-xs font-semibold ${
                                 isOverQuota
                                   ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100'
                                   : 'text-link border-blue-200 hover:bg-blue-50'
@@ -1169,16 +1080,16 @@ export const OrganizationUsagePage: React.FC = () => {
                             </Button>
                           )}
 
-                          {/* View or Create Contract Button */}
                           <button
                             type="button"
                             onClick={() => handleContractAction(item)}
-                            className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer"
                             title={
                               item.contractStatus && item.contractStatus !== 'NO_CONTRACT'
                                 ? 'View Legal Contract in CRM'
                                 : 'Create Enterprise Contract'
                             }
+                            aria-label="Contract action"
                           >
                             <FileText className="w-3.5 h-3.5" />
                           </button>
@@ -1213,24 +1124,26 @@ export const OrganizationUsagePage: React.FC = () => {
               </select>
             </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-auto">
+            <div className="flex items-center gap-1.5 self-end sm:self-auto">
               <button
                 type="button"
                 onClick={() => data?.pagination?.previousCursor && setCursor(data.pagination.previousCursor)}
                 disabled={!data?.pagination?.hasPreviousPage || !data?.pagination?.previousCursor}
-                className="inline-flex items-center justify-center rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                title="Previous page"
+                aria-label="Previous page"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5 mr-0.5" />
-                Previous
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => data?.pagination?.nextCursor && setCursor(data.pagination.nextCursor)}
                 disabled={!data?.pagination?.hasNextPage || !data?.pagination?.nextCursor}
-                className="inline-flex items-center justify-center rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                title="Next page"
+                aria-label="Next page"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
-                Next
-                <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>

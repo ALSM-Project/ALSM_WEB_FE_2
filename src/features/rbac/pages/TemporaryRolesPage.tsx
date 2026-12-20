@@ -10,7 +10,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Clock, UserPlus, XCircle, Download, 
   CheckCircle2, AlertCircle, History, KeyRound, 
-  Search, Eye, Check, X, ShieldAlert, FileDown,
+  Search, Check, X, ShieldAlert, FileDown,
   Calendar, } from 'lucide-react';
 import { temporaryRolesApi, TemporaryRoleDto } from '../api/temporary-roles.api';
 import { rbacApi, RoleDto, UserRbacDto } from '../api/rbac.api';
@@ -20,7 +20,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 
 /** Roles that must never be handed out through a temporary elevation. */
 const PLATFORM_ADMIN_ROLE_IDS = new Set(['platform_admin', 'system_admin', 'admin']);
-import { Button, Modal, Input } from '@/shared/ui';
+import { Button, Modal, Input, Pagination } from '@/shared/ui';
 import { ResponsiveOptionFilter } from '@/shared/ui/FilterToolbar';
 
 const PREDEFINED_DURATIONS = [1, 4, 8, 12, 24];
@@ -71,7 +71,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
   const [activeStatusFilter, setActiveStatusFilter] = useState<'ALL' | 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED'>('ALL');
   const [activeSortOrder, setActiveSortOrder] = useState<'asc' | 'desc'>('asc');
   const [activePage, setActivePage] = useState(1);
-  const itemsPerPage = 5;
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // History Tab Filters
   const [historySearch, setHistorySearch] = useState('');
@@ -80,6 +80,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
   const [historyStartDate, setHistoryStartDate] = useState('');
   const [historyEndDate, setHistoryEndDate] = useState('');
   const [historyPage, setHistoryPage] = useState(1);
+  const [requestsPage, setRequestsPage] = useState(1);
 
   // Grant Modal
     
@@ -191,15 +192,37 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
     fetchData();
   }, [user?.id, canViewHistory]);
 
-  // Compute countdown & status label
+  // Compute countdown & status label (format >= 24h as Xd Yh remaining)
+  const formatRoleDisplay = (roleCode?: string) => {
+    if (!roleCode) return '—';
+    const key = roleCode.trim().toUpperCase();
+    const map: Record<string, string> = {
+      TEAM_LEAD: 'Team Lead',
+      CONVERSION_STAFF: 'Conversion Staff',
+      INTERNAL_SUPPORT: 'Internal Support',
+      INTERNAL_SALES: 'Internal Sales',
+      SALES_MANAGER: 'Sales Manager',
+      ADMIN: 'Platform Admin',
+    };
+    return map[key] || roleCode.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+
   const computeTimeRemaining = (expiresAtStr: string) => {
     const diff = new Date(expiresAtStr).getTime() - Date.now();
     if (diff <= 0) return { label: 'Expired', isExpired: true, isExpiringSoon: false, minutes: 0 };
-    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const totalHours = Math.floor(diff / (1000 * 60 * 60));
+    const days = Math.floor(totalHours / 24);
+    const remHours = totalHours % 24;
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
     const isExpiringSoon = diff < 60 * 60 * 1000; // < 1 hour
+    const label =
+      days > 0
+        ? `${days}d ${remHours}h remaining`
+        : totalHours > 0
+        ? `${totalHours}h ${minutes}m remaining`
+        : `${minutes}m remaining`;
     return {
-      label: hours > 0 ? `${hours}h ${minutes}m remaining` : `${minutes}m remaining`,
+      label,
       isExpired: false,
       isExpiringSoon,
       minutes: Math.floor(diff / 60000),
@@ -674,11 +697,6 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
           >
             <KeyRound className="w-4 h-4" />
             Pending Requests ({pendingRequests.length})
-            {pendingRequests.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white">
-                {pendingRequests.length}
-              </span>
-            )}
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -770,17 +788,17 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
 
           {/* Active Elevations Table */}
           <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    <th className="py-3 px-4">Elevated Staff User</th>
-                    <th className="py-3 px-4">Temporary Role</th>
-                    <th className="py-3 px-4">Granted By</th>
-                    <th className="py-3 px-4">Granted Date</th>
-                    <th className="py-3 px-4">Expires At & Time Remaining</th>
-                    <th className="py-3 px-4">Business Justification</th>
-                    <th className="py-3 px-4 text-center">Actions</th>
+                  <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Elevated Staff User</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Temporary Role</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1120px]:table-cell">Granted By</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Granted Date</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Expires At & Remaining</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell">Justification</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
@@ -805,35 +823,32 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                       const countdown = computeTimeRemaining(item.expiresAt);
                       return (
                         <tr key={item.id} className="hover:bg-blue-50/30 transition-colors">
-                          <td className="py-3.5 px-4">
-                            <div className="font-semibold text-[#17263A]">{item.userFullName || item.userEmail}</div>
-                            <div className="text-[11px] text-[#8491A3]">{item.userEmail}</div>
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[180px]">
+                            <div className="font-semibold text-[#17263A] truncate">{item.userFullName || item.userEmail}</div>
+                            <div className="text-[11px] text-[#8491A3] truncate">{item.userEmail}</div>
                           </td>
-                          <td className="py-3.5 px-4">
-                            <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EEF1F6] text-[#244A70] border border-[#244A70]/20 inline-block font-mono">
-                              {item.role}
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[200px]">
+                            <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-[#EEF1F6] text-[#244A70] border border-[#244A70]/20 inline-block">
+                              {formatRoleDisplay(item.role)}
                             </span>
                             {item.targetProject && (
                               <div
-                                className="text-[10px] text-[#8491A3] mt-0.5 truncate max-w-xs"
+                                className="text-[11px] text-[#8491A3] mt-0.5 truncate"
                                 title={resolveProjectLabel(item.targetProject) || item.targetProject}
                               >
-                                Project: {resolveProjectLabel(item.targetProject)}
+                                {resolveProjectLabel(item.targetProject)}
                               </div>
                             )}
                           </td>
-                          <td className="py-3.5 px-4 text-[#8491A3] text-[11px]">
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] text-[11px] hidden @[1120px]:table-cell whitespace-nowrap">
                             {item.grantedBy}
                           </td>
-                          <td className="py-3.5 px-4 text-[#8491A3]">
-                            {new Date(item.createdAt).toLocaleDateString()}{' '}
-                            <span className="text-[10px]">
-                              {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] hidden @[1280px]:table-cell whitespace-nowrap">
+                            {new Date(item.createdAt).toLocaleDateString()}
                           </td>
-                          <td className="py-3.5 px-4">
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                             <div className="font-semibold text-[#17263A]">
-                              {new Date(item.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              {new Date(item.expiresAt).toLocaleDateString()} {new Date(item.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </div>
                             <div className="mt-0.5">
                               {countdown.isExpired ? (
@@ -851,34 +866,20 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                               )}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-[#8491A3] max-w-xs truncate" title={item.reason}>
+                          <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] max-w-[180px] truncate hidden @[960px]:table-cell" title={item.reason}>
                             {item.reason}
                           </td>
-                          <td className="align-middle py-3.5 px-4 text-center">
-                            <div className="flex items-center justify-center gap-1.5">
-                              <button
-                                onClick={() => setViewDetailsTarget(item)}
-                                className="p-1.5 rounded-lg border border-[#DCE3EC] text-[#8491A3] hover:text-link-hover hover:bg-slate-50 transition-colors"
-                                title="View Details & Audit Trail"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </button>
-                              {canRevoke && !countdown.isExpired && item.status === 'ACTIVE' && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50 py-1"
-                                  onClick={() => {
-                                    setRevokeTarget(item);
-                                    setRevokeConfirmed(false);
-                                    setRevokeReason('Task completed ahead of schedule');
-                                  }}
-                                >
-                                  <XCircle className="w-3.5 h-3.5 shrink-0" />
-                                  <span>Revoke</span>
-                                </Button>
-                              )}
-                            </div>
+                          <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setViewDetailsTarget(item)}
+                              className="w-[116px] h-8 justify-center text-xs font-medium"
+                              title="View elevation details"
+                            >
+                              View Details
+                            </Button>
                           </td>
                         </tr>
                       );
@@ -889,33 +890,20 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             </div>
 
             {/* Pagination Controls */}
-            {totalActivePages > 1 && (
-              <div className="p-3 border-t border-[#DCE3EC] flex items-center justify-between text-xs text-[#8491A3]">
-                <div>
-                  Showing {Math.min(filteredActiveRoles.length, (activePage - 1) * itemsPerPage + 1)} to{' '}
-                  {Math.min(filteredActiveRoles.length, activePage * itemsPerPage)} of {filteredActiveRoles.length} active elevations
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    disabled={activePage === 1}
-                    onClick={() => setActivePage(activePage - 1)}
-                    className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white disabled:opacity-40"
-                  >
-                    Prev
-                  </button>
-                  <span className="px-2 font-medium text-[#17263A]">
-                    Page {activePage} of {totalActivePages}
-                  </span>
-                  <button
-                    disabled={activePage === totalActivePages}
-                    onClick={() => setActivePage(activePage + 1)}
-                    className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              page={activePage}
+              pageSize={itemsPerPage}
+              total={filteredActiveRoles.length}
+              totalPages={totalActivePages}
+              onPageChange={setActivePage}
+              onPageSizeChange={(next) => {
+                setItemsPerPage(next);
+                setActivePage(1);
+                setHistoryPage(1);
+              }}
+              itemLabel="active elevations"
+              className="border-[#DCE3EC]"
+            />
           </div>
         </div>
       )}
@@ -933,17 +921,17 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
           </div>
 
           <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    <th className="py-3 px-4">Requester Staff</th>
-                    <th className="py-3 px-4">Requested Role</th>
-                    <th className="py-3 px-4">Duration</th>
-                    <th className="py-3 px-4">Target Project / Resource</th>
-                    <th className="py-3 px-4">Business Justification</th>
-                    <th className="py-3 px-4">Requested Date</th>
-                    <th className="py-3 px-4 text-center">Approver Actions</th>
+                  <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Requester</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Role</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Duration</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1120px]:table-cell">Target Project</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell">Justification</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Requested Date</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
@@ -955,82 +943,42 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                       </td>
                     </tr>
                   ) : (
-                    pendingRequests.map((req) => (
+                    pendingRequests
+                      .slice((requestsPage - 1) * itemsPerPage, requestsPage * itemsPerPage)
+                      .map((req) => (
                       <tr key={req.id} className="hover:bg-amber-50/20 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="font-semibold text-[#17263A]">{req.userFullName}</div>
-                          <div className="text-[11px] text-[#8491A3]">{req.userEmail}</div>
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[180px]">
+                          <div className="font-semibold text-[#17263A] truncate">{req.userFullName}</div>
+                          <div className="text-[11px] text-[#8491A3] truncate">{req.userEmail}</div>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 inline-block font-mono">
-                            {req.role}
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 inline-block">
+                            {formatRoleDisplay(req.role)}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-semibold text-[#17263A]">
-                          {req.durationHours} hours
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 font-semibold text-[#17263A] whitespace-nowrap">
+                          {req.durationHours >= 24 ? `${Math.floor(req.durationHours / 24)}d ${req.durationHours % 24}h` : `${req.durationHours}h`}
                         </td>
-                        <td className="py-3.5 px-4 text-[#17263A] font-medium">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#17263A] font-medium hidden @[1120px]:table-cell max-w-[180px] truncate">
                           {resolveProjectLabel(req.targetProject) || 'Workspace Operations'}
                         </td>
-                        <td className="py-3.5 px-4 text-[#8491A3] max-w-xs truncate" title={req.reason}>
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] max-w-[180px] truncate hidden @[960px]:table-cell" title={req.reason}>
                           {req.reason}
                         </td>
-                        <td className="py-3.5 px-4 text-[#8491A3]">
-                          {new Date(req.createdAt).toLocaleString()}
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] hidden @[1280px]:table-cell whitespace-nowrap">
+                          {new Date(req.createdAt).toLocaleDateString()}
                         </td>
-                        <td className="align-middle py-3.5 px-4 text-center">
-                          {(() => {
-                            const isSelfRequest = Boolean(
-                              user &&
-                                ((user.id && req.userId === user.id) ||
-                                  (user.email && req.userEmail === user.email))
-                            );
-
-                            if (isSelfRequest) {
-                              return (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                  Self-Request (Awaiting Review)
-                                </span>
-                              );
-                            }
-
-                            if (canReview) {
-                              return (
-                                <div className="flex items-center justify-center gap-2">
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50"
-                                    onClick={() => {
-                                      setRejectTarget(req);
-                                      setRejectReason('');
-                                    }}
-                                  >
-                                    <X className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Reject</span>
-                                  </Button>
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-                                    onClick={() => {
-                                      setApproveTarget(req);
-                                      setApproveDuration(req.durationHours);
-                                    }}
-                                  >
-                                    <Check className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Approve</span>
-                                  </Button>
-                                </div>
-                              );
-                            }
-
-                            return (
-                              <span className="text-[11px] text-[#8491A3]">
-                                Awaiting Team Lead Review
-                              </span>
-                            );
-                          })()}
+                        <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setViewDetailsTarget(req)}
+                            className="w-[116px] h-8 justify-center text-xs font-medium"
+                            title="Review request details"
+                          >
+                            View Details
+                          </Button>
                         </td>
                       </tr>
                     ))
@@ -1038,6 +986,20 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={Math.min(requestsPage, Math.max(1, Math.ceil(pendingRequests.length / itemsPerPage)))}
+              pageSize={itemsPerPage}
+              total={pendingRequests.length}
+              onPageChange={setRequestsPage}
+              onPageSizeChange={(next) => {
+                setItemsPerPage(next);
+                setActivePage(1);
+                setRequestsPage(1);
+                setHistoryPage(1);
+              }}
+              itemLabel="pending requests"
+              className="border-[#DCE3EC]"
+            />
           </div>
         </div>
       )}
@@ -1127,18 +1089,18 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
 
           {/* History Table */}
           <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    <th className="py-3 px-4">Staff User</th>
-                    <th className="py-3 px-4">Role Elevated</th>
-                    <th className="py-3 px-4">Granted By</th>
-                    <th className="py-3 px-4">Granted Date</th>
-                    <th className="py-3 px-4">Termination Status</th>
-                    <th className="py-3 px-4">Actual End Date</th>
-                    <th className="py-3 px-4">Justification & Audit Log</th>
-                    <th className="py-3 px-4 text-right">Audit</th>
+                  <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Staff User</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Role Elevated</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1120px]:table-cell">Granted By</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Granted Date</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5">Status</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell">End Date</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Justification</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right">Audit</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE3EC]">
@@ -1151,61 +1113,64 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                   ) : (
                     paginatedHistoryRoles.map((h) => (
                       <tr key={h.id} className="hover:bg-[#F8FAFC] transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="font-semibold text-[#17263A]">{h.userFullName || h.userEmail}</div>
-                          <div className="text-[11px] text-[#8491A3]">{h.userEmail}</div>
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[180px]">
+                          <div className="font-semibold text-[#17263A] truncate">{h.userFullName || h.userEmail}</div>
+                          <div className="text-[11px] text-[#8491A3] truncate">{h.userEmail}</div>
                         </td>
-                        <td className="py-3.5 px-4 font-mono font-semibold text-[#244A70]">
-                          {h.role}
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 font-semibold text-[#244A70] whitespace-nowrap">
+                          {formatRoleDisplay(h.role)}
                         </td>
-                        <td className="py-3.5 px-4 text-[#8491A3] text-[11px]">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] text-[11px] hidden @[1120px]:table-cell whitespace-nowrap">
                           {h.grantedBy}
                         </td>
-                        <td className="py-3.5 px-4 text-[#8491A3]">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] hidden @[1280px]:table-cell whitespace-nowrap">
                           {new Date(h.createdAt).toLocaleDateString()}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                           {h.status === 'ACTIVE' ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                              ACTIVE
+                            <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              Active
                             </span>
                           ) : h.status === 'EXPIRED' ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700">
-                              NATURALLY EXPIRED
+                            <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                              Expired
                             </span>
                           ) : h.status === 'REJECTED' ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                              REJECTED
+                            <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                              Rejected
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
-                              REVOKED EARLY
+                            <span className="inline-flex items-center h-6 px-2.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                              Revoked Early
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-[#8491A3]">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] hidden @[960px]:table-cell whitespace-nowrap">
                           {h.revokedAt
-                            ? new Date(h.revokedAt).toLocaleString()
+                            ? new Date(h.revokedAt).toLocaleDateString()
                             : h.expiresAt
-                            ? new Date(h.expiresAt).toLocaleString()
+                            ? new Date(h.expiresAt).toLocaleDateString()
                             : 'N/A'}
                         </td>
-                        <td className="py-3.5 px-4 text-[#8491A3] max-w-xs">
-                          <div className="truncate">Reason: {h.reason}</div>
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-[#8491A3] max-w-[190px] hidden @[1280px]:table-cell">
+                          <div className="truncate" title={h.reason}>Reason: {h.reason}</div>
                           {h.revokeReason && (
                             <div className="text-[11px] text-rose-600 truncate mt-0.5">
                               Termination: {h.revokeReason} (by {h.revokedBy || 'Admin'})
                             </div>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <button
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => setViewDetailsTarget(h)}
-                            className="p-1.5 rounded-lg border border-[#DCE3EC] text-[#8491A3] hover:text-link-hover hover:bg-slate-50 transition-colors"
+                            className="w-[116px] h-8 justify-center text-xs font-medium"
                             title="View Full Audit Dossier"
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
+                            View Details
+                          </Button>
                         </td>
                       </tr>
                     ))
@@ -1215,33 +1180,20 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             </div>
 
             {/* Pagination Controls */}
-            {totalHistoryPages > 1 && (
-              <div className="p-3 border-t border-[#DCE3EC] flex items-center justify-between text-xs text-[#8491A3]">
-                <div>
-                  Showing {Math.min(filteredHistoryRoles.length, (historyPage - 1) * itemsPerPage + 1)} to{' '}
-                  {Math.min(filteredHistoryRoles.length, historyPage * itemsPerPage)} of {filteredHistoryRoles.length} audit records
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    disabled={historyPage === 1}
-                    onClick={() => setHistoryPage(historyPage - 1)}
-                    className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white disabled:opacity-40"
-                  >
-                    Prev
-                  </button>
-                  <span className="px-2 font-medium text-[#17263A]">
-                    Page {historyPage} of {totalHistoryPages}
-                  </span>
-                  <button
-                    disabled={historyPage === totalHistoryPages}
-                    onClick={() => setHistoryPage(historyPage + 1)}
-                    className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              page={historyPage}
+              pageSize={itemsPerPage}
+              total={filteredHistoryRoles.length}
+              totalPages={totalHistoryPages}
+              onPageChange={setHistoryPage}
+              onPageSizeChange={(next) => {
+                setItemsPerPage(next);
+                setActivePage(1);
+                setHistoryPage(1);
+              }}
+              itemLabel="audit records"
+              className="border-[#DCE3EC]"
+            />
           </div>
         </div>
       )}
@@ -1641,10 +1593,67 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
               </div>
             )}
 
-            <div className="flex justify-end pt-2 border-t border-[#DCE3EC]">
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#DCE3EC]">
               <Button variant="outline" size="sm" onClick={() => setViewDetailsTarget(null)}>
                 Close Dossier
               </Button>
+
+              {viewDetailsTarget.status === 'PENDING' && canReview && !(
+                user &&
+                ((user.id && viewDetailsTarget.userId === user.id) ||
+                  (user.email && viewDetailsTarget.userEmail === user.email))
+              ) && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                    onClick={() => {
+                      const target = viewDetailsTarget;
+                      setViewDetailsTarget(null);
+                      setRejectTarget(target);
+                      setRejectReason('');
+                    }}
+                  >
+                    <X className="w-3.5 h-3.5 shrink-0" />
+                    <span>Reject</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      const target = viewDetailsTarget;
+                      setViewDetailsTarget(null);
+                      setApproveTarget(target);
+                      setApproveDuration(target.durationHours);
+                    }}
+                  >
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Approve</span>
+                  </Button>
+                </div>
+              )}
+
+              {viewDetailsTarget.status === 'ACTIVE' && canRevoke && !computeTimeRemaining(viewDetailsTarget.expiresAt).isExpired && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                  onClick={() => {
+                    const target = viewDetailsTarget;
+                    setViewDetailsTarget(null);
+                    setRevokeTarget(target);
+                    setRevokeConfirmed(false);
+                    setRevokeReason('Task completed ahead of schedule');
+                  }}
+                >
+                  <XCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Revoke</span>
+                </Button>
+              )}
             </div>
           </div>
         )}

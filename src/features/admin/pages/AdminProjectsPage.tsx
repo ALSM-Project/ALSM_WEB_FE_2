@@ -3,15 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { 
   FolderKanban, UserCheck, Search, RefreshCw, 
   AlertCircle, CheckCircle2, ExternalLink,
-  Users, ShieldAlert, Check, ArrowRightLeft, Copy,
-  Plus, X, RotateCcw, Activity, Eye, Sparkles,
-  ChevronLeft, ChevronRight
+  Users, ShieldAlert, ArrowRightLeft, Copy,
+  Plus, X, RotateCcw, Activity, Eye, Sparkles
 } from 'lucide-react';
 import { adminApi, OrganizationDto, isManagedModernizationOrg, isManagedModernizationProject } from '../api/admin.api';
 import { UserRbacDto } from '@/features/rbac/api/rbac.api';
 import { workforceApi } from '@/shared/api/workforce.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
-import { Button, Modal, Input } from '@/shared/ui';
+import { Button, Modal, Input, Pagination, TableActions } from '@/shared/ui';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { ResourceTransferModal, CandidateAssignee } from '../components/ResourceTransferModal';
 
@@ -181,20 +180,6 @@ export const AdminProjectsPage: React.FC = () => {
       setErrorMsg(`Failed to create demo project: ${err.message || 'Unknown error'}`);
     } finally {
       setCreatingDemo(false);
-    }
-  };
-
-  // Clipboard copy state
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const handleCopyId = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(id);
-      setCopiedId(id);
-      setTimeout(() => {
-        setCopiedId((curr) => (curr === id ? null : curr));
-      }, 1500);
     }
   };
 
@@ -982,19 +967,18 @@ export const AdminProjectsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Section VI: Projects Table (7 Enterprise Columns) */}
+      {/* Section VI: Projects Table */}
       <div className="rounded-xl border border-[#DCE3EC] bg-white shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                <th className="py-3 px-4 text-left whitespace-nowrap min-w-[240px] max-w-[320px]">Project & Category</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Partner / Organization</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Target Architecture</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Status & Progress</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Assigned Team Lead</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Allocated Staff</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Allocation Actions</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Project & Category</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Organization</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Status & Progress</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Team Lead</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap hidden @[1280px]:table-cell">Allocated Staff</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
@@ -1044,7 +1028,7 @@ export const AdminProjectsPage: React.FC = () => {
                       title="Click row to open conversion workspace"
                     >
                       {/* Column 1: Project & Category (Two-Tier Structured Architecture) */}
-                      <td className="py-3 px-4 min-w-[240px] max-w-[320px]">
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[170px] @[1120px]:max-w-[195px]">
                         {/* Tier 1: Project Name */}
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
@@ -1063,7 +1047,7 @@ export const AdminProjectsPage: React.FC = () => {
                           )}
                         </div>
 
-                        {/* Tier 2: Project Metadata (Category Badge + Monospace ID) */}
+                        {/* Tier 2: Project Metadata (Category Badge) */}
                         <div className="flex items-center gap-2 mt-1 min-w-0">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold whitespace-nowrap shrink-0 border ${
@@ -1079,98 +1063,59 @@ export const AdminProjectsPage: React.FC = () => {
                           >
                             {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                           </span>
-
-                          <button
-                            type="button"
-                            onClick={(e) => handleCopyId(p.id, e)}
-                            className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 hover:text-[#17263A] bg-transparent hover:bg-slate-100/80 px-1 py-0.5 rounded transition-colors group/id shrink min-w-0 cursor-pointer"
-                            title={copiedId === p.id ? 'Copied to clipboard!' : `Project ID: ${p.id} (Click to copy)`}
-                          >
-                            <span className="truncate max-w-[120px] sm:max-w-[150px]">{p.id}</span>
-                            {copiedId === p.id ? (
-                              <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                            ) : (
-                              <Copy className="w-3 h-3 text-slate-400 group-hover/id:text-[#17263A] opacity-0 group-hover/id:opacity-100 transition-opacity shrink-0" />
-                            )}
-                          </button>
                         </div>
                       </td>
 
-                      {/* Column 2: Partner / Organization */}
-                      <td className="py-3 px-4">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-[#17263A] truncate max-w-[200px]" title={p.organizationName || p.partnerName}>
-                            {p.organizationName || p.partnerName || 'Enterprise Client'}
-                          </div>
-                          <div className="flex items-center gap-1 mt-0.5 text-xs font-mono text-slate-600 font-medium">
-                            <span className="truncate max-w-[140px]" title={`Org ID: ${p.organizationId}`}>{p.organizationId}</span>
-                            {p.partnerName && (
-                              <span className="px-1.5 py-0.5 rounded text-xs bg-indigo-50 text-indigo-700 font-sans border border-indigo-200 font-semibold">
-                                Partner
-                              </span>
-                            )}
-                          </div>
+                      {/* Column 2: Organization */}
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[135px] @[1120px]:max-w-[155px]">
+                        <div className="font-semibold text-[#17263A] truncate" title={p.organizationName || p.partnerName}>
+                          {p.organizationName || p.partnerName || 'Enterprise Client'}
                         </div>
                       </td>
 
-                      {/* Column 3: Target Architecture */}
-                      <td className="py-3 px-4 text-[#17263A]">
-                        <span className="inline-block px-2.5 py-1 rounded bg-[#F8FAFC] border border-[#DCE3EC] text-xs font-mono font-medium whitespace-nowrap text-slate-700">
-                          {p.targetFramework || (p.conversionType === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java' : 'React 19 + Tailwind CSS')}
-                        </span>
-                      </td>
-
-                      {/* Column 4: Status & Progress */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
+                      {/* Column 3: Status & Progress */}
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
                         <div className="inline-flex flex-col items-center gap-1">
                           <StatusBadge status={p.status} />
                           {totalItems > 0 && (
-                            <div className="flex items-center gap-2 text-xs text-slate-600 font-medium tabular-nums">
-                              <div className="w-16 h-1.5 bg-[#DCE3EC] rounded-full overflow-hidden">
+                            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium tabular-nums">
+                              <div className="w-14 h-1.5 bg-[#DCE3EC] rounded-full overflow-hidden">
                                 <div
                                   className="h-full bg-[#244A70] rounded-full transition-all"
                                   style={{ width: `${progressPct}%` }}
                                 />
                               </div>
-                              <span className="font-medium font-mono">{progressPct}%</span>
+                              <span className="font-medium font-mono text-[11px]">{progressPct}%</span>
                             </div>
                           )}
                         </div>
                       </td>
 
-                      {/* Column 5: Assigned Team Lead */}
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      {/* Column 4: Assigned Team Lead */}
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap">
                         {isAssigned ? (
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2" title={leadUser?.email || p.assignedTeamLeadName || 'Engineering Lead'}>
                             <div className="w-6 h-6 rounded-full bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
                               {(p.assignedTeamLeadName || leadUser?.fullName || 'TL').charAt(0)}
                             </div>
-                            <div className="min-w-0">
-                              <div className="font-semibold text-[#17263A] flex items-center gap-1 truncate max-w-[150px]">
-                                <span className="truncate" title={p.assignedTeamLeadName || leadUser?.fullName}>
-                                  {p.assignedTeamLeadName || leadUser?.fullName}
-                                </span>
-                                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              </div>
-                              <div className="text-xs text-slate-600 font-medium truncate max-w-[150px]" title={leadUser?.email || 'Engineering Lead'}>
-                                {leadUser?.email || 'Engineering Lead'}
-                              </div>
-                            </div>
+                            <span className="font-semibold text-[#17263A] truncate max-w-[135px]">
+                              {p.assignedTeamLeadName || leadUser?.fullName}
+                            </span>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                            Awaiting Team Lead
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                            <AlertCircle className="w-3 h-3 shrink-0" />
+                            Awaiting Lead
                           </span>
                         )}
                       </td>
 
-                      {/* Column 6: Allocated Staff */}
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      {/* Column 5: Allocated Staff */}
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap hidden @[1280px]:table-cell">
                         {p.assignedStaffName ? (
                           <div className="flex items-center gap-1.5 min-w-0">
                             <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
-                            <span className="font-medium text-[#17263A] truncate max-w-[130px]" title={p.assignedStaffName}>
+                            <span className="font-medium text-[#17263A] truncate max-w-[125px]" title={p.assignedStaffName}>
                               {p.assignedStaffName}
                             </span>
                           </div>
@@ -1179,76 +1124,57 @@ export const AdminProjectsPage: React.FC = () => {
                         )}
                       </td>
 
-                      {/* Column 7: Allocation Actions */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          {/* Admin Intake Review Button for submitted / pending projects */}
-                          {(p.status === 'SUBMITTED' || p.status === 'PENDING_REVIEW' || p.status === 'NEEDS_INFO' || p.status === 'READY_FOR_ASSIGNMENT') && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openIntakeModal(p);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer h-8"
-                              title="Review Customer Submission"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Review Intake</span>
-                            </button>
-                          )}
-
-                          {/* Assign / Reassign Button */}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openAssignModal(p);
-                            }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all shadow-xs cursor-pointer h-8 ${
-                              isAssigned
-                                ? 'border border-[#DCE3EC] bg-white text-slate-800 hover:bg-[#F8FAFC]'
-                                : 'bg-primary text-white hover:bg-primary-hover'
-                            }`}
-                          >
-                            <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                            <span>{isAssigned ? 'Reassign Lead' : 'Assign to Lead'}</span>
-                          </button>
-
-                          {/* Transfer Resource Ownership */}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/admin/projects/${p.id}/transfer`);
-                            }}
-                            title="Transfer Resource Ownership"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border border-[#DCE3EC] bg-white text-slate-800 hover:bg-blue-50/70 hover:text-link-hover transition-all shadow-xs cursor-pointer h-8"
-                          >
-                            <ArrowRightLeft className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
-                            <span>Transfer</span>
-                          </button>
-
-                          {/* View Project Details Modal */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDetailsTargetProject(p);
-                            }}
-                            title="View Project Details Dossier"
-                            className="p-2 rounded-lg border border-[#DCE3EC] bg-white text-[#8491A3] hover:text-link-hover hover:bg-blue-50 transition-all shadow-xs cursor-pointer h-8 w-8 flex items-center justify-center shrink-0"
-                          >
-                            <Eye className="w-3.5 h-3.5 shrink-0" />
-                          </button>
-
-                          {/* Jump to Workspace */}
-                          <Link
-                            to={`/partners/projects/${p.id}/workspace`}
-                            onClick={(e) => e.stopPropagation()}
-                            title="Open Full Conversion Workspace"
-                            className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-[#8491A3] hover:text-link-hover hover:bg-blue-50 transition-colors"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </Link>
-                        </div>
+                      {/* Column 6: Allocation Actions */}
+                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <TableActions
+                          maxVisible={1}
+                          slotWidths={['128px']}
+                          reserveOverflowSlot
+                          actions={[
+                            ...((p.status === 'SUBMITTED' || p.status === 'PENDING_REVIEW' || p.status === 'NEEDS_INFO' || p.status === 'READY_FOR_ASSIGNMENT')
+                              ? [
+                                  {
+                                    key: 'intake',
+                                    label: 'Review Intake',
+                                    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                                    variant: 'outline' as const,
+                                    primary: true,
+                                    onClick: () => openIntakeModal(p),
+                                  },
+                                ]
+                              : []),
+                            {
+                              key: 'assign',
+                              label: isAssigned ? 'Reassign' : 'Assign Lead',
+                              icon: <UserCheck className="w-3.5 h-3.5" />,
+                              variant: isAssigned ? 'outline' : 'primary',
+                              primary: true,
+                              onClick: () => openAssignModal(p),
+                            },
+                            {
+                              key: 'transfer',
+                              label: 'Transfer Ownership',
+                              icon: <ArrowRightLeft className="w-3.5 h-3.5" />,
+                              variant: 'outline',
+                              onClick: () => navigate(`/admin/projects/${p.id}/transfer`),
+                            },
+                            {
+                              key: 'details',
+                              label: 'Project Details',
+                              icon: <Eye className="w-3.5 h-3.5" />,
+                              variant: 'outline',
+                              onClick: () => setDetailsTargetProject(p),
+                            },
+                            {
+                              key: 'workspace',
+                              label: 'Open Workspace',
+                              icon: <ExternalLink className="w-3.5 h-3.5" />,
+                              variant: 'outline',
+                              to: `/partners/projects/${p.id}/workspace`,
+                              onClick: () => navigate(`/partners/projects/${p.id}/workspace`),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -1260,87 +1186,19 @@ export const AdminProjectsPage: React.FC = () => {
       </div>
 
       {/* Section VI.2: Projects Pagination Controls */}
-      <div className="px-1 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600 font-medium">
-          <div className="flex items-center gap-2">
-            <span>
-              Showing {filteredProjects.length > 0 ? (safeCurrentPage - 1) * pageSize + 1 : 0} to{' '}
-              {Math.min(safeCurrentPage * pageSize, filteredProjects.length)} of {filteredProjects.length} projects
-            </span>
-            <span className="text-slate-300">|</span>
-            <span>Rows per page:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setCurrentPage(1);
-              }}
-              className="px-2.5 py-1 text-xs bg-white border border-[#DCE3EC] rounded-md font-semibold text-slate-700 shadow-2xs"
-            >
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5 self-end sm:self-auto">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={safeCurrentPage <= 1}
-              className="text-xs px-2.5 py-1 bg-white"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 mr-1" />
-              Previous
-            </Button>
-            <div className="flex items-center gap-1 px-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((page) => {
-                  if (totalPages <= 7) return true;
-                  if (page === 1 || page === totalPages) return true;
-                  if (Math.abs(page - safeCurrentPage) <= 1) return true;
-                  return false;
-                })
-                .reduce<(number | string)[]>((acc, page, idx, arr) => {
-                  if (idx > 0 && page - (arr[idx - 1] as number) > 1) {
-                    acc.push('...');
-                  }
-                  acc.push(page);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  typeof item === 'string' ? (
-                    <span key={`ellipsis-${idx}`} className="px-2 text-slate-400">
-                      ...
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => setCurrentPage(item)}
-                      className={`min-w-[28px] h-7 px-2 text-xs rounded border transition-colors ${
-                        safeCurrentPage === item
-                          ? 'bg-primary text-white border-[#244A70] font-bold'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={safeCurrentPage >= totalPages}
-              className="text-xs px-2.5 py-1 bg-white"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5 ml-1" />
-            </Button>
-          </div>
-        </div>
+      <Pagination
+        page={safeCurrentPage}
+        pageSize={pageSize}
+        total={filteredProjects.length}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setCurrentPage(1);
+        }}
+        itemLabel="projects"
+        className="rounded-xl border border-[#DCE3EC]"
+      />
 
       {/* Section VII.1: Create Enterprise Project Modal (Managed Modernization Services) */}
       <Modal
@@ -1710,7 +1568,11 @@ export const AdminProjectsPage: React.FC = () => {
               <div className="flex items-center gap-2 font-mono text-xs text-slate-600">
                 <span>Project ID: {detailsTargetProject.id}</span>
                 <button
-                  onClick={(e) => handleCopyId(detailsTargetProject.id, e)}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigator.clipboard?.writeText(detailsTargetProject.id);
+                  }}
                   className="hover:text-link-hover transition-colors"
                   title="Copy ID"
                 >

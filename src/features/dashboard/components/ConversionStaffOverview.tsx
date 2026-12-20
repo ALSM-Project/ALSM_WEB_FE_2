@@ -11,10 +11,9 @@ import {
   Search,
   ArrowRight,
   KeyRound,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { StatusBadge } from '@/shared/ui/Badge';
+import { Pagination } from '@/shared/ui';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -527,60 +526,19 @@ export const ConversionStaffOverview: React.FC = () => {
         </div>
 
         {/* Pagination Bar */}
-        {filteredProjects.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-[#F8FAFC] border-t border-[#DCE3EC] text-xs text-slate-600">
-            <div className="flex items-center gap-2">
-              <span>Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="bg-white border border-[#DCE3EC] rounded px-2 py-1 text-xs font-semibold text-[#17263A] focus:outline-none focus:border-focus cursor-pointer shadow-2xs"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-              <span className="text-slate-300">|</span>
-              <span>
-                Showing <strong className="font-semibold text-[#17263A]">{filteredProjects.length === 0 ? 0 : startIndex + 1}</strong> to{' '}
-                <strong className="font-semibold text-[#17263A]">{endIndex}</strong> of{' '}
-                <strong className="font-semibold text-[#17263A]">{filteredProjects.length}</strong> projects
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                disabled={safeCurrentPage <= 1}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCE3EC] bg-white text-xs font-semibold text-[#17263A] hover:bg-[#F4F7FB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </button>
-
-              <div className="flex items-center gap-1 px-2 text-xs">
-                <span className="font-semibold text-[#17263A]">{safeCurrentPage}</span>
-                <span className="text-slate-400">/</span>
-                <span>{totalPages}</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                disabled={safeCurrentPage >= totalPages}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCE3EC] bg-white text-xs font-semibold text-[#17263A] hover:bg-[#F4F7FB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={safeCurrentPage}
+          pageSize={pageSize}
+          total={filteredProjects.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setCurrentPage(1);
+          }}
+          itemLabel="projects"
+          className="border-[#DCE3EC]"
+        />
       </div>
     </div>
   );

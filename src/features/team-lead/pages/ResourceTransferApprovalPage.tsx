@@ -9,16 +9,13 @@ import {
   Search,
   RefreshCw,
   FolderKanban,
-  Check,
   X,
   ArrowRight,
   Plus,
   Users,
   ShieldAlert,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
-import { Button, Modal } from '@/shared/ui';
+import { Button, Modal, Pagination } from '@/shared/ui';
 import {
   transferApprovalApi,
   ResourceTransferRequestDto,
@@ -76,13 +73,6 @@ export const ResourceTransferApprovalPage: React.FC = () => {
     setCurrentPage(1);
   }, [searchTerm]);
 
-  const openApproveModal = (req: ResourceTransferRequestDto) => {
-    setApproveTarget(req);
-    setApprovalNote('');
-    setApprovalConfirmed(false);
-    setApprovalError(null);
-  };
-
   const handleApproveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!approveTarget) return;
@@ -110,12 +100,6 @@ export const ResourceTransferApprovalPage: React.FC = () => {
     } finally {
       setIsApproving(false);
     }
-  };
-
-  const openRejectModal = (req: ResourceTransferRequestDto) => {
-    setRejectTarget(req);
-    setRejectionReason('');
-    setRejectError(null);
   };
 
   const handleRejectSubmit = async (e: React.FormEvent) => {
@@ -157,10 +141,10 @@ export const ResourceTransferApprovalPage: React.FC = () => {
     const s = searchTerm.toLowerCase().trim();
     if (!s) return true;
     return (
-      r.projectName.toLowerCase().includes(s) ||
-      r.targetAssigneeName.toLowerCase().includes(s) ||
+      (r.projectName || '').toLowerCase().includes(s) ||
+      (r.targetAssigneeName || '').toLowerCase().includes(s) ||
       (r.currentAssigneeName && r.currentAssigneeName.toLowerCase().includes(s)) ||
-      r.requestedByName.toLowerCase().includes(s) ||
+      (r.requestedByName || '').toLowerCase().includes(s) ||
       r.reason.toLowerCase().includes(s)
     );
   });
@@ -328,18 +312,18 @@ export const ResourceTransferApprovalPage: React.FC = () => {
       </div>
 
       {/* Main Requests Table */}
-      <div className="bg-white border border-[#DCE3EC] rounded-2xl p-4 sm:p-5 shadow-2xs">
+      <div className="bg-white border border-[#DCE3EC] rounded-2xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#DCE3EC] text-xs font-bold text-slate-600 uppercase tracking-wider">
-                <th className="py-3.5 px-4 sm:px-5">Resource / Project</th>
-                <th className="py-3.5 px-4 sm:px-5">Current Assignee</th>
-                <th className="py-3.5 px-4 sm:px-5">Proposed Successor</th>
-                <th className="py-3.5 px-4 sm:px-5">Reason & Briefing</th>
-                <th className="py-3.5 px-4 sm:px-5">Requested By</th>
-                <th className="py-3.5 px-4 sm:px-5">Status</th>
-                <th className="py-3.5 px-4 sm:px-5 text-center">Actions</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th className="py-3 px-2.5 @[1120px]:px-3.5">Resource / Project</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5">Current Assignee</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5">Proposed Successor</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[960px]:table-cell">Reason & Briefing</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1120px]:table-cell">Requested By</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5">Status</th>
+                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
@@ -372,120 +356,91 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                     className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
                   >
                     {/* Resource / Project */}
-                    <td className="py-4 px-4 sm:px-5">
-                      <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-center gap-1.5">
-                        <FolderKanban className="w-4 h-4 text-[#244A70] shrink-0" />
-                        <span>{req.projectName}</span>
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[200px]">
+                      <div className="font-semibold text-xs text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-start gap-1.5">
+                        <FolderKanban className="w-4 h-4 text-[#244A70] shrink-0 mt-0.5" />
+                        <span className="line-clamp-2" title={req.projectName}>{req.projectName}</span>
                       </div>
-                      <div className="text-xs font-mono text-slate-500 mt-1">{req.projectId}</div>
                     </td>
 
                     {/* Current Assignee */}
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
+                        <div className="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
                           {(req.currentAssigneeName || 'U').charAt(0)}
                         </div>
-                        <span className="text-xs font-medium text-[#17263A]">
+                        <span className="text-xs font-medium text-[#17263A] truncate max-w-[130px]" title={req.currentAssigneeName || 'Unallocated'}>
                           {req.currentAssigneeName || 'Unallocated'}
                         </span>
                       </div>
                     </td>
 
                     {/* Proposed Successor */}
-                    <td className="py-4 px-4 sm:px-5">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold shrink-0">
-                          {req.targetAssigneeName.charAt(0)}
+                        <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold shrink-0">
+                          {(req.targetAssigneeName || 'U').charAt(0)}
                         </div>
-                        <div>
-                          <div className="font-semibold text-xs text-[#17263A] flex items-center gap-1">
-                            <span>{req.targetAssigneeName}</span>
-                            <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          </div>
-                          <span className="text-xs font-medium text-slate-500 block">Conversion Staff</span>
+                        <div className="font-semibold text-xs text-[#17263A] flex items-center gap-1 min-w-0">
+                          <span className="truncate max-w-[130px]" title={req.targetAssigneeName || 'Unknown'}>{req.targetAssigneeName || 'Unknown'}</span>
+                          <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         </div>
                       </div>
                     </td>
 
                     {/* Reason & Briefing */}
-                    <td className="py-4 px-4 sm:px-5 max-w-xs">
-                      <span className="inline-block px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-[#244A70] border border-blue-200">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[175px] hidden @[960px]:table-cell">
+                      <span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-[#244A70] border border-blue-200 truncate max-w-full" title={req.reason}>
                         {req.reason}
                       </span>
                       {req.note && (
-                        <p className="text-xs text-slate-500 truncate mt-1 italic" title={req.note}>
+                        <p className="text-[11px] text-slate-500 truncate mt-0.5 italic" title={req.note}>
                           "{req.note}"
                         </p>
                       )}
                     </td>
 
                     {/* Requested By */}
-                    <td className="py-4 px-4 sm:px-5 whitespace-nowrap">
-                      <div className="text-xs font-medium text-[#17263A]">{req.requestedByName}</div>
-                      <div className="text-xs text-slate-500 font-mono mt-0.5">
-                        {new Date(req.createdAt).toLocaleDateString()} {new Date(req.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap hidden @[1120px]:table-cell">
+                      <div className="text-xs font-medium text-[#17263A] truncate max-w-[125px]">{req.requestedByName}</div>
+                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                        {new Date(req.createdAt).toLocaleDateString()}
                       </div>
                     </td>
 
                     {/* Status Badge */}
-                    <td className="py-4 px-4 sm:px-5 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 @[1120px]:px-3.5 whitespace-nowrap">
                       {req.status === 'PENDING' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                          <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                          <Clock className="w-3 h-3 text-amber-600 shrink-0" />
                           Pending Review
                         </span>
                       )}
                       {req.status === 'APPROVED' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                           Approved
                         </span>
                       )}
                       {req.status === 'REJECTED' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
-                          <X className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                          <X className="w-3 h-3 text-rose-600 shrink-0" />
                           Rejected
                         </span>
                       )}
                     </td>
 
-                    {/* Actions */}
-                    <td className="align-middle py-4 px-4 sm:px-5 text-center space-x-2 whitespace-nowrap">
+                    {/* Actions: Single unified Master–Detail entry */}
+                    <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <Button
-                        variant="secondary"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/team-lead/resource-transfers/${req.id}`);
-                        }}
-                        className="text-xs h-8 px-3"
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate(`/team-lead/resource-transfers/${req.id}`)}
+                        className="w-[116px] h-8 justify-center text-xs font-medium"
                       >
-                        Details
+                        View Details
                       </Button>
-                      {req.status === 'PENDING' && (
-                        <>
-                          <Button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openApproveModal(req);
-                            }}
-                            className="text-xs h-8 px-3 shadow-xs"
-                          >
-                            <Check className="w-3.5 h-3.5 mr-1" />
-                            Approve
-                          </Button>
-                          <Button
-                            variant="danger"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openRejectModal(req);
-                            }}
-                            className="text-xs h-8 px-3"
-                          >
-                            Reject
-                          </Button>
-                        </>
-                      )}
                     </td>
                   </tr>
                 ))
@@ -495,55 +450,19 @@ export const ResourceTransferApprovalPage: React.FC = () => {
         </div>
 
         {/* Pagination Controls */}
-        {filteredRequests.length > 0 && (
-          <div className="px-5 py-3.5 border-t border-[#DCE3EC] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white">
-            <div className="flex items-center gap-3">
-              <span className="font-medium text-slate-500">Rows per page:</span>
-              <select
-                value={itemsPerPage}
-                onChange={(e) => {
-                  setItemsPerPage(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-[#DCE3EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 outline-none focus:border-focus cursor-pointer"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-              <span className="text-slate-400">|</span>
-              <span>
-                Showing <span className="font-semibold text-slate-900">{filteredRequests.length === 0 ? 0 : startIndex + 1}</span> to{' '}
-                <span className="font-semibold text-slate-900">{endIndex}</span> of{' '}
-                <span className="font-semibold text-slate-900">{filteredRequests.length}</span> requests
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safeCurrentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Previous
-              </button>
-              <span className="px-2 text-xs font-semibold text-slate-700">
-                {safeCurrentPage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safeCurrentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                Next
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={safeCurrentPage}
+          pageSize={itemsPerPage}
+          total={filteredRequests.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(next) => {
+            setItemsPerPage(next);
+            setCurrentPage(1);
+          }}
+          itemLabel="requests"
+          className="border-[#DCE3EC]"
+        />
       </div>
 
       {/* ──────────────────────────────────────────────────────────── */}
@@ -574,8 +493,8 @@ export const ResourceTransferApprovalPage: React.FC = () => {
             </div>
 
             {/* Transition Assessment */}
-            <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2.5">
-              <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
+            <div className="p-4 bg-[#F3F6F9] border border-[#D5DFE8] rounded-xl space-y-2.5">
+              <span className="text-xs font-bold text-[#14263F] uppercase tracking-wider block">
                 Assignment Transition Summary
               </span>
               <div className="flex items-center justify-between text-xs font-semibold text-[#17263A]">
@@ -583,13 +502,13 @@ export const ResourceTransferApprovalPage: React.FC = () => {
                   <span className="text-xs text-slate-500 block">Current Owner</span>
                   <span className="text-slate-800">{approveTarget.currentAssigneeName || 'Unallocated'}</span>
                 </div>
-                <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[#365A7D] shrink-0" />
                 <div>
-                  <span className="text-xs text-emerald-700 block">Approved Successor</span>
-                  <span className="text-emerald-900 font-bold">{approveTarget.targetAssigneeName}</span>
+                  <span className="text-xs text-[#365A7D] block">Approved Successor</span>
+                  <span className="text-[#14263F] font-bold">{approveTarget.targetAssigneeName}</span>
                 </div>
               </div>
-              <div className="text-xs text-slate-600 pt-2 border-t border-emerald-100">
+              <div className="text-xs text-slate-600 pt-2 border-t border-[#D5DFE8]">
                 Reason: <strong className="text-slate-800">{approveTarget.reason}</strong>
               </div>
             </div>

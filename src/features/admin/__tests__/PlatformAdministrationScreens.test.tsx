@@ -614,9 +614,6 @@ describe('Platform Administration UI Enhancements', () => {
         expect(screen.getByText(/(Audit Logs|Activity & Security Audit Log)/)).toBeInTheDocument();
       });
 
-      // Live Audit Trail banner
-      expect(screen.getByText(/Live Immutable Audit Trail/i)).toBeInTheDocument();
-
       // Verify IP address column
       expect(await screen.findByText('IP Address')).toBeInTheDocument();
       expect(await screen.findByText('192.168.1.42')).toBeInTheDocument();

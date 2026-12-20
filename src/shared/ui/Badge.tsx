@@ -29,6 +29,19 @@ export function formatBadgeLabel(raw: string): string {
     COMPLETED: 'Completed',
     PROCESSING: 'Processing',
     IN_PROGRESS: 'In Progress',
+    SUBMITTED: 'Submitted',
+    AWAITING_CUSTOMER_REVIEW: 'Awaiting Review',
+    PENDING_REVIEW: 'Pending Review',
+    PENDING_APPROVAL: 'Pending Approval',
+    READY_FOR_REVIEW: 'Ready for Review',
+    READY_FOR_ASSIGNMENT: 'Ready for Assignment',
+    NEEDS_INFO: 'Needs Info',
+    CANCELLED: 'Cancelled',
+    EXPIRED: 'Expired',
+    NEW_REQUEST: 'New Request',
+    PENDING_SCHEDULING: 'Pending Scheduling',
+    CONFIRMED: 'Confirmed',
+    SCHEDULED: 'Scheduled',
     NOT_STARTED: 'Not Started',
     FAILED: 'Failed',
     DEAD_LETTER: 'Dead Letter',
@@ -58,7 +71,7 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'primary', tit
   return (
     <span
       title={title}
-      className={`inline-flex items-center justify-center shrink-0 w-max gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold border leading-5 whitespace-nowrap ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 w-max h-6 gap-1 px-2.5 rounded-md text-xs font-semibold border leading-none whitespace-nowrap ${styles[variant]} ${className}`}
     >
       {children}
     </span>
@@ -66,23 +79,28 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'primary', tit
 };
 
 export const StatusBadge: React.FC<{ status: string; className?: string }> = ({ status, className = '' }) => {
-  let variant: BadgeProps['variant'] = 'secondary';
+  let variant: BadgeProps['variant'] = 'neutral';
+  const upper = status.trim().toUpperCase();
   const lower = status.toLowerCase();
-  if (['completed', 'passed', 'active', 'ready', 'success', 'converted', 'approved'].some((s) => lower.includes(s))) {
+
+  if (['COMPLETED', 'PASSED', 'ACTIVE', 'APPROVED', 'CONFIRMED', 'SCHEDULED', 'SUCCESS', 'CONVERTED'].includes(upper) || ['completed', 'passed', 'active', 'success', 'converted', 'approved'].some((s) => lower.includes(s))) {
     variant = 'success';
-  } else if (['processing', 'uploading', 'converting', 'analyzing', 'validating', 'queued', 'in_progress', 'in progress'].some((s) => lower.includes(s))) {
+  } else if (['IN_PROGRESS', 'PROCESSING', 'QUEUED', 'CONVERTING', 'ANALYZING', 'VALIDATING', 'UPLOADING'].includes(upper) || ['processing', 'uploading', 'converting', 'analyzing', 'validating', 'queued', 'in_progress', 'in progress'].some((s) => lower.includes(s))) {
     variant = 'info';
-  } else if (['review', 'required', 'warning', 'pending', 'attention', 'trial'].some((s) => lower.includes(s))) {
+  } else if (['AWAITING_CUSTOMER_REVIEW', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'READY_FOR_REVIEW', 'READY_FOR_ASSIGNMENT', 'PENDING', 'NEEDS_INFO', 'REVIEW_REQUIRED', 'TRIAL'].includes(upper) || ['review', 'required', 'warning', 'pending', 'attention', 'trial'].some((s) => lower.includes(s))) {
     variant = 'warning';
-  } else if (['failed', 'error', 'danger', 'fatal', 'dead_letter', 'suspended', 'rejected'].some((s) => lower.includes(s))) {
+  } else if (['FAILED', 'ERROR', 'FATAL', 'DEAD_LETTER', 'SUSPENDED', 'REJECTED'].includes(upper) || ['failed', 'error', 'danger', 'fatal', 'dead_letter', 'suspended', 'rejected'].some((s) => lower.includes(s))) {
     variant = 'danger';
-  } else if (['draft', 'not_started', 'unassigned'].some((s) => lower.includes(s))) {
-    variant = 'secondary';
+  } else if (['SUBMITTED', 'CANCELLED', 'EXPIRED', 'DRAFT', 'NOT_STARTED', 'UNASSIGNED'].includes(upper)) {
+    variant = 'neutral';
   }
 
+  const label = formatBadgeLabel(status);
+  const fullLabel = status.trim().replace(/[_-]+/g, ' ').toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+
   return (
-    <Badge variant={variant} title={status} className={className}>
-      {status}
+    <Badge variant={variant} title={fullLabel} className={className}>
+      {label}
     </Badge>
   );
 };
