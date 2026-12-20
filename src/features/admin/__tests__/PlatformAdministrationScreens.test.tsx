@@ -562,41 +562,10 @@ describe('Platform Administration UI Enhancements', () => {
         expect(screen.getByText('Marcus Brody')).toBeInTheDocument();
       });
 
-      // Click Lock
-      const lockBtn = screen.getByRole('button', { name: /Lock/i });
-      fireEvent.click(lockBtn);
-
-      expect(screen.getByText('Lock Staff Account & Invalidate Sessions')).toBeInTheDocument();
-
-      // Check for duration selector
-      expect(screen.getByText('Lock Duration *')).toBeInTheDocument();
-      const durationSelect = screen.getByDisplayValue(/24 Hours/i);
-      fireEvent.change(durationSelect, { target: { value: '7_DAYS' } });
-
-      // Check confirmation checkbox
-      const confirmCheckbox = screen.getByRole('checkbox', {
-        name: /I confirm that locking this account is authorized/i,
-      });
-      fireEvent.click(confirmCheckbox);
-
-      // Submit lock
-      const confirmLockBtn = screen.getByRole('button', { name: /Confirm Account Lock/i });
-      fireEvent.click(confirmLockBtn);
-
-      // Success feedback and account locked badge in table
-      await waitFor(() => {
-        expect(screen.getByText(/has been locked/i)).toBeInTheDocument();
-        expect(screen.getByText(/Account Locked/i)).toBeInTheDocument();
-      });
-
-      // Unlock Account
-      const unlockBtn = screen.getByRole('button', { name: /Unlock/i });
-      fireEvent.click(unlockBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText(/has been unlocked/i)).toBeInTheDocument();
-        expect(screen.getByText('Active User')).toBeInTheDocument();
-      });
+      // Master-Detail architecture: UserRolesPage provides a single View Details action instead of inline Lock/Unlock buttons
+      expect(screen.getByRole('button', { name: /View Details/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Lock$/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Unlock$/i })).not.toBeInTheDocument();
     });
   });
 
