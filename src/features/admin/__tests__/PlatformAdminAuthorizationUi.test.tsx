@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PermissionGuard } from '@/app/guards';
 import { UserRolesPage } from '@/features/rbac/pages/UserRolesPage';
 import { rbacApi } from '@/features/rbac/api/rbac.api';
-import { usersApi } from '@/features/users/api/users.api';
 
 const authority = vi.hoisted(() => ({ admin: false, permissions: [] as string[] }));
 vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({
