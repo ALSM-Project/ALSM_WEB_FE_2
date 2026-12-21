@@ -8,22 +8,47 @@ import { partnersApi } from '@/features/partners/api/partners.api';
 import { workforceApi } from '@/shared/api/workforce.api';
 import { adminApi } from '@/features/admin/api/admin.api';
 import { contractsApi } from '@/features/contracts/api/contracts.api';
+import { tokenStore } from '@/services/api/tokenStore';
 
 const mockProjects = [
   {
     id: 'proj-01',
     name: 'Core Banking Modernization',
+    assignedTeamLeadId: 'lead-01',
+    assignedTeamLeadName: 'Sarah Jenkins',
     assignedStaffId: 'staff-01',
     assignedStaffName: 'Alex Mercer',
     conversionType: 'COBOL_TO_JAVA',
+    serviceType: 'MANAGED',
     status: 'ACTIVE',
   },
   {
     id: 'proj-02',
     name: 'Card Services DSPF Migration',
+    assignedTeamLeadId: 'lead-01',
+    assignedTeamLeadName: 'Sarah Jenkins',
     assignedStaffId: undefined,
     assignedStaffName: undefined,
     conversionType: 'BMS_DSPF_TO_FRONTEND',
+    serviceType: 'MANAGED',
+    status: 'ACTIVE',
+  },
+  {
+    id: 'proj-self-01',
+    name: 'Self-Service Platform Trial',
+    assignedTeamLeadId: 'lead-01',
+    assignedTeamLeadName: 'Sarah Jenkins',
+    conversionType: 'COBOL_TO_JAVA',
+    serviceType: 'SELF_SERVICE',
+    status: 'ACTIVE',
+  },
+  {
+    id: 'proj-other-lead',
+    name: 'Other Lead Managed Project',
+    assignedTeamLeadId: 'lead-02',
+    assignedTeamLeadName: 'Marcus Vance',
+    conversionType: 'COBOL_TO_JAVA',
+    serviceType: 'MANAGED',
     status: 'ACTIVE',
   },
 ];
@@ -69,6 +94,13 @@ const createWrapper = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
+  queryClient.setQueryData(['currentUser'], {
+    id: 'lead-01',
+    fullName: 'Sarah Jenkins',
+    email: 'teamlead@alsm.io',
+    isPlatformAdmin: false,
+    effectivePermissions: ['teams.manage', 'projects.view'],
+  });
 
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
@@ -94,6 +126,7 @@ const createWrapper = () => {
 
 describe('CreateResourceTransferPage', () => {
   beforeEach(() => {
+    tokenStore.setTokens({ accessToken: 'mock-access', refreshToken: 'mock-refresh' });
     vi.spyOn(partnersApi, 'getProjects').mockResolvedValue(mockProjects as any);
     vi.spyOn(adminApi, 'getOrganizations').mockResolvedValue([]);
     vi.spyOn(contractsApi, 'listContracts').mockRejectedValue(new Error('No contracts available'));
@@ -132,6 +165,7 @@ describe('CreateResourceTransferPage', () => {
   });
 
   afterEach(() => {
+    tokenStore.clear();
     cleanup();
     vi.restoreAllMocks();
   });
@@ -231,5 +265,25 @@ describe('CreateResourceTransferPage', () => {
       });
       expect(screen.getByText('Transfer Detail Target Page')).toBeInTheDocument();
     });
+  });
+
+  it('excludes Contract Type 1 (self-service) projects and projects not assigned to the Team Lead', async () => {
+    render(<CreateResourceTransferPage />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(/Search by project name, ID, partner/i)).toBeInTheDocument();
+    });
+
+    const projectInput = screen.getByPlaceholderText(/Search by project name, ID, partner/i);
+    fireEvent.focus(projectInput);
+    fireEvent.change(projectInput, { target: { value: 'a' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('Core Banking Modernization')).toBeInTheDocument();
+      expect(screen.getByText('Card Services DSPF Migration')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText('Self-Service Platform Trial')).not.toBeInTheDocument();
+    expect(screen.queryByText('Other Lead Managed Project')).not.toBeInTheDocument();
   });
 });

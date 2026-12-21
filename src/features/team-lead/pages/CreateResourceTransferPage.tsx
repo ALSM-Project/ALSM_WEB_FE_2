@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { transferApprovalApi } from '../api/transfer-approval.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
@@ -66,8 +67,10 @@ const extractApiErrorMessage = (err: any, fallback: string): string => {
 
 export const CreateResourceTransferPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
 
-  const [projectsList, setProjectsList] = useState<PartnerProject[]>([]);
+  const [managedProjects, setManagedProjects] = useState<PartnerProject[]>([]);
   const [allProjectsRaw, setAllProjectsRaw] = useState<PartnerProject[]>([]);
   const [staffRoster, setStaffRoster] = useState<WorkforceEmployee[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -147,15 +150,11 @@ export const CreateResourceTransferPage: React.FC = () => {
         contractsList.forEach((c: any) => {
           const mode = (c?.serviceMode || '').toUpperCase();
           const type = (c?.contractType || '').toUpperCase();
-          const title = (c?.title || '').toUpperCase();
           const isType2 =
             mode === 'WE_CONVERT_FOR_YOU' ||
             mode === 'MANAGED' ||
             mode.includes('MANAGED') ||
-            type === 'MANAGED_CONVERSION_SOW' ||
-            type === 'ENTERPRISE_HYBRID_MSA' ||
-            title.includes('MANAGED MODERNIZATION') ||
-            title.includes('WE_CONVERT_FOR_YOU');
+            type === 'MANAGED_CONVERSION_SOW';
 
           if (isType2) {
             if (c.contractNumber) managedContractNumbers.add(c.contractNumber);
@@ -210,13 +209,21 @@ export const CreateResourceTransferPage: React.FC = () => {
             return { ...p, partnerName: resolvedPartner };
           })
           .filter((p: any) => {
-            // Strictly exclude personal workspaces
+            // Strictly exclude explicit self-service (Contract Type 1 / Platform) projects and personal workspaces
+            if (p.serviceType === 'SELF_SERVICE') return false;
+            if (
+              p.serviceMode === 'CUSTOMER_SELF_SERVICE' ||
+              p.serviceMode === 'SELF_SERVICE_CONVERSION' ||
+              p.serviceMode === 'SELF_SERVICE'
+            ) {
+              return false;
+            }
             if (p.partnerName === 'Personal Workspace' || p.partnerName?.toLowerCase().includes('personal')) {
               return false;
             }
 
-            // 1. Organization has the MANAGED MODERNIZATION SERVICES contract
-            if (p.organizationId && managedOrgIds.has(String(p.organizationId))) {
+            // 1. Explicitly tagged as MANAGED service type (Contract Type 2)
+            if (p.serviceType === 'MANAGED' || p.serviceMode === 'WE_CONVERT_FOR_YOU' || p.serviceMode === 'MANAGED') {
               return true;
             }
 
@@ -225,20 +232,21 @@ export const CreateResourceTransferPage: React.FC = () => {
               return true;
             }
 
-            // 3. Explicitly tagged as MANAGED service type
-            if (p.serviceType === 'MANAGED' || p.serviceMode === 'WE_CONVERT_FOR_YOU' || p.serviceMode === 'MANAGED') {
+            // 3. Organization has the MANAGED MODERNIZATION SERVICES contract
+            if (p.organizationId && managedOrgIds.has(String(p.organizationId))) {
               return true;
             }
 
-            // Fallback for isolated test environments where contracts/orgs are not mocked
+            // Fallback if contract list is not available (e.g. offline/restricted permissions)
             if (!hasContractContext) {
-              return true;
+              if (p.serviceType === 'MANAGED' || p.serviceMode === 'WE_CONVERT_FOR_YOU') return true;
+              if (p.contractNumber && !p.contractNumber.includes('SELF') && p.status !== 'DRAFT') return true;
             }
 
             return false;
           });
 
-        setProjectsList(managedOnly);
+        setManagedProjects(managedOnly);
       } catch (err: unknown) {
         console.error('Failed to load projects:', err);
         setErrorMsg('Failed to load projects roster. Please try again.');
@@ -249,6 +257,33 @@ export const CreateResourceTransferPage: React.FC = () => {
 
     fetchData();
   }, []);
+
+  // Scope projects to the Team Lead's assigned projects (Platform Admin sees all managed projects)
+  const projectsList = useMemo(() => {
+    if (isPlatformAdmin) return managedProjects;
+    if (!user) return [];
+    return managedProjects.filter((p) => {
+      if (
+        p.assignedTeamLeadId &&
+        (p.assignedTeamLeadId === user.id || String(p.assignedTeamLeadId) === String(user.id))
+      ) {
+        return true;
+      }
+      if (p.assignedTeamLeadName) {
+        const leadName = p.assignedTeamLeadName.toLowerCase().trim();
+        if (user.fullName) {
+          const uName = user.fullName.toLowerCase().trim();
+          if (leadName === uName || leadName.includes(uName) || uName.includes(leadName)) {
+            return true;
+          }
+        }
+        if (user.email && leadName.includes(user.email.toLowerCase().trim())) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }, [managedProjects, isPlatformAdmin, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
