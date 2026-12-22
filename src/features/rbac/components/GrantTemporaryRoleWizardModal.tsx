@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search,
@@ -476,9 +477,10 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
           <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
             Target Internal Staff User *
           </label>
-          <select
+          <NativeSelect
             required
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+            wrapperClassName="block w-full"
+            className="px-3.5 py-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             value={targetUserId}
             onChange={(e) => {
               const uId = e.target.value;
@@ -510,7 +512,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                 {u.fullName} ({u.email})
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
 
         {/* ── STEP 1: SELECT STAFF DIRECTORY ── */}
@@ -539,13 +541,14 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={departmentFilter}
                   onChange={(e) => {
                     setDepartmentFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -553,17 +556,18 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                       {dept}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={roleFilter}
                   onChange={(e) => {
                     setRoleFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Roles</option>
                   {roleOptions.map((r) => (
@@ -571,38 +575,40 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                       {r}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={accountStatusFilter}
                   onChange={(e) => {
                     setAccountStatusFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
                   <option value="LOCKED">Locked</option>
                   <option value="DEACTIVATED">Deactivated</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={eligibilityFilter}
                   onChange={(e) => {
                     setEligibilityFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Eligibility</option>
                   <option value="ELIGIBLE">Eligible Only</option>
                   <option value="INELIGIBLE">Ineligible</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
@@ -835,8 +841,9 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                 Elevation Role *
               </label>
-              <select
-                className="w-full px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+              <NativeSelect
+                wrapperClassName="block w-full"
+                className="px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={selectedRoleCode}
                 onChange={(e) => setSelectedRoleCode(e.target.value)}
               >
@@ -854,7 +861,7 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
                       {r.name} ({r.id})
                     </option>
                   ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <div>

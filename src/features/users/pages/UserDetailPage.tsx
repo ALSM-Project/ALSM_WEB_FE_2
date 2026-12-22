@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -537,16 +538,17 @@ export const UserDetailPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-[#17263A] mb-1">Lock Duration *</label>
-            <select
+            <NativeSelect
               value={lockDuration}
               onChange={(e) => setLockDuration(e.target.value)}
-              className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+              wrapperClassName="block w-full"
+              className="px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             >
               <option value="24_HOURS">24 Hours (Temporary Hold)</option>
               <option value="7_DAYS">7 Days (Security Audit)</option>
               <option value="30_DAYS">30 Days (Extended Review)</option>
               <option value="INDEFINITE">Permanent / Indefinite (Until Manual Unlock)</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px] leading-relaxed">

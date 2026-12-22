@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -575,7 +576,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
           <label htmlFor="new-assignee-select" className="text-xs font-semibold text-slate-700 block mb-1.5">
             New Assignee (Eligible Internal Employee) *
           </label>
-          <select
+          <NativeSelect
             id="new-assignee-select"
             aria-label="New Assignee"
             required
@@ -584,7 +585,8 @@ export const TransferProjectOwnershipPage: React.FC = () => {
               setSelectedAssigneeId(e.target.value);
               setIsReviewed(false);
             }}
-            className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
+            wrapperClassName="block w-full"
+            className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
           >
             <option value="">Select an eligible staff member...</option>
             {eligibleAssignees.map((staff) => {
@@ -595,7 +597,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
                 </option>
               );
             })}
-          </select>
+          </NativeSelect>
         </div>
 
         {/* Filter Toolbar for Directory */}
@@ -624,46 +626,49 @@ export const TransferProjectOwnershipPage: React.FC = () => {
 
             {/* Department Filter */}
             <div>
-              <select
+              <NativeSelect
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                wrapperClassName="block w-full"
+                className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
               >
                 <option value="ALL">All Departments</option>
                 {DEPARTMENTS.map((dep) => (
                   <option key={dep} value={dep}>{dep}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             {/* Specialization Filter */}
             <div>
-              <select
+              <NativeSelect
                 value={specializationFilter}
                 onChange={(e) => setSpecializationFilter(e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                wrapperClassName="block w-full"
+                className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
               >
                 <option value="ALL">All Specializations</option>
                 {ALL_SPECIALIZATIONS.map((spec) => (
                   <option key={spec} value={spec}>{spec}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             {/* Workload Capacity Filter */}
             <div>
-              <select
+              <NativeSelect
                 id="workload-filter-select"
                 aria-label="Filter by workload capacity"
                 value={workloadFilter}
                 onChange={(e: any) => setWorkloadFilter(e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                wrapperClassName="block w-full"
+                className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
               >
                 <option value="ALL">All Workloads ({workloadStats.total})</option>
                 <option value="LIGHT">Available ({workloadStats.light})</option>
                 <option value="MODERATE">Optimal ({workloadStats.moderate})</option>
                 <option value="OVERLOADED">High ({workloadStats.overloaded})</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
         </div>
@@ -815,7 +820,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-1 pt-3 border-t border-[#DCE3EC] bg-white text-xs">
                   <div className="flex items-center gap-2 text-xs text-slate-600">
                     <span>Rows per page:</span>
-                    <select
+                    <NativeSelect
                       value={pageSize}
                       onChange={(e) => setPageSize(Number(e.target.value))}
                       className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-700 outline-none"
@@ -824,7 +829,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
                       <option value={6}>6</option>
                       <option value={10}>10</option>
                       <option value={20}>20</option>
-                    </select>
+                    </NativeSelect>
                     <span>|</span>
                     <span>
                       Showing {startIndex + 1} to {endIndex} of {filteredAssignees.length} engineers
@@ -1003,7 +1008,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
                 <label htmlFor="transfer-scope-select" className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider text-[11px]">
                   Transfer Scope *
                 </label>
-                <select
+                <NativeSelect
                   id="transfer-scope-select"
                   aria-label="Transfer Scope"
                   value={transferScope}
@@ -1011,7 +1016,8 @@ export const TransferProjectOwnershipPage: React.FC = () => {
                     setTransferScope(e.target.value as TransferScope);
                     setIsReviewed(false);
                   }}
-                  className="w-full text-xs p-3 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus font-medium"
+                  wrapperClassName="block w-full"
+                  className="text-xs p-3 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus font-medium"
                 >
                   <option value="FULL_HANDOVER">
                     Full Project Handover (Leadership, Review & Active Tasks)
@@ -1022,7 +1028,7 @@ export const TransferProjectOwnershipPage: React.FC = () => {
                   <option value="OWNERSHIP_WITH_TRIAGE">
                     Project Ownership with Task Triage (Pending Manual Reassignment)
                   </option>
-                </select>
+                </NativeSelect>
                 <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
                   {transferScope === 'FULL_HANDOVER' && 'Transfers project ownership and reassigns all active conversion queues to the new assignee.'}
                   {transferScope === 'OWNERSHIP_ONLY' && 'Transfers project lead & approval responsibility while keeping currently allocated engineers on tasks.'}
@@ -1035,18 +1041,19 @@ export const TransferProjectOwnershipPage: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider text-[11px]">
                   Reason for Transfer *
                 </label>
-                <select
+                <NativeSelect
                   value={transferReason}
                   onChange={(e) => {
                     setTransferReason(e.target.value);
                     setIsReviewed(false);
                   }}
-                  className="w-full text-xs p-3 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus font-medium"
+                  wrapperClassName="block w-full"
+                  className="text-xs p-3 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus font-medium"
                 >
                   {TRANSFER_REASONS.map((r) => (
                     <option key={r} value={r}>{r}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </div>

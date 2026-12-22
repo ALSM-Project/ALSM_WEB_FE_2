@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { Button, Input, Modal, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import { ShieldAlert, FileText } from 'lucide-react';
@@ -103,16 +104,17 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Modernization Plan</label>
-            <select
+            <NativeSelect
               value={plan}
               onChange={(e) => handlePlanChange(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Pilot Sandbox">Pilot Sandbox (25,000 VND)</option>
               <option value="Professional">Professional Tier (45,000 VND)</option>
               <option value="Enterprise Tier 1">Enterprise Tier 1 (85,000 VND)</option>
               <option value="Enterprise Tier 2">Enterprise Tier 2 (150,000 VND)</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <div>

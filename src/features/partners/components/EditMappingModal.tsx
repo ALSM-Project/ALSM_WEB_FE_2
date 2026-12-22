@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { Modal, Button } from '@/shared/ui';
 import { FieldMappingRule } from '../types/partner.types';
@@ -108,17 +109,18 @@ export const EditMappingModal: React.FC<EditMappingModalProps> = ({
               <div className="grid grid-cols-12 gap-2 items-center pt-1 border-t border-[#DCE3EC]">
                 <div className="col-span-4">
                   <label className="block text-[10px] text-[#8491A3]">Data Type</label>
-                  <select
+                  <NativeSelect
                     value={mapping.dataType}
                     onChange={(e) => handleFieldChange(index, 'dataType', e.target.value)}
-                    className="w-full px-2 py-1 bg-white border border-[#DCE3EC] rounded text-xs"
+                    wrapperClassName="block w-full"
+                    className="px-2 py-1 bg-white border border-[#DCE3EC] rounded text-xs"
                   >
                     <option value="string">string</option>
                     <option value="number">number</option>
                     <option value="boolean">boolean</option>
                     <option value="BigDecimal">BigDecimal (Java)</option>
                     <option value="LocalDate">LocalDate</option>
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div className="col-span-7">
                   <label className="block text-[10px] text-[#8491A3]">Transform Rule</label>

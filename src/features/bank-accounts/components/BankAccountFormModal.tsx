@@ -1,3 +1,5 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Landmark,
@@ -5,7 +7,6 @@ import {
   AlertCircle,
   Search,
   Check,
-  ChevronDown,
   QrCode,
 } from 'lucide-react';
 import { Modal } from '@/shared/ui/Modal';
@@ -323,10 +324,10 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsBankDropdownOpen(!isBankDropdownOpen)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center p-0.5 text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-text-primary)]"
                   title="Toggle bank selection menu"
                 >
-                  <ChevronDown className="w-4 h-4" />
+                  <DropdownChevron className="text-current" />
                 </button>
               </div>
 
@@ -604,14 +605,15 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 <label className="block text-xs font-medium text-[#17263A] mb-1">
                   Status <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <NativeSelect
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
                 >
                   <option value="active">Active (Available for receiving payments)</option>
                   <option value="inactive">Inactive (Deactivated)</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>

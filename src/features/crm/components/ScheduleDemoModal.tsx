@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { Button, Input, Modal } from '@/shared/ui';
 import { Sparkles } from 'lucide-react';
@@ -117,16 +118,17 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
 
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Duration</label>
-            <select
+            <NativeSelect
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value={30}>30 Minutes</option>
               <option value={45}>45 Minutes (Recommended)</option>
               <option value={60}>60 Minutes (Deep Dive)</option>
               <option value={90}>90 Minutes (Architecture Review)</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
 

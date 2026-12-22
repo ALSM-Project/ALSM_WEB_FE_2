@@ -13,11 +13,46 @@ export const crmApi = {
   getSalesPipeline: async (params?: { stage?: string; search?: string }): Promise<SalesPipelineDto> =>
     apiClient.get<SalesPipelineDto>('/sales/crm/pipeline', { params }),
 
-  getLeads: async (params?: { stage?: string; search?: string; assignedTo?: string }): Promise<LeadDto[]> =>
-    apiClient.get<LeadDto[]>('/sales/crm/leads', { params }),
+  getLeads: async (
+    params?: { stage?: string; search?: string; assignedTo?: string },
+    signal?: AbortSignal,
+  ): Promise<LeadDto[]> => apiClient.get<LeadDto[]>('/sales/crm/leads', { params, signal }),
 
-  getLeadById: async (id: string): Promise<LeadDto> =>
-    apiClient.get<LeadDto>('/sales/crm/leads/' + encodeURIComponent(id)),
+  getLeadsPaginated: async (
+    params: {
+      stage?: string;
+      search?: string;
+      page?: number;
+      pageSize?: number;
+      sortBy?: string;
+      sortOrder?: 'asc' | 'desc';
+    },
+    signal?: AbortSignal,
+  ): Promise<{
+    items: LeadDto[];
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  }> => {
+    const res = await apiClient.get<any>('/sales/crm/leads', { params, signal });
+    if (Array.isArray(res)) {
+      const page = params.page || 1;
+      const pageSize = params.pageSize || 10;
+      const total = res.length;
+      return {
+        items: res.slice((page - 1) * pageSize, page * pageSize),
+        page,
+        pageSize,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      };
+    }
+    return res;
+  },
+
+  getLeadById: async (id: string, signal?: AbortSignal): Promise<LeadDto> =>
+    apiClient.get<LeadDto>('/sales/crm/leads/' + encodeURIComponent(id), { signal }),
 
   sendLeadEmail: async (
     leadId: string,
@@ -279,8 +314,8 @@ export const crmApi = {
       { reason },
     ),
 
-  listContractInvitations: async (leadId: string): Promise<ContractInvitationRecord[]> =>
-    apiClient.get<ContractInvitationRecord[]>(`/sales/crm/leads/${encodeURIComponent(leadId)}/contract-invitations`),
+  listContractInvitations: async (leadId: string, signal?: AbortSignal): Promise<ContractInvitationRecord[]> =>
+    apiClient.get<ContractInvitationRecord[]>(`/sales/crm/leads/${encodeURIComponent(leadId)}/contract-invitations`, { signal }),
 
   createContractInvitation: async (leadId: string, requestId: string): Promise<ContractInvitationRecord & { message: string }> =>
     apiClient.post<ContractInvitationRecord & { message: string }>(

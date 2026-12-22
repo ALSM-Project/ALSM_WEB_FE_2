@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -614,7 +615,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
               <div className="space-y-2.5 text-xs">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Service Model</label>
-                  <select
+                  <NativeSelect
                     aria-label="Service Model"
                     value={serviceModeFilter}
                     onChange={(e) => {
@@ -623,17 +624,18 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                       setProjectFilter('');
                       setPage(1);
                     }}
-                    className="w-full h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
+                    wrapperClassName="block w-full"
+                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All Service Models</option>
                     <option value="PLATFORM_BASED">Platform-Based Modernization</option>
                     <option value="MANAGED_SERVICES">Managed Modernization Services</option>
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Organization</label>
-                  <select
+                  <NativeSelect
                     aria-label="Organization"
                     value={organizationFilter}
                     onChange={(e) => {
@@ -641,7 +643,8 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                       setProjectFilter('');
                       setPage(1);
                     }}
-                    className="w-full h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
+                    wrapperClassName="block w-full"
+                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All Organizations</option>
                     {availableOrganizations.map((org) => (
@@ -649,19 +652,20 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                         {org.name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Project</label>
-                  <select
+                  <NativeSelect
                     aria-label="Project"
                     value={projectFilter}
                     onChange={(e) => {
                       setProjectFilter(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
+                    wrapperClassName="block w-full"
+                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All Projects</option>
                     {availableProjects.map((proj) => (
@@ -669,24 +673,25 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                         {proj.name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Conversion Type</label>
-                  <select
+                  <NativeSelect
                     aria-label="Job Type"
                     value={typeFilter}
                     onChange={(e) => {
                       setTypeFilter(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
+                    wrapperClassName="block w-full"
+                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All types</option>
                     <option value="BMS_DSPF_TO_FRONTEND">{CONVERSION_TYPES.BMS_DSPF_TO_FRONTEND}</option>
                     <option value="COBOL_TO_JAVA">{CONVERSION_TYPES.COBOL_TO_JAVA}</option>
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -735,14 +740,15 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
               />
             </div>
 
-            <select
+            <NativeSelect
               aria-label="Status"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as JobStatus | '');
                 setPage(1);
               }}
-              className="h-8 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus text-[#17263A] cursor-pointer shrink-0"
+              wrapperClassName="shrink-0"
+              className="h-8 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus text-[#17263A] cursor-pointer"
             >
               <option value="">All statuses</option>
               {STATUS_OPTIONS.map((st) => (
@@ -750,7 +756,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                   {JOB_STATUS_LABELS[st]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </FilterToolbar>
 
           {/* Troubleshooting Tab */}

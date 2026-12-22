@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -488,17 +489,18 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
                   {/* Accessible Select / Combobox for Fast Access & Automation */}
                   <div>
-                    <select
+                    <NativeSelect
                       id="customer-relationship-select"
                       aria-label="Customer Relationship Type"
                       value={customerType}
                       onChange={(e) => setCustomerType(e.target.value as CustomerType)}
-                      className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
+                      wrapperClassName="block w-full"
+                      className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
                     >
                       <option value="PROSPECT">New Prospect (Lead Qualification & Discovery)</option>
                       <option value="EXISTING_CUSTOMER">Existing Enterprise Customer (Active Production Client)</option>
                       <option value="PARTNER">Strategic Partner (Certified Solution Partner)</option>
-                    </select>
+                    </NativeSelect>
                   </div>
 
                   {/* 3 Interactive Tier Selection Cards */}
@@ -598,16 +600,17 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
                       {/* Relationship Type Filter */}
                       <div>
-                        <select
+                        <NativeSelect
                           value={relationshipTypeFilter}
                           onChange={(e) => setRelationshipTypeFilter(e.target.value)}
-                          className="w-full sm:w-auto px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none text-[#17263A]"
+                          wrapperClassName="block w-full sm:w-auto sm:inline-grid"
+                          className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none text-[#17263A]"
                         >
                           <option value="ALL">All Relationship Types</option>
                           <option value="PROSPECT">Prospects / Leads</option>
                           <option value="EXISTING_CUSTOMER">Existing Customers</option>
                           <option value="PARTNER">Strategic Partners</option>
-                        </select>
+                        </NativeSelect>
                       </div>
                     </div>
                   </div>
@@ -734,7 +737,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-3 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC] text-xs">
                           <div className="flex items-center gap-2 text-[11px] text-[#8491A3]">
                             <span>Rows:</span>
-                            <select
+                            <NativeSelect
                               value={accountPageSize}
                               onChange={(e) => setAccountPageSize(Number(e.target.value))}
                               className="bg-white border border-slate-200 rounded px-1 py-0.5 text-[11px] text-slate-700 outline-none"
@@ -742,7 +745,7 @@ export const CreateMeetingRequestPage: React.FC = () => {
                               <option value={5}>5</option>
                               <option value={10}>10</option>
                               <option value={20}>20</option>
-                            </select>
+                            </NativeSelect>
                             <span>|</span>
                             <span>
                               Showing {accountStartIndex + 1} to {accountEndIndex} of {filteredAccounts.length} accounts
@@ -978,10 +981,11 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Consultation Type
                     </label>
-                    <select
+                    <NativeSelect
                       value={consultationType}
                       onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
+                      wrapperClassName="block w-full"
+                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="SALES_SERVICE">Sales & Service Consultation</option>
                       <option value="LEGACY_MODERNIZATION">Legacy System Modernization Consultation</option>
@@ -989,23 +993,24 @@ export const CreateMeetingRequestPage: React.FC = () => {
                       <option value="ENTERPRISE_ARCHITECTURE">Enterprise Architecture Consultation</option>
                       <option value="CUSTOM_REQUIREMENTS">Custom Enterprise Requirements</option>
                       <option value="CONTRACT_PACKAGE">Contract & Service Package Consultation</option>
-                    </select>
+                    </NativeSelect>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Urgency / Priority
                     </label>
-                    <select
+                    <NativeSelect
                       value={priority}
                       onChange={(e) => setPriority(e.target.value as MeetingPriority)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
+                      wrapperClassName="block w-full"
+                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="LOW">Low (Standard Cadence)</option>
                       <option value="MEDIUM">Medium (Normal SLA 24h)</option>
                       <option value="HIGH">High (Priority Response 4h)</option>
                       <option value="URGENT">Urgent (Immediate Deal Triage)</option>
-                    </select>
+                    </NativeSelect>
                   </div>
 
                   <div>
@@ -1057,17 +1062,18 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Legacy Architecture
                     </label>
-                    <select
+                    <NativeSelect
                       value={legacySystemType}
                       onChange={(e) => setLegacySystemType(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
+                      wrapperClassName="block w-full"
+                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="IBM 3270 BMS">IBM 3270 BMS</option>
                       <option value="AS/400 DSPF">AS/400 DSPF (IBM i)</option>
                       <option value="COBOL CICS">COBOL CICS Transactional</option>
                       <option value="Unisys MAPPER">Unisys MAPPER</option>
                       <option value="Other Mainframe">Other Mainframe / Legacy Green-Screen</option>
-                    </select>
+                    </NativeSelect>
                   </div>
 
                   <div>
@@ -1098,16 +1104,17 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Project Scale
                     </label>
-                    <select
+                    <NativeSelect
                       value={estimatedProjectScale}
                       onChange={(e) => setEstimatedProjectScale(e.target.value as any)}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
+                      wrapperClassName="block w-full"
+                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="SMALL">Small (1-20 screens)</option>
                       <option value="MEDIUM">Medium (20-100 screens)</option>
                       <option value="LARGE">Large (100-300 screens)</option>
                       <option value="ENTERPRISE">Enterprise (300+ screens)</option>
-                    </select>
+                    </NativeSelect>
                   </div>
 
                   <div className="sm:col-span-2 lg:col-span-4">

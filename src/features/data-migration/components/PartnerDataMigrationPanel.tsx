@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useState } from 'react';
 import { Play, RefreshCw, Eye, CheckCircle2, AlertTriangle, UploadCloud } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -82,6 +83,7 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
     if (!activeJob) return;
     let active = true;
     const timer = setInterval(() => {
+      if (document.hidden) return;
       void dataMigrationService.getOverview(projectId).then((data) => {
         if (active) setOverview(data);
       }, () => undefined);
@@ -194,33 +196,35 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <label className="space-y-1">
                 <span className="block font-semibold">Record format</span>
-                <select
+                <NativeSelect
                   value={formatMode}
                   onChange={(e) => setFormatMode(e.target.value as RecordFormatMode)}
-                  className="w-full rounded-lg border border-[#DCE3EC] px-2 py-1.5"
+                  wrapperClassName="block w-full"
+                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5"
                 >
                   {formatMode === 'AUTO' && <option value="AUTO">{recordFormatLabels.AUTO}</option>}
                   <option value="FIXED_WIDTH_LINE">{recordFormatLabels.FIXED_WIDTH_LINE}</option>
                   <option value="FIXED_WIDTH_CONTINUOUS">{recordFormatLabels.FIXED_WIDTH_CONTINUOUS}</option>
                   <option value="CSV">{recordFormatLabels.CSV}</option>
-                </select>
+                </NativeSelect>
                 </label>
                 <div className="space-y-1">
                 <label htmlFor="partner-copybook" className="block font-semibold">Copybook</label>
-                <select
+                <NativeSelect
                   id="partner-copybook"
                   value={blockers.copybook || formatMode === 'CSV' ? '' : copybookId}
                   disabled={formatMode === 'CSV'}
                   aria-invalid={blockers.copybook}
                   aria-describedby={blockers.copybook ? 'partner-copybook-error' : undefined}
                   onChange={(e) => setCopybookId(e.target.value)}
-                  className="w-full rounded-lg border border-[#DCE3EC] px-2 py-1.5 disabled:bg-slate-100"
+                  wrapperClassName="block w-full"
+                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5 disabled:bg-slate-100"
                 >
                   <option value="" disabled>{formatMode === 'CSV' ? 'Uses CSV headers' : 'Select a copybook'}</option>
                   {overview?.copybooks.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
-                </select>
+                </NativeSelect>
                 {blockers.copybook && <p id="partner-copybook-error" className="text-rose-700">
                   {mapping?.copybookName ? `Copybook ${mapping.copybookName} is missing.` : 'Select a copybook.'}{' '}
                   {uploadCopybookHref ? <Link to={uploadCopybookHref} className="font-semibold underline">Upload copybook</Link> : 'Ask a project owner to upload the copybook.'}
@@ -229,19 +233,20 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
                 </div>
                 <div className="space-y-1">
                 <label htmlFor="partner-target-table" className="block font-semibold">Target table</label>
-                <select
+                <NativeSelect
                   id="partner-target-table"
                   value={blockers.targetTable ? '' : targetTableName}
                   aria-invalid={blockers.targetTable}
                   aria-describedby={blockers.targetTable ? 'partner-target-error' : undefined}
                   onChange={(e) => setTargetTableName(e.target.value)}
-                  className="w-full rounded-lg border border-[#DCE3EC] px-2 py-1.5"
+                  wrapperClassName="block w-full"
+                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5"
                 >
                   <option value="" disabled>Select a target table</option>
                   {overview?.targetTables.map((t) => (
                     <option key={t.tableName} value={t.tableName}>{t.tableName}</option>
                   ))}
-                </select>
+                </NativeSelect>
                 {blockers.targetTable && <p id="partner-target-error" className="text-rose-700">
                   {mapping?.targetTableName ? `Table ${mapping.targetTableName} is missing. ` : ''}
                   {overview?.targetTables.length ? 'Select a target table.' : 'No target tables. Review the converted output.'}
@@ -250,13 +255,14 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
                 </div>
                 <label className="space-y-1">
                 <span className="block font-semibold">Duplicate policy</span>
-                <select
+                <NativeSelect
                   value={duplicatePolicy}
                   onChange={(e) => setDuplicatePolicy(e.target.value as DuplicatePolicy)}
-                  className="w-full rounded-lg border border-[#DCE3EC] px-2 py-1.5"
+                  wrapperClassName="block w-full"
+                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5"
                 >
                   {Object.entries(duplicatePolicyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
+                </NativeSelect>
                 </label>
               </div>
 

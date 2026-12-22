@@ -1,8 +1,10 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { ContractBillingPanel } from '../components/ContractBillingPanel';
 import { BillingAmendmentEditor } from '../components/BillingAmendmentEditor';
 import { documentError, saveDocument, useDocumentPreview } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Download,
   PenTool,
@@ -42,8 +44,18 @@ export const ContractDetailPage: React.FC = () => {
   const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
   const [isDispatching, setIsDispatching] = useState(false);
 
-  const [contract, setContract] = useState<EnterpriseContract | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const queryClient = useQueryClient();
+  const { data: contract = null, isLoading: loading } = useQuery({
+    queryKey: ['enterpriseContract', id],
+    queryFn: ({ signal }) => contractsApi.getContractById(id!, signal),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+
+  const setContract = (updated: EnterpriseContract | null) => {
+    queryClient.setQueryData(['enterpriseContract', id], updated);
+  };
+
   const [activeTab, setActiveTab] = useState<string>('OVERVIEW');
   const preview = useDocumentPreview(activeTab === 'DOCUMENT_VIEWER' ? contract?.id : undefined, contractsApi.getPdf);
   const downloadPdf = async () => {
@@ -78,24 +90,7 @@ export const ContractDetailPage: React.FC = () => {
   const [isAmendSubmitting, setIsAmendSubmitting] = useState<boolean>(false);
 
 
-  const loadContract = async () => {
-    if (!id) return;
-    try {
-      setLoading(true);
-      const res = await contractsApi.getContractById(id);
-      if (res) {
-        setContract(res);
-      }
-    } catch (err) {
-      console.error('Failed to load contract details:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadContract();
-  }, [id]);
+  // Data fetching handled by useQuery(['enterpriseContract', id]) above
 
   useEffect(() => {
     if (contract) {
@@ -261,7 +256,7 @@ export const ContractDetailPage: React.FC = () => {
               type="button"
               disabled={isDispatching}
               onClick={() => void handleApproveAndSend()}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
               {isDispatching
@@ -752,14 +747,15 @@ export const ContractDetailPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-1">Signatory Role</label>
-              <select
+              <NativeSelect
                 value={signerRole}
                 onChange={(e) => setSignerRole(e.target.value as any)}
-                className="w-full text-xs border border-[#DCE3EC] rounded-lg px-3 py-2 bg-white"
+                wrapperClassName="block w-full"
+                className="text-xs border border-[#DCE3EC] rounded-lg px-3 py-2 bg-white"
               >
                 <option value="ALSM_PROVIDER">Party A (ALSM Platform Representative)</option>
                 <option value="CUSTOMER">Party B (Customer Authorized Representative)</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
@@ -828,15 +824,16 @@ export const ContractDetailPage: React.FC = () => {
           <div className="space-y-4 text-xs">
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-1">Review Decision *</label>
-              <select
+              <NativeSelect
                 value={reviewAction}
                 onChange={(e) => setReviewAction(e.target.value as any)}
-                className="w-full text-xs border border-[#DCE3EC] rounded-lg px-3 py-2 bg-white font-bold"
+                wrapperClassName="block w-full"
+                className="text-xs border border-[#DCE3EC] rounded-lg px-3 py-2 bg-white font-bold"
               >
                 <option value="APPROVE">APPROVE (Advance to Ready for Signature)</option>
                 <option value="REQUEST_CHANGES">REQUEST CHANGES (Return to Sales / Draft)</option>
                 <option value="REJECT">REJECT (Cancel Contract Process)</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -580,11 +581,12 @@ export const CreateResourceTransferPage: React.FC = () => {
 
               {/* Department Filter */}
               <div>
-                <select
+                <NativeSelect
                   aria-label="Filter by department"
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -592,37 +594,39 @@ export const CreateResourceTransferPage: React.FC = () => {
                       {dept}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Specialization Filter */}
               <div>
-                <select
+                <NativeSelect
                   aria-label="Filter by specialization"
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   <option value="BMS">BMS / DSPF → React</option>
                   <option value="AST">AST Parser</option>
                   <option value="COBOL">COBOL → Java</option>
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Workload Capacity Filter */}
               <div>
-                <select
+                <NativeSelect
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e) => setWorkloadFilter(e.target.value as any)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Light load ({workloadStats.light})</option>
                   <option value="MODERATE">Moderate load ({workloadStats.moderate})</option>
                   <option value="OVERLOADED">Overloaded ({workloadStats.overloaded})</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
@@ -769,7 +773,7 @@ export const CreateResourceTransferPage: React.FC = () => {
               <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
                 <div className="flex items-center gap-2">
                   <span>Rows per page:</span>
-                  <select
+                  <NativeSelect
                     aria-label="Staff rows per page"
                     value={staffPageSize}
                     onChange={(e) => setStaffPageSize(Number(e.target.value))}
@@ -778,7 +782,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                     <option value={6}>6</option>
                     <option value={10}>10</option>
                     <option value={20}>20</option>
-                  </select>
+                  </NativeSelect>
                   <span className="text-slate-300">|</span>
                   <span>
                     Showing {filteredStaffRoster.length > 0 ? (safeStaffPage - 1) * staffPageSize + 1 : 0} to{' '}
@@ -857,19 +861,20 @@ export const CreateResourceTransferPage: React.FC = () => {
               <label htmlFor="reason-select" className="text-xs font-bold text-[#17263A] block mb-1.5">
                 Transfer Reason *
               </label>
-              <select
+              <NativeSelect
                 id="reason-select"
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] outline-none focus:ring-2 focus:ring-focus/15"
+                wrapperClassName="block w-full"
+                className="px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] outline-none focus:ring-2 focus:ring-focus/15"
               >
                 <option value="Workload Balancing">Workload Balancing</option>
                 <option value="Offboarding">Offboarding</option>
                 <option value="Leave of Absence">Leave of Absence</option>
                 <option value="Skill Alignment">Skill Alignment</option>
                 <option value="Other">Other</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="border-l-2 border-[#244A70] pl-3.5 py-1 text-xs">

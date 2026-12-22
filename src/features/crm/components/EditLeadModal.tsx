@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Building2, User, AlertCircle } from 'lucide-react';
 import { Modal, Button, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
 import { crmApi, LeadDto } from '../api/crm.api';
@@ -32,24 +32,41 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
 
   const [saving, setSaving] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const dirtyRef = useRef<boolean>(false);
+
+  const applyLeadFields = (src: LeadDto) => {
+    setCompany(src.company || src.companyName || '');
+    setTaxId(src.taxId || '');
+    setRepresentativeName(src.representativeName || src.contactName || '');
+    setRepresentativeTitle(src.representativeTitle || '');
+    setSignatoryEmail(src.signatoryEmail || src.email || '');
+    setAddress(src.address || '');
+    setContactName(src.contactName || '');
+    setEmail(src.email || '');
+    setPhone(src.phone || '');
+    setDealValue(src.dealValue || src.estimatedValue || 1000000);
+    setEstimatedScreens(src.estimatedScreens || 20);
+    setEstimatedPrograms(src.estimatedPrograms || 5);
+    setNotes(src.notes || '');
+  };
 
   useEffect(() => {
+    if (!isOpen) return;
+    dirtyRef.current = false;
     if (lead) {
-      setCompany(lead.company || lead.companyName || '');
-      setTaxId(lead.taxId || '');
-      setRepresentativeName(lead.representativeName || lead.contactName || '');
-      setRepresentativeTitle(lead.representativeTitle || '');
-      setSignatoryEmail(lead.signatoryEmail || lead.email || '');
-      setAddress(lead.address || '');
-      setContactName(lead.contactName || '');
-      setEmail(lead.email || '');
-      setPhone(lead.phone || '');
-      setDealValue(lead.dealValue || lead.estimatedValue || 1000000);
-      setEstimatedScreens(lead.estimatedScreens || 20);
-      setEstimatedPrograms(lead.estimatedPrograms || 5);
-      setNotes(lead.notes || '');
+      applyLeadFields(lead);
       setErrorMsg(null);
     }
+    if (!lead?.id || typeof crmApi.getLeadById !== 'function') return;
+    const controller = new AbortController();
+    Promise.resolve(crmApi.getLeadById(lead.id, controller.signal))
+      .then((fresh) => {
+        if (fresh && !dirtyRef.current) {
+          applyLeadFields(fresh);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, [lead, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -109,7 +126,14 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
       title="Edit Lead & Legal Entity Details"
       size="4xl"
     >
-      <form noValidate onSubmit={handleSubmit} className="space-y-5 text-xs">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        onChangeCapture={() => {
+          dirtyRef.current = true;
+        }}
+        className="space-y-5 text-xs"
+      >
         {errorMsg && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />

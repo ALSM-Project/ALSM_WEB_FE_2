@@ -285,12 +285,15 @@ export const contractsApi = {
     }
   },
 
-  getContractById: async (contractId: string): Promise<EnterpriseContract | null> => {
+  getContractById: async (contractId: string, signal?: AbortSignal): Promise<EnterpriseContract | null> => {
     try {
-      const res = await apiClient.get<EnterpriseContract>(`/enterprise-contracts/${contractId}`);
+      const res = await apiClient.get<EnterpriseContract>(`/enterprise-contracts/${contractId}?includeMedia=false`, { signal });
       if (res && res.contractNumber) return res;
       return null;
-    } catch {
+    } catch (err: any) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        throw err;
+      }
       return null;
     }
   },

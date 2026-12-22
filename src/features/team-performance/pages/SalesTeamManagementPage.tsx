@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -200,10 +201,10 @@ export default function SalesTeamManagementPage() {
 
         {mode === 'existing' && <>
           {teams.data?.length ? <label className="block max-w-xl text-sm font-semibold">Sales Team
-            <select aria-label="Sales Team" value={teamId} onChange={(event) => { setTeamId(event.target.value); setNewMemberIds([]); setSuccessMessage(''); save.reset(); }} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
+            <NativeSelect aria-label="Sales Team" value={teamId} onChange={(event) => { setTeamId(event.target.value); setNewMemberIds([]); setSuccessMessage(''); save.reset(); }} wrapperClassName="mt-1 block w-full" className="rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
               <option value="">Select a team you manage</option>
               {teams.data.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-            </select>
+            </NativeSelect>
           </label> : <p role="status">No Sales Teams are in your management scope. Create one below or ask an organization administrator to assign you as a team manager.</p>}
           {administration.isFetching && <p role="status">Loading current team membership…</p>}
           {administration.isError && <p role="alert">Unable to load the selected team: {conversionError(administration.error)}</p>}
@@ -227,10 +228,10 @@ export default function SalesTeamManagementPage() {
             <input aria-label="Team name" value={teamName} onChange={(event) => { setTeamName(event.target.value); setCreationId(newCreationId()); setSuccessMessage(''); save.reset(); }} maxLength={120} className="mt-1 block w-full rounded-lg border border-slate-300 p-2.5 font-normal" placeholder="For example: ALSM Sales" />
           </label>
           <label className="block max-w-xl text-sm font-semibold">Team manager
-            <select aria-label="Team manager" value={managerId} onChange={(event) => { setManagerId(event.target.value); setCreationId(newCreationId()); setSuccessMessage(''); save.reset(); }} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
+            <NativeSelect aria-label="Team manager" value={managerId} onChange={(event) => { setManagerId(event.target.value); setCreationId(newCreationId()); setSuccessMessage(''); save.reset(); }} wrapperClassName="mt-1 block w-full" className="rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
               <option value="">Select a manager</option>
               {managerCandidates.map((member) => <option key={member.id} value={member.id}>{member.fullName} · {member.email}</option>)}
-            </select>
+            </NativeSelect>
           </label>
           <p className="text-sm text-slate-600">The selected manager is automatically included as a team member.</p>
           <MemberChoices members={memberOptions.filter((member) => member.id !== managerId)} selectedIds={newMemberIds} onToggle={toggleMember} emptyMessage="Choose a team manager above; they will be included automatically." />

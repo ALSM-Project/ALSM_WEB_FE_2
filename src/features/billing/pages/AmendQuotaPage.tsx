@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -440,17 +441,18 @@ export const AmendQuotaPage: React.FC = () => {
               <label className="block font-semibold text-[#17263A] mb-1.5">
                 Amendment Type *
               </label>
-              <select
+              <NativeSelect
                 value={amendmentType}
                 onChange={(e) => setAmendmentType(e.target.value as any)}
-                className="w-full px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="CAPACITY_UPGRADE">Capacity Increase (Upgrade Plan/Quota)</option>
                 <option value="ADDITIONAL_SCREENS">Additional Screens Only</option>
                 <option value="TEMPORARY_INCREASE">Temporary Capacity Boost (Trial/PoC)</option>
                 <option value="DECREASE">Capacity Decrease / Scope Reduction</option>
                 <option value="CONTRACT_RENEWAL">Contract Renewal Expansion</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>

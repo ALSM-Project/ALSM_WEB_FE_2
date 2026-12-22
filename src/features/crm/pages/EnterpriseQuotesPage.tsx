@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { documentError, saveDocument } from '@/shared/utils/documentBlob';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -118,7 +119,8 @@ async function downloadContractPdf(contract: EnterpriseContract) {
 
 export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initialTab = 'OVERVIEW' }) => {
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
   const canManageQuotes = hasPermission('billing.quotes.manage') || hasPermission('sales.leads.manage');
   const canManageContracts = hasPermission('sales.leads.manage') || hasPermission('sales.contracts.review') || true;
 
@@ -165,6 +167,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
   // Modals & Feedback
   const [showWizard, setShowWizard] = useState<boolean>(false);
   const [previewQuote, setPreviewQuote] = useState<any | null>(null);
+  const [approvingContractId, setApprovingContractId] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -265,6 +268,36 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
     }
   };
 
+  const handleApproveAndSendContract = async (contract: EnterpriseContract) => {
+    try {
+      setApprovingContractId(contract.id);
+      setErrorMsg(null);
+      if (contract.lifecycleStatus === 'INTERNAL_REVIEW') {
+        await contractsApi.reviewContract(contract.id, 'APPROVE', 'Approved by Platform Administrator.');
+      }
+      await contractsApi.sendToCustomer(contract.id);
+      setContracts((prev) =>
+        prev.map((item) =>
+          item.id === contract.id
+            ? {
+                ...item,
+                lifecycleStatus: 'SENT_TO_CUSTOMER',
+                reviewStatus: 'APPROVED',
+                contractStatus: 'Awaiting Signature',
+              }
+            : item,
+        ),
+      );
+      setSuccessMsg(`Contract ${contract.contractNumber} approved and dispatched to customer.`);
+      void fetchContracts();
+      setTimeout(() => setSuccessMsg(null), 5000);
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.message || err?.message || 'Failed to approve and send contract.');
+    } finally {
+      setApprovingContractId(null);
+    }
+  };
+
   // KPI Calculations
   const totalQuotes = quotes.length;
   const pendingApprovals = quotes.filter((q) => q.status === 'PENDING_APPROVAL').length;
@@ -276,7 +309,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
       const ta = a.createdAt ? new Date(a.createdAt).getTime() : NaN;
       const tb = b.createdAt ? new Date(b.createdAt).getTime() : NaN;
       if (Number.isFinite(ta) && Number.isFinite(tb)) {
-        return ta - tb;
+        return tb - ta;
       }
       return 0;
     });
@@ -386,7 +419,13 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
 
   // Filtered lists for the 7 tabs
   const pendingApprovalQuotes = quotes.filter((q) => q.status === 'PENDING_APPROVAL');
-  const pendingApprovalContracts = sortedContracts.filter((c) => c.lifecycleStatus === 'INTERNAL_REVIEW' || c.status === 'DRAFT');
+  const pendingApprovalContracts = sortedContracts.filter(
+    (c) =>
+      c.lifecycleStatus === 'INTERNAL_REVIEW' ||
+      c.lifecycleStatus === 'CHANGES_REQUESTED' ||
+      c.lifecycleStatus === 'DRAFT' ||
+      c.status === 'DRAFT'
+  );
 
   // Filtered contracts for the table
   const tableContracts = useMemo(() => {
@@ -533,9 +572,9 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
             Pending Approval
           </span>
           <div className="text-2xl font-extrabold text-amber-700">
-            {loading ? '...' : pendingApprovals}
+            {loading || contractsLoading ? '...' : pendingApprovals + pendingApprovalContracts.length}
           </div>
-          <span className="text-xs text-amber-700 block font-medium">Discount & review</span>
+          <span className="text-xs text-amber-700 block font-medium">Quotes &amp; contract review</span>
         </div>
 
         {/* 3. Accepted Quotes */}
@@ -645,12 +684,13 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               <label htmlFor="enterprise-quotes-tab-select" className="sr-only">
                 Select Quotes &amp; Contracts view
               </label>
-              <select
+              <NativeSelect
                 id="enterprise-quotes-tab-select"
                 aria-label="Select Quotes & Contracts view"
                 value={activeTab}
                 onChange={(e) => handleTabSelect(e.target.value as MainTab)}
-                className="w-full h-9 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus cursor-pointer"
+                wrapperClassName="block w-full"
+                className="h-9 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus cursor-pointer"
               >
                 {tabItems.map((tab) => (
                   <option key={tab.id} value={tab.id}>
@@ -658,7 +698,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     {tab.count !== null ? ` (${tab.count})` : ''}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           );
         }
@@ -824,7 +864,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap">Value</th>
                     <th className="hidden @[960px]:table-cell py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Signature</th>
                     <th className="hidden @[1280px]:table-cell py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Created</th>
-                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -891,7 +931,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* Actions */}
-                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
+                        <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-right whitespace-nowrap">
                           <TableActions
                             maxVisible={1}
                             actions={[
@@ -977,7 +1017,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     <th className="py-3.5 px-4 sm:px-5">Contract Value</th>
                     <th className="hidden sm:table-cell py-3.5 px-4 sm:px-5">Signature Verification</th>
                     <th className="hidden xl:table-cell py-3.5 px-4 sm:px-5">Term & Validity</th>
-                    <th className="py-3.5 px-4 sm:px-5 text-center">Actions</th>
+                    <th className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1050,13 +1090,13 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* Actions */}
-                        <td className="align-middle py-4 px-5 text-center">
-                          <div className="flex items-center justify-center gap-2">
+                        <td className="align-middle py-4 px-5 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-2">
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => void downloadContractPdf(c)}
-                              className="text-xs px-2.5 text-slate-700 border-slate-300 hover:bg-slate-50"
+                              className="h-8 px-3 text-xs rounded-md text-slate-700 border-slate-300 hover:bg-slate-50"
                               title="Download certified PDF agreement"
                             >
                               <Download className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
@@ -1067,7 +1107,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                               variant="outline"
                               size="sm"
                               onClick={() => navigate(`/sales/contracts/${c.id}`)}
-                              className="text-xs px-3 text-link border-[#244A70]/40 hover:bg-blue-50"
+                              className="h-8 px-3 text-xs rounded-md text-link border-[#244A70]/40 hover:bg-blue-50"
                             >
                               Details
                             </Button>
@@ -1095,8 +1135,131 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
         </div>
       )}
 
+      {/* ── TAB 4: PENDING APPROVAL CONTRACTS ────────────────── */}
+      {activeTab === 'PENDING_APPROVAL' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-amber-200 overflow-hidden shadow-2xs">
+            <div className="p-4 border-b border-amber-100 bg-amber-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+                <div>
+                  <h2 className="text-sm font-bold text-[#17263A]">
+                    Contracts Pending Commercial / Legal Approval ({pendingApprovalContracts.length})
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Contracts created by Sales awaiting Platform Admin / Legal review before dispatching to the customer.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap">
+                    <th className="py-3 px-3.5">Contract</th>
+                    <th className="py-3 px-3.5">Customer</th>
+                    <th className="py-3 px-3.5 hidden md:table-cell">Service &amp; Plan</th>
+                    <th className="py-3 px-3.5 text-right">Value</th>
+                    <th className="py-3 px-3.5">Review Status</th>
+                    <th className="py-3 px-3.5 hidden lg:table-cell">Created</th>
+                    <th className="py-3 px-3.5 text-right whitespace-nowrap">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {contractsLoading && contracts.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
+                        Loading contracts awaiting approval...
+                      </td>
+                    </tr>
+                  ) : pendingApprovalContracts.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="align-middle py-8 text-center text-slate-500">
+                        No contracts currently pending approval.
+                      </td>
+                    </tr>
+                  ) : (
+                    pendingApprovalContracts.map((c) => {
+                      const customerLabel =
+                        c.customer?.companyName || c.customer?.representativeName || c.organizationName || 'Customer';
+                      const isInReview = c.lifecycleStatus === 'INTERNAL_REVIEW';
+                      const isChangesReq = c.lifecycleStatus === 'CHANGES_REQUESTED';
+                      return (
+                        <tr key={c.id} className="hover:bg-amber-50/20 transition-colors">
+                          <td className="py-3 px-3.5">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/sales/contracts/${c.id}`)}
+                              className="font-mono font-bold text-[#244A70] hover:underline text-left cursor-pointer"
+                            >
+                              {c.contractNumber}
+                            </button>
+                            <div className="text-[11px] text-slate-600 truncate max-w-[260px]">{c.title}</div>
+                          </td>
+                          <td className="py-3 px-3.5 font-semibold text-slate-900">
+                            <div>{customerLabel}</div>
+                            {c.customer?.contactEmail && (
+                              <div className="text-[11px] font-normal text-slate-500">{c.customer.contactEmail}</div>
+                            )}
+                          </td>
+                          <td className="py-3 px-3.5 hidden md:table-cell">
+                            <div className="font-medium text-slate-800">{c.plan || 'Enterprise Modernization'}</div>
+                            <span className="text-[11px] text-slate-500">
+                              {c.serviceMode === 'WE_CONVERT_FOR_YOU' ? 'Managed Conversion' : 'Self-Service Conversion'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {formatVnd(c.totalValue || c.commercialTerms?.totalValue || 0)}
+                          </td>
+                          <td className="py-3 px-3.5 whitespace-nowrap">
+                            {isInReview ? (
+                              <Badge variant="warning">Pending Review</Badge>
+                            ) : isChangesReq ? (
+                              <Badge variant="danger">Changes Requested</Badge>
+                            ) : (
+                              <Badge variant="secondary">Draft</Badge>
+                            )}
+                          </td>
+                          <td className="py-3 px-3.5 hidden lg:table-cell font-mono text-slate-600 whitespace-nowrap">
+                            {c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-US') : 'Recent'}
+                          </td>
+                          <td className="py-3 px-3.5 align-middle text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-2">
+                              {isPlatformAdmin && isInReview && (
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={approvingContractId === c.id}
+                                  onClick={() => void handleApproveAndSendContract(c)}
+                                  className="h-8 px-3 text-xs rounded-md"
+                                >
+                                  {approvingContractId === c.id ? 'Approving...' : 'Approve & Send'}
+                                </Button>
+                              )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => navigate(`/sales/contracts/${c.id}`)}
+                                className="h-8 px-3 text-xs rounded-md text-link border-[#244A70]/40 hover:bg-blue-50"
+                              >
+                                Review Details
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── TAB 2 & 4: QUOTES TABLE ────────────────────────────── */}
-      {(activeTab === 'QUOTES' || activeTab === 'PENDING_APPROVAL') && (
+      {(activeTab === 'QUOTES' || (activeTab === 'PENDING_APPROVAL' && pendingApprovalQuotes.length > 0)) && (
         <div className="space-y-4">
           {/* Quotes Filter Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white rounded-xl border border-slate-200 shadow-2xs">
@@ -1112,21 +1275,23 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
             </form>
 
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <select
+              <NativeSelect
                 value={serviceTypeFilter}
                 onChange={(e) => setServiceTypeFilter(e.target.value)}
-                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full sm:w-auto sm:inline-grid"
+                className="h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Service Plans</option>
                 <option value="SELF_SERVICE">Platform-Based Modernization</option>
                 <option value="MANAGED_MIGRATION">Managed Modernization</option>
                 <option value="HYBRID">Enterprise Hybrid</option>
-              </select>
+              </NativeSelect>
 
-              <select
+              <NativeSelect
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full sm:w-auto h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full sm:w-auto sm:inline-grid"
+                className="h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="DRAFT">Draft</option>
@@ -1135,7 +1300,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                 <option value="SENT">Sent to Customer</option>
                 <option value="ACCEPTED">Accepted</option>
                 <option value="CONVERTED_TO_CONTRACT">Converted to Contract</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 
@@ -1154,7 +1319,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     <th className="py-3.5 px-4 min-w-[110px]">Valid Until</th>
                     <th className="py-3.5 px-4 min-w-[150px]">Sales Representative</th>
                     <th className="py-3.5 px-4 min-w-[130px]">Status</th>
-                    <th className="py-3.5 px-4 text-center min-w-[140px]">Actions</th>
+                    <th className="py-3.5 px-4 text-right min-w-[140px] whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1225,18 +1390,8 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                         </td>
 
                         {/* 10. Actions */}
-                        <td className="align-middle py-4 px-4 text-center">
-                          <div className="flex items-center justify-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setPreviewQuote(q)}
-                              className="text-xs px-2.5 py-1 text-slate-700 border-slate-300"
-                              title="View quotation details"
-                            >
-                              View
-                            </Button>
-
+                        <td className="align-middle py-4 px-4 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-2">
                             {q.status !== 'CONVERTED_TO_CONTRACT' && (
                               <Button
                                 variant="primary"
@@ -1244,11 +1399,21 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                                 onClick={() => handleConvertToContractWizard(q)}
                                 disabled={q.status === 'PENDING_APPROVAL'}
                                 title={q.status === 'PENDING_APPROVAL' ? 'Discount requires approval' : 'Convert quote to enterprise contract'}
-                                className="bg-primary hover:bg-primary-hover text-white text-xs px-3 py-1"
+                                className="h-8 px-3 text-xs rounded-md bg-primary hover:bg-primary-hover text-white"
                               >
                                 Convert to Contract
                               </Button>
                             )}
+
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setPreviewQuote(q)}
+                              className="h-8 px-3 text-xs rounded-md text-slate-700 border-slate-300"
+                              title="View quotation details"
+                            >
+                              View
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -1359,7 +1524,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                     <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right">Value</th>
                     <th className="py-3 px-2.5 @[1120px]:px-3.5 hidden @[1280px]:table-cell">Term Dates</th>
                     <th className="py-3 px-2.5 @[1120px]:px-3.5">Status</th>
-                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center">Actions</th>
+                    <th className="py-3 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1446,7 +1611,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                           </td>
 
                           {/* 7. Actions */}
-                          <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <td className="align-middle py-2.5 px-2.5 @[1120px]:px-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             <TableActions
                               maxVisible={2}
                               actions={[

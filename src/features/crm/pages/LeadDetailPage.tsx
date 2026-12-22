@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Mail, Phone, Calendar, Clock, DollarSign, Download,
   FileText, CheckCircle2, AlertCircle, ArrowLeft,
@@ -44,11 +45,7 @@ export const LeadDetailPage: React.FC = () => {
   const canCreateContracts = hasPermission('sales.leads.manage');
   const canReviewContracts = hasPermission('sales.contracts.review');
 
-  const [lead, setLead] = useState<LeadDto | null>(null);
-  const [legalContracts, setLegalContracts] = useState<LegalContractRecord[]>([]);
-  const [contractInvitations, setContractInvitations] = useState<ContractInvitationRecord[]>([]);
   const [invitationBusy, setInvitationBusy] = useState(false);
-  const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'activity' | 'demos' | 'quotes' | 'contracts' | 'activation' | 'audit'>('activity');
@@ -73,26 +70,51 @@ export const LeadDetailPage: React.FC = () => {
   const [reviewPdfDownloadId, setReviewPdfDownloadId] = useState<string | null>(null);
 
 
-  const fetchLead = async () => {
-    if (!leadId) return;
-    try {
-      setLoading(true);
-      const data = await crmApi.getLeadById(leadId);
-      setLead(data);
-      const records = await crmApi.listLegalContracts(leadId);
-      setLegalContracts(Array.isArray(records) ? records : []);
-      const invitations = await crmApi.listContractInvitations(leadId);
-      setContractInvitations(Array.isArray(invitations) ? invitations : []);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to fetch lead details');
-    } finally {
-      setLoading(false);
-    }
+  const queryClient = useQueryClient();
+  const {
+    data: lead = null,
+    isLoading: loading,
+    error: leadError,
+    refetch: refetchLead,
+  } = useQuery({
+    queryKey: ['crmLead', leadId],
+    queryFn: ({ signal }) => crmApi.getLeadById(leadId!, signal),
+    enabled: Boolean(leadId),
+    staleTime: 5_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const setLead = (updated: LeadDto | null) => {
+    queryClient.setQueryData(['crmLead', leadId], updated);
   };
 
   useEffect(() => {
-    fetchLead();
-  }, [leadId]);
+    if (leadError) {
+      setErrorMsg((leadError as Error)?.message || 'Failed to fetch lead details');
+    }
+  }, [leadError]);
+
+  const { data: legalContracts = [], refetch: refetchLegalContracts } = useQuery({
+    queryKey: ['crmLeadLegalContracts', leadId],
+    queryFn: () => crmApi.listLegalContracts(leadId!),
+    enabled: Boolean(leadId) && activeTab === 'contracts',
+    staleTime: 30_000,
+  });
+
+  const { data: contractInvitations = [], refetch: refetchInvitations } = useQuery({
+    queryKey: ['crmLeadInvitations', leadId],
+    queryFn: ({ signal }) => crmApi.listContractInvitations(leadId!, signal),
+    enabled: Boolean(leadId) && activeTab === 'contracts',
+    staleTime: 30_000,
+  });
+
+  const fetchLead = async () => {
+    if (!leadId) return;
+    await refetchLead();
+    if (activeTab === 'contracts') {
+      await Promise.all([refetchLegalContracts(), refetchInvitations()]);
+    }
+  };
 
   const handleOpenCreateContract = (quoteId?: string) => {
     if (!lead) return;
@@ -377,7 +399,10 @@ export const LeadDetailPage: React.FC = () => {
           </button>
 
           <button
-            onClick={() => setShowEditLeadModal(true)}
+            onClick={() => {
+              void refetchLead();
+              setShowEditLeadModal(true);
+            }}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#D9E2EC] text-text-primary rounded-xl text-xs font-semibold hover:bg-[#F7F9FC] shadow-xs cursor-pointer"
             title="Update lead contact and legal entity details"
           >
@@ -1116,7 +1141,10 @@ export const LeadDetailPage: React.FC = () => {
         isOpen={showRequestLegalModal}
         onClose={() => setShowRequestLegalModal(false)}
         lead={lead}
-        onOpenEditModal={() => setShowEditLeadModal(true)}
+        onOpenEditModal={() => {
+          void refetchLead();
+          setShowEditLeadModal(true);
+        }}
       />
 
       <EditLeadModal

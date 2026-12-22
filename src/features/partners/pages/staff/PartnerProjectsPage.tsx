@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   FolderKanban,
@@ -212,18 +212,82 @@ export const PartnerProjectsPage: React.FC = () => {
     loadData();
   }, []);
 
+  // Scope projects strictly to Team Lead-assigned projects when logged in as Conversion Staff only
+  const scopedProjects = useMemo(() => {
+    const rawRoles = Array.isArray(user?.roles)
+      ? user.roles
+      : (user as { role?: string } | null)?.role
+        ? [(user as { role?: string }).role]
+        : [];
+    const normalizedRoles = rawRoles
+      .map((r: unknown) =>
+        typeof r === 'string'
+          ? r.trim().toUpperCase()
+          : r && typeof r === 'object'
+            ? String((r as { key?: string; id?: string; name?: string }).key || (r as { id?: string }).id || (r as { name?: string }).name || '').trim().toUpperCase()
+            : ''
+      )
+      .filter(Boolean);
+
+    const hasOversightRole = Boolean(
+      user?.isPlatformAdmin ||
+        normalizedRoles.some((r) =>
+          [
+            'ADMIN',
+            'PLATFORM_ADMIN',
+            'SYSTEM_ADMIN',
+            'TEAM_LEAD',
+            'INTERNAL_SUPPORT',
+            'SUPPORT',
+            'SALES_MANAGER',
+            'INTERNAL_SALES',
+            'VP_OF_SALES',
+            'SALES_VP',
+          ].includes(r)
+        )
+    );
+
+    const isConversionStaffOnly =
+      Boolean(user?.id) &&
+      !hasOversightRole &&
+      normalizedRoles.some((r) => r === 'CONVERSION_STAFF' || r === 'STAFF');
+
+    if (!isConversionStaffOnly || !user?.id) {
+      return projects;
+    }
+
+    const currentUserId = String(user.id);
+    const currentFullName = (user.fullName || '').trim().toLowerCase();
+    const currentEmail = (user.email || '').trim().toLowerCase();
+
+    return projects.filter((p) => {
+      if (p.isDemo) return canViewDemo;
+      if (p.assignedStaffId) {
+        return String(p.assignedStaffId) === currentUserId;
+      }
+      if (p.assignedStaffName) {
+        const assignedName = p.assignedStaffName.trim().toLowerCase();
+        return Boolean(
+          (currentFullName && assignedName === currentFullName) ||
+            (currentEmail && assignedName === currentEmail)
+        );
+      }
+      return false;
+    });
+  }, [projects, user, canViewDemo]);
+
   // Compute metrics
-  const totalProjects = projects.length;
-  const activeCount = projects.filter(
+  const totalProjects = scopedProjects.length;
+  const activeCount = scopedProjects.filter(
     (p) => p.status === 'IN_PROGRESS' || p.status === 'NOT_STARTED' || p.status === 'DRAFT'
   ).length;
-  const readyForExportCount = projects.filter((p) => p.status === 'READY_FOR_EXPORT').length;
-  const completedCount = projects.filter(
+  const readyForExportCount = scopedProjects.filter((p) => p.status === 'READY_FOR_EXPORT').length;
+  const completedCount = scopedProjects.filter(
     (p) => p.status === 'COMPLETED' || p.isExported
   ).length;
 
   // Filter logic
-  const filteredProjects = projects.filter((p) => {
+  const filteredProjects = scopedProjects.filter((p) => {
     const term = searchTerm.toLowerCase().trim();
     const matchesSearch =
       !term ||

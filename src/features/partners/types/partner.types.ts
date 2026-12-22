@@ -18,7 +18,7 @@ export interface Partner {
 }
 
 export type ConversionType = 'BMS_DSPF_TO_FRONTEND' | 'BMS_DSPF_TO_REACT' | 'COBOL_TO_JAVA';
-export type ProjectOverallStatus = 'DRAFT' | 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED' | 'READY_FOR_EXPORT';
+export type ProjectOverallStatus = 'DRAFT' | 'SUBMITTED' | 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED' | 'READY_FOR_EXPORT';
 export type ItemConversionStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'DEAD_LETTER' | 'READY_FOR_EXPORT';
 export type FindingSeverity = 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';
 export type FindingStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'NOT_APPLICABLE';

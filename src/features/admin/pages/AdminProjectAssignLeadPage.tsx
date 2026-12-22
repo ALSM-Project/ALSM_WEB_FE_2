@@ -1,3 +1,5 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -12,7 +14,6 @@ import {
   Code2,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   X,
   Check,
 } from 'lucide-react';
@@ -201,9 +202,16 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
         }
       });
 
+      const isTeamLeadCandidate = (emp: { role?: string; roles?: string[] }): boolean => {
+        const candidates = [emp.role, ...(Array.isArray(emp.roles) ? emp.roles : [])]
+          .filter((r): r is string => Boolean(r))
+          .map((r) => String(r).trim().toUpperCase().replace(/[\s-]+/g, '_'));
+        return candidates.some((r) => r === 'TEAM_LEAD');
+      };
+
       const staffItems = Array.from(combinedStaff.values());
       const mappedLeads: TeamLeadCandidate[] = staffItems
-        .filter((emp: any) => emp.status === 'ACTIVE' || !emp.status)
+        .filter((emp: any) => (emp.status === 'ACTIVE' || !emp.status) && isTeamLeadCandidate(emp))
         .map((emp: any) => {
           const uId = emp.userId || emp.id;
           const activeProjCount =
@@ -620,13 +628,14 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
               <span>Quick Dropdown Selection</span>
               <span className="text-rose-500 ml-1">*</span>
             </label>
-            <select
+            <NativeSelect
               id="primary-team-lead-select"
               aria-label="Select Primary Team Lead"
               required
               value={selectedLeadId}
               onChange={(e) => setSelectedLeadId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
             >
               <option value="">-- Choose an Authorized Team Lead --</option>
               {teamLeads.map((lead) => (
@@ -634,7 +643,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                   {lead.fullName} ({lead.email}) • {lead.department || 'Modernization'} • Workload: {lead.activeWorkload} projects
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Filter Toolbar */}
@@ -666,10 +675,10 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowDeptMenu((prev) => !prev)}
-                  className="w-full h-8 flex items-center justify-between px-2.5 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-brand-accent text-[#17263A] text-left cursor-pointer"
+                  className="w-full h-8 flex items-center justify-between gap-2 px-3 min-w-0 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-brand-accent text-[#17263A] text-left cursor-pointer"
                 >
                   <span className="truncate">{departmentFilter === 'ALL' ? 'All Departments' : departmentFilter}</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
+                  <DropdownChevron className="w-3.5 h-3.5" />
                 </button>
                 {showDeptMenu && (
                   <div className="absolute top-full left-0 mt-1 w-full min-w-[200px] bg-white border border-slate-200 rounded-lg shadow-lg z-20 py-1 max-h-56 overflow-y-auto">
@@ -699,7 +708,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowWorkloadMenu((prev) => !prev)}
-                  className="w-full h-8 flex items-center justify-between px-2.5 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-brand-accent text-[#17263A] text-left cursor-pointer"
+                  className="w-full h-8 flex items-center justify-between gap-2 px-3 min-w-0 text-xs bg-white border border-slate-200 rounded-lg outline-none hover:border-brand-accent text-[#17263A] text-left cursor-pointer"
                 >
                   <span className="truncate">
                     {workloadFilter === 'ALL' && `All Workloads (${teamLeads.length})`}
@@ -707,7 +716,7 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
                     {workloadFilter === 'LIGHT' && 'Light Load (1-2 Projects)'}
                     {workloadFilter === 'BUSY' && 'High Load (3+ Projects)'}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
+                  <DropdownChevron className="w-3.5 h-3.5" />
                 </button>
                 {showWorkloadMenu && (
                   <div className="absolute top-full left-0 mt-1 w-full min-w-[180px] bg-white border border-slate-200 rounded-lg shadow-lg z-20 py-1">

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   DollarSign, TrendingUp, Building, ArrowUpRight, 
@@ -118,9 +119,9 @@ export const RevenueDashboardPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           {/* Date Filter */}
-          <div className="flex items-center gap-1.5 bg-white border border-[#DCE3EC] rounded-xl px-3 py-1.5 shadow-xs">
+          <div className="flex items-center gap-1.5 bg-white border border-[#DCE3EC] rounded-xl pl-3 py-1.5 shadow-xs min-w-0">
             <Calendar className="w-3.5 h-3.5 text-[#244A70]" />
-            <select
+            <NativeSelect
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value as any)}
               className="text-xs font-semibold text-[#17263A] bg-transparent outline-none cursor-pointer"
@@ -129,7 +130,7 @@ export const RevenueDashboardPage: React.FC = () => {
               <option value="YTD">Year to Date (2026)</option>
               <option value="LAST_90D">Last 90 Days</option>
               <option value="LAST_30D">Last 30 Days</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <button
@@ -432,7 +433,7 @@ export const RevenueDashboardPage: React.FC = () => {
               <span className="text-slate-300">|</span>
               <div className="flex items-center gap-1">
                 <span>Per page:</span>
-                <select
+                <NativeSelect
                   aria-label="Per page"
                   value={pageSize}
                   onChange={(e) => {
@@ -445,7 +446,7 @@ export const RevenueDashboardPage: React.FC = () => {
                   <option value={10}>10</option>
                   <option value={25}>25</option>
                   <option value={50}>50</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 

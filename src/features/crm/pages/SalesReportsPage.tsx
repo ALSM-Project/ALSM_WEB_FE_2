@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { 
@@ -178,7 +179,7 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
               {/* Date Range Filter */}
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-slate-500 font-medium">Date Range:</span>
-                <select
+                <NativeSelect
                   aria-label="Date Range Filter"
                   value={dateRange}
                   onChange={(e) => setDateRange(e.target.value)}
@@ -188,7 +189,7 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
                   <option value="30D">Last 30 Days</option>
                   <option value="90D">Last 90 Days</option>
                   <option value="YTD">Year to Date (2026)</option>
-                </select>
+                </NativeSelect>
               </div>
 
             </div>

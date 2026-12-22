@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LoaderCircle, PhoneCall, X } from 'lucide-react';
@@ -140,17 +141,18 @@ export const LogPhoneCallModal: React.FC<LogPhoneCallModalProps> = ({ lead, onCl
           <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-[#17263A]">
               Call outcome <span className="text-rose-600" aria-hidden="true">*</span>
-              <select
+              <NativeSelect
                 autoFocus
                 required
                 value={outcome}
                 onChange={(event) => setOutcome(event.target.value as LogPhoneCallPayload['outcome'] | '')}
                 disabled={!canManage || isSubmitting}
-                className="mt-1.5 block w-full rounded-lg border border-[#DCE3EC] bg-white px-3 py-2.5 text-sm"
+                wrapperClassName="mt-1.5 block w-full"
+                className="rounded-lg border border-[#DCE3EC] bg-white px-3 py-2.5 text-sm"
               >
                 <option value="">Select an outcome</option>
                 {Object.entries(LEAD_PHONE_CALL_OUTCOME_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              </NativeSelect>
             </label>
             <label className="block text-sm font-medium text-[#17263A]">
               Duration (minutes) <span className="text-rose-600" aria-hidden="true">*</span>

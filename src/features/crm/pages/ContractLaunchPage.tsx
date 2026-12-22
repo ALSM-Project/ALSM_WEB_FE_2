@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -141,7 +142,7 @@ export const ContractLaunchPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span className="font-medium text-slate-600">Rows per page:</span>
-            <select
+            <NativeSelect
               value={pageSize}
               onChange={(e) => {
                 setPageSize(Number(e.target.value));
@@ -153,7 +154,7 @@ export const ContractLaunchPage: React.FC = () => {
               <option value={10}>10</option>
               <option value={20}>20</option>
               <option value={50}>50</option>
-            </select>
+            </NativeSelect>
             <span className="mx-1 text-slate-300">|</span>
             <span>
               Showing {startIndex + 1} to {endIndex} of {filteredLeads.length} leads

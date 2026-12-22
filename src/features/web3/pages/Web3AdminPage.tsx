@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import {
   Wallet,
@@ -88,18 +89,19 @@ const Web3Simulation: React.FC = () => {
             <div className="flex items-center gap-2 bg-white border border-[#DCE3EC] px-3 py-1.5 rounded-xl text-xs">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: currentNetwork.color }} />
               <span className="font-semibold text-[#17263A]">{currentNetwork.name}</span>
-              <select
+              <NativeSelect
                 value={wallet.chainId || 11155111}
                 onChange={(e) => switchNetwork(parseInt(e.target.value) as ChainId)}
                 aria-label="Switch Network"
-                className="bg-transparent text-[11px] font-medium text-[#8491A3] hover:text-[#244A70] border-none outline-none cursor-pointer ml-1"
+                wrapperClassName="ml-1"
+                className="bg-transparent text-[11px] font-medium text-[#8491A3] hover:text-[#244A70] border-none outline-none cursor-pointer"
               >
                 {supportedNetworks.map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.shortName}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           ) : (
             <Button
@@ -315,30 +317,32 @@ const Web3Simulation: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-[#17263A] mb-1">Target Contract</label>
-                <select
+                <NativeSelect
                   value={selectedContractId}
                   onChange={(e) => setSelectedContractId(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 >
                   {contracts.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <label className="block font-semibold text-[#17263A] mb-1">Contract Method</label>
-                <select
+                <NativeSelect
                   value={selectedMethod}
                   onChange={(e) => setSelectedMethod(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 >
                   <option value="anchorProof">anchorProof(bytes32 packageHash, string projectId)</option>
                   <option value="verifyOrganization">verifyOrganization(string orgId)</option>
                   <option value="payInvoice">payInvoice(string invoiceId)</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 

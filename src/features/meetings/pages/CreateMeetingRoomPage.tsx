@@ -1,3 +1,4 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -20,7 +21,6 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   Check,
   FolderKanban,
 } from 'lucide-react';
@@ -781,10 +781,10 @@ export const CreateMeetingRoomPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setFrameworkMenuOpen(!frameworkMenuOpen)}
-                        className="w-full sm:w-auto h-9 px-3 text-xs bg-white border border-[#DCE3EC] rounded-lg outline-none text-[#17263A] flex items-center justify-between gap-1.5 min-w-[140px] cursor-pointer"
+                        className="w-full sm:w-auto h-9 px-3 text-xs bg-white border border-[#DCE3EC] rounded-lg outline-none text-[#17263A] flex items-center justify-between gap-2 min-w-[140px] cursor-pointer"
                       >
                         <span className="truncate">{frameworkFilter === 'ALL' ? 'All Frameworks' : frameworkFilter}</span>
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                        <DropdownChevron className="w-3.5 h-3.5" />
                       </button>
                       {frameworkMenuOpen && (
                         <div className="absolute z-30 left-0 mt-1 w-52 bg-white border border-slate-200 rounded-lg shadow-lg py-1 text-xs">
@@ -814,10 +814,10 @@ export const CreateMeetingRoomPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setStatusMenuOpen(!statusMenuOpen)}
-                        className="w-full sm:w-auto h-9 px-3 text-xs bg-white border border-[#DCE3EC] rounded-lg outline-none text-[#17263A] flex items-center justify-between gap-1.5 min-w-[110px] cursor-pointer"
+                        className="w-full sm:w-auto h-9 px-3 text-xs bg-white border border-[#DCE3EC] rounded-lg outline-none text-[#17263A] flex items-center justify-between gap-2 min-w-[110px] cursor-pointer"
                       >
                         <span className="truncate">{projectStatusFilter === 'ALL' ? 'All Statuses' : projectStatusFilter}</span>
-                        <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                        <DropdownChevron className="w-3.5 h-3.5" />
                       </button>
                       {statusMenuOpen && (
                         <div className="absolute z-30 left-0 mt-1 w-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 text-xs">

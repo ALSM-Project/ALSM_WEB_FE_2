@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CreateContractWizardPage } from '../pages/CreateContractWizardPage';
 import { ContractDetailPage } from '../pages/ContractDetailPage';
 import { contractsApi } from '../api/contracts.api';
@@ -33,6 +34,8 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
   });
 
   beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
     vi.clearAllMocks();
     auth.isPlatformAdmin = false;
     vi.mocked(contractsApi.getSelectableCustomers).mockImplementation(async ({ leadId } = {}) => ({
@@ -258,9 +261,9 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
     fireEvent.click(screen.getByRole('button', { name: /add payment stage/i }));
     const percentages = screen.getAllByLabelText(/^percentage \(%\)$/i);
     ['40', '30', '30'].forEach((value, index) => fireEvent.change(percentages[index], { target: { value } }));
-    for (const date of screen.getAllByLabelText(/^due date$/i)) {
-      fireEvent.change(date, { target: { value: date.getAttribute('max') } });
-    }
+    const dueDates = screen.getAllByLabelText(/^due date$/i);
+    fireEvent.change(dueDates[0], { target: { value: dueDates[0].getAttribute('min') } });
+    fireEvent.change(dueDates[1], { target: { value: dueDates[1].getAttribute('max') } });
 
     const [initialName, secondName, finalName] = screen.getAllByRole('textbox', { name: 'Stage name' });
     fireEvent.change(secondName, { target: { value: '   ' } });
@@ -338,12 +341,15 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
       createdAt: '2026-11-05T00:00:00Z',
     });
 
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-      <MemoryRouter initialEntries={['/sales/contracts/ctr-123']}>
-        <Routes>
-          <Route path="/sales/contracts/:id" element={<ContractDetailPage />} />
-        </Routes>
-      </MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/sales/contracts/ctr-123']}>
+          <Routes>
+            <Route path="/sales/contracts/:id" element={<ContractDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
 
     await waitFor(() => {
@@ -398,12 +404,15 @@ describe('ALSM Web 2 Enterprise Contract Management (CRM & Sales)', () => {
     (contractsApi.reviewContract as any).mockResolvedValue({ ...inReview, lifecycleStatus: 'READY_FOR_SIGNATURE' });
     (contractsApi.sendToCustomer as any).mockResolvedValue({ success: true, signingLink: '/contracts/ctr-9' });
 
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-      <MemoryRouter initialEntries={['/sales/contracts/ctr-9']}>
-        <Routes>
-          <Route path="/sales/contracts/:id" element={<ContractDetailPage />} />
-        </Routes>
-      </MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/sales/contracts/ctr-9']}>
+          <Routes>
+            <Route path="/sales/contracts/:id" element={<ContractDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
 
     fireEvent.click(await screen.findByRole('button', { name: /approve & send to customer/i }));

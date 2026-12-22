@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   FileSearch, Download, RefreshCw, User,
@@ -258,7 +259,7 @@ export const AuditLogsPage: React.FC = () => {
             {/* Date Range Filter */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Date:</span>
-              <select
+              <NativeSelect
                 value={dateRangeFilter}
                 onChange={(e) => {
                   setDateRangeFilter(e.target.value as any);
@@ -270,13 +271,13 @@ export const AuditLogsPage: React.FC = () => {
                 <option value="TODAY">Today (24h)</option>
                 <option value="LAST_7D">Last 7 Days</option>
                 <option value="LAST_30D">Last 30 Days</option>
-              </select>
+              </NativeSelect>
             </div>
 
             {/* Action Type Filter */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Action:</span>
-              <select
+              <NativeSelect
                 className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={actionFilter}
                 onChange={(e) => {
@@ -295,13 +296,13 @@ export const AuditLogsPage: React.FC = () => {
                 <option value="DISCOUNT_APPROVED">DISCOUNT_APPROVED</option>
                 <option value="PROJECT_ASSIGNED">PROJECT_ASSIGNED</option>
                 <option value="CONVERSION_EXPORT">CONVERSION_EXPORT</option>
-              </select>
+              </NativeSelect>
             </div>
 
             {/* Target Resource Filter */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Target:</span>
-              <select
+              <NativeSelect
                 className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={resourceFilter}
                 onChange={(e) => {
@@ -317,21 +318,24 @@ export const AuditLogsPage: React.FC = () => {
                 <option value="PERMISSION">PERMISSION</option>
                 <option value="QUOTE">QUOTE</option>
                 <option value="CONVERSION">CONVERSION</option>
-              </select>
+              </NativeSelect>
             </div>
 
             {/* Sort Order */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Sort:</span>
-              <select
+              <NativeSelect
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
+                onChange={(e) => {
+                  setSortBy(e.target.value as any);
+                  setCurrentPage(1);
+                }}
                 className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
               >
-                <option value="date_desc">Newest First</option>
-                <option value="date_asc">Oldest First</option>
+                <option value="date_desc">Newest to Oldest</option>
+                <option value="date_asc">Oldest to Newest</option>
                 <option value="actor_asc">Actor (A-Z)</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
         </div>

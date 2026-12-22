@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
@@ -5,14 +6,14 @@ import {
   FolderKanban,
   Globe,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Star,
   Building2,
   Cpu,
   User,
+  Calendar,
+  ArrowUpDown,
 } from 'lucide-react';
-import { Button, StatusBadge } from '@/shared/ui';
+import { Button, Pagination, StatusBadge } from '@/shared/ui';
 
 export interface ProjectOption {
   id: string;
@@ -48,7 +49,27 @@ export interface TargetProjectSelectorProps {
   highlightUserLabel?: string;
 }
 
-const ITEMS_PER_PAGE = 5;
+const DEFAULT_ITEMS_PER_PAGE = 5;
+const PROJECT_PAGE_SIZE_OPTIONS = [5, 10, 25, 50] as const;
+
+type ProjectSortOption = 'newest' | 'oldest' | 'updated' | 'name';
+
+function toTimestamp(value?: string): number {
+  if (!value) return 0;
+  const ms = new Date(value).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function formatProjectTimestamp(value?: string): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 export function formatProjectPipeline(project: ProjectOption): string {
   if (project.conversionType === 'COBOL_TO_JAVA') return 'COBOL → Java';
@@ -104,7 +125,9 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
   const [organizationFilter, setOrganizationFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [assignmentFilter, setAssignmentFilter] = useState<'ALL' | 'ASSIGNED'>('ALL');
+  const [sortBy, setSortBy] = useState<ProjectSortOption>('newest');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_ITEMS_PER_PAGE);
 
   const selectedProject = useMemo(
     () => projects.find((p) => p.id === value) ?? null,
@@ -181,11 +204,33 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
       return true;
     });
 
-    // Prioritize assigned projects first, then alphabetical by name
+    // Prioritize assigned projects first, then apply selected sort order
     return [...filtered].sort((a, b) => {
       const aAssigned = isProjectAssignedTo(a, highlightUserId) ? 0 : 1;
       const bAssigned = isProjectAssignedTo(b, highlightUserId) ? 0 : 1;
       if (aAssigned !== bAssigned) return aAssigned - bAssigned;
+
+      if (sortBy === 'newest') {
+        const aTime = toTimestamp(a.createdAt || a.lastUpdated);
+        const bTime = toTimestamp(b.createdAt || b.lastUpdated);
+        if (bTime !== aTime) return bTime - aTime;
+        return b.id.localeCompare(a.id);
+      }
+
+      if (sortBy === 'oldest') {
+        const aTime = toTimestamp(a.createdAt || a.lastUpdated);
+        const bTime = toTimestamp(b.createdAt || b.lastUpdated);
+        if (aTime !== bTime) return aTime - bTime;
+        return a.id.localeCompare(b.id);
+      }
+
+      if (sortBy === 'updated') {
+        const aTime = toTimestamp(a.lastUpdated || a.createdAt);
+        const bTime = toTimestamp(b.lastUpdated || b.createdAt);
+        if (bTime !== aTime) return bTime - aTime;
+        return b.id.localeCompare(a.id);
+      }
+
       return a.name.localeCompare(b.name);
     });
   }, [
@@ -195,14 +240,15 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
     organizationFilter,
     statusFilter,
     assignmentFilter,
+    sortBy,
     highlightUserId,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / pageSize));
 
   useEffect(() => {
     setPage(1);
-  }, [search, pipelineFilter, organizationFilter, statusFilter, assignmentFilter]);
+  }, [search, pipelineFilter, organizationFilter, statusFilter, assignmentFilter, sortBy, pageSize]);
 
   useEffect(() => {
     if (page > totalPages) {
@@ -211,16 +257,17 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
   }, [page, totalPages]);
 
   const paginatedProjects = useMemo(() => {
-    const start = (page - 1) * ITEMS_PER_PAGE;
-    return filteredProjects.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProjects, page]);
+    const start = (page - 1) * pageSize;
+    return filteredProjects.slice(start, start + pageSize);
+  }, [filteredProjects, page, pageSize]);
 
   const hasActiveFilters =
     Boolean(search.trim()) ||
     pipelineFilter !== 'ALL' ||
     organizationFilter !== 'ALL' ||
     statusFilter !== 'ALL' ||
-    assignmentFilter !== 'ALL';
+    assignmentFilter !== 'ALL' ||
+    sortBy !== 'newest';
 
   const handleResetFilters = () => {
     setSearch('');
@@ -228,6 +275,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
     setOrganizationFilter('ALL');
     setStatusFilter('ALL');
     setAssignmentFilter('ALL');
+    setSortBy('newest');
   };
 
   const handleSelectProject = (project: ProjectOption) => {
@@ -340,12 +388,13 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
           </div>
 
           <div>
-            <select
+            <NativeSelect
               aria-label="Filter projects by organization"
               value={organizationFilter}
               disabled={disabled}
               onChange={(e) => setOrganizationFilter(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
+              wrapperClassName="block w-full"
+              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
             >
               <option value="ALL">All Organizations</option>
               {organizationOptions.map((org) => (
@@ -353,30 +402,32 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                   {org}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div>
-            <select
+            <NativeSelect
               aria-label="Filter projects by pipeline"
               value={pipelineFilter}
               disabled={disabled}
               onChange={(e) => setPipelineFilter(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
+              wrapperClassName="block w-full"
+              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
             >
               <option value="ALL">All Pipelines</option>
               <option value="COBOL_TO_JAVA">COBOL → Java / Spring Boot</option>
               <option value="BMS_DSPF">BMS/DSPF → React</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <div>
-            <select
+            <NativeSelect
               aria-label="Filter projects by status"
               value={statusFilter}
               disabled={disabled}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
+              wrapperClassName="block w-full"
+              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
             >
               <option value="ALL">All Statuses</option>
               {statusOptions.map((st) => (
@@ -384,20 +435,21 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                   {st}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div>
-            <select
+            <NativeSelect
               aria-label="Filter projects by assignment"
               value={assignmentFilter}
               disabled={disabled || !highlightUserId}
               onChange={(e) => setAssignmentFilter(e.target.value as 'ALL' | 'ASSIGNED')}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100 disabled:text-slate-400"
+              wrapperClassName="block w-full"
+              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100 disabled:text-slate-400"
             >
               <option value="ALL">All Scopes</option>
               <option value="ASSIGNED">Assigned Projects Only</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
       </div>
@@ -410,7 +462,22 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
             <span className="font-bold text-[#17263A]">
               Project Directory ({filteredProjects.length})
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5">
+                <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <NativeSelect
+                  aria-label="Sort target projects"
+                  value={sortBy}
+                  disabled={disabled}
+                  onChange={(e) => setSortBy(e.target.value as ProjectSortOption)}
+                  className="h-7 px-2 text-[11px] font-medium bg-white border border-slate-200 rounded-md outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100 cursor-pointer"
+                >
+                  <option value="newest">Newest to Oldest</option>
+                  <option value="oldest">Oldest to Newest</option>
+                  <option value="updated">Recently Updated</option>
+                  <option value="name">Name (A–Z)</option>
+                </NativeSelect>
+              </div>
               {hasActiveFilters && (
                 <button
                   type="button"
@@ -464,6 +531,7 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                     <th className="py-2.5 px-2">Organization</th>
                     <th className="py-2.5 px-2">Framework &amp; Pipeline</th>
                     <th className="py-2.5 px-2">Assigned Staff / Lead</th>
+                    <th className="py-2.5 px-2">Created / Updated</th>
                     <th className="py-2.5 px-2">Status</th>
                     <th className="py-2.5 px-3 text-center">Action</th>
                   </tr>
@@ -537,6 +605,16 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                             </div>
                           )}
                         </td>
+                        <td className="py-2.5 px-2 whitespace-nowrap">
+                          <div className="text-[#17263A] text-[11px] font-medium">
+                            {formatProjectTimestamp(project.createdAt)}
+                          </div>
+                          {project.lastUpdated && project.lastUpdated !== project.createdAt && (
+                            <div className="text-[10px] text-[#8491A3]">
+                              Upd: {formatProjectTimestamp(project.lastUpdated)}
+                            </div>
+                          )}
+                        </td>
                         <td className="py-2.5 px-2">
                           <StatusBadge status={project.status || 'ACTIVE'} className="text-[10px]" />
                         </td>
@@ -569,34 +647,21 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
           )}
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC]">
-              <span className="text-[11px] text-[#8491A3]">
-                Page {page} of {totalPages}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  <ChevronLeft className="w-3 h-3 shrink-0" />
-                  <span>Prev</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  <span>Next</span>
-                  <ChevronRight className="w-3 h-3 shrink-0" />
-                </Button>
-              </div>
-            </div>
+          {filteredProjects.length > 0 && (
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={filteredProjects.length}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+              pageSizeOptions={PROJECT_PAGE_SIZE_OPTIONS}
+              itemLabel="projects"
+              className="bg-[#F8FAFC]"
+            />
           )}
         </div>
 
@@ -666,6 +731,28 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
                       {selectedProject.programsTotal ?? 0} programs
                     </span>
                   </div>
+                )}
+                {(selectedProject.createdAt || selectedProject.lastUpdated) && (
+                  <>
+                    {selectedProject.createdAt && (
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 inline-flex items-center gap-1 shrink-0">
+                          <Calendar className="w-3 h-3" /> Created:
+                        </span>
+                        <span className="font-medium text-[#17263A] text-right">
+                          {formatProjectTimestamp(selectedProject.createdAt)}
+                        </span>
+                      </div>
+                    )}
+                    {selectedProject.lastUpdated && (
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Last Updated:</span>
+                        <span className="font-medium text-[#17263A] text-right">
+                          {formatProjectTimestamp(selectedProject.lastUpdated)}
+                        </span>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 

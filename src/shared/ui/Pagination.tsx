@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useId, useState } from 'react';
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -104,7 +105,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             <label htmlFor={pageSizeSelectId} className="font-medium text-slate-600 whitespace-nowrap">
               Rows per page:
             </label>
-            <select
+            <NativeSelect
               id={pageSizeSelectId}
               value={safePageSize}
               disabled={loading}
@@ -121,7 +122,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                   {opt}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
 

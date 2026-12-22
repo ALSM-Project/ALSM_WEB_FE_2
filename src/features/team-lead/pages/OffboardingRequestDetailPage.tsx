@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -17,7 +18,7 @@ import {
   Ban,
   CheckSquare,
 } from 'lucide-react';
-import { Button, Modal } from '@/shared/ui';
+import { Button, Modal, Pagination } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import {
   offboardingApprovalApi,
@@ -40,6 +41,10 @@ export const OffboardingRequestDetailPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Project Impact Assessment Pagination
+  const [projectsPage, setProjectsPage] = useState<number>(1);
+  const [projectsPageSize, setProjectsPageSize] = useState<number>(10);
 
   // Approval Modal State
   const [showApproveModal, setShowApproveModal] = useState<boolean>(false);
@@ -531,54 +536,81 @@ export const OffboardingRequestDetailPage: React.FC = () => {
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                      <tr>
-                        <th className="px-4 py-3">Project</th>
-                        <th className="px-4 py-3">Role</th>
-                        <th className="px-4 py-3">Project Status</th>
-                        <th className="px-4 py-3">Handover Destination</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {liveSummary.assignedProjects.map((proj) => {
-                        const directTransfer = req.projectTransfers?.find((pt) => pt.projectId === proj.id);
-                        const assignedLead =
-                          directTransfer?.targetStaffName ||
-                          req.transferToUserName ||
-                          'Pending Lead Assignment';
+                (() => {
+                  const allProjects = liveSummary.assignedProjects;
+                  const totalProjects = allProjects.length;
+                  const totalProjectPages = Math.max(1, Math.ceil(totalProjects / projectsPageSize));
+                  const safeProjectsPage = Math.min(projectsPage, totalProjectPages);
+                  const visibleProjects = allProjects.slice(
+                    (safeProjectsPage - 1) * projectsPageSize,
+                    safeProjectsPage * projectsPageSize,
+                  );
 
-                        return (
-                          <tr key={proj.id} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="px-4 py-3">
-                              <span className="font-semibold text-slate-900 block">{proj.name}</span>
-                              <span className="text-xs font-mono text-slate-500">
-                                {proj.code || proj.id.slice(-8).toUpperCase()}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
-                                {proj.role || 'Conversion Lead'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                {proj.status}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-center space-x-1.5 text-xs text-slate-800">
-                                <UserCheck className="w-3.5 h-3.5 text-blue-600" />
-                                <span className="font-medium">{assignedLead}</span>
-                              </div>
-                            </td>
+                  return (
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                          <tr>
+                            <th className="px-4 py-3">Project</th>
+                            <th className="px-4 py-3">Role</th>
+                            <th className="px-4 py-3">Project Status</th>
+                            <th className="px-4 py-3">Handover Destination</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 bg-white">
+                          {visibleProjects.map((proj) => {
+                            const directTransfer = req.projectTransfers?.find((pt) => pt.projectId === proj.id);
+                            const assignedLead =
+                              directTransfer?.targetStaffName ||
+                              req.transferToUserName ||
+                              'Pending Lead Assignment';
+
+                            return (
+                              <tr key={proj.id} className="hover:bg-slate-50/60 transition-colors">
+                                <td className="px-4 py-3">
+                                  <span className="font-semibold text-slate-900 block">{proj.name}</span>
+                                  <span className="text-xs font-mono text-slate-500">
+                                    {proj.code || proj.id.slice(-8).toUpperCase()}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                                    {proj.role || 'Conversion Lead'}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                                    {proj.status}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center space-x-1.5 text-xs text-slate-800">
+                                    <UserCheck className="w-3.5 h-3.5 text-blue-600" />
+                                    <span className="font-medium">{assignedLead}</span>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                      <Pagination
+                        page={safeProjectsPage}
+                        pageSize={projectsPageSize}
+                        total={totalProjects}
+                        totalPages={totalProjectPages}
+                        onPageChange={setProjectsPage}
+                        onPageSizeChange={(next) => {
+                          setProjectsPageSize(next);
+                          setProjectsPage(1);
+                        }}
+                        pageSizeOptions={[5, 10, 20, 50]}
+                        itemLabel="projects"
+                        className="border-slate-200"
+                      />
+                    </div>
+                  );
+                })()
               )}
             </div>
           </div>
@@ -838,10 +870,11 @@ export const OffboardingRequestDetailPage: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Primary Handover Successor
             </label>
-            <select
+            <NativeSelect
               value={selectedSuccessorId}
               onChange={(e) => setSelectedSuccessorId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-focus focus:outline-none"
+              wrapperClassName="block w-full"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-focus focus:outline-none"
             >
               <option value="">-- Retain Current Proposed Successor ({req.transferToUserName || 'None'}) --</option>
               {(liveSummary?.eligibleSuccessors || liveSummary?.eligibleStaff || []).map((cand) => (
@@ -849,7 +882,7 @@ export const OffboardingRequestDetailPage: React.FC = () => {
                   {cand.fullName} ({cand.email})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div>

@@ -23,10 +23,25 @@ export interface UploadSessionManifestItem {
   screenId?: string;
 }
 
+export interface UploadSessionSummary {
+  totalFiles: number;
+  transferred: number;
+  queued: number;
+  processing: number;
+  ready: number;
+  failed: number;
+  cancelled: number;
+  transferCompleted: boolean;
+  processingCompleted: boolean;
+  transferPercent: number;
+  processingPercent: number;
+}
+
 export interface UploadSessionState {
   sessionId: string;
   maxFilesPerRequest?: number;
   status: 'INITIATED' | 'UPLOADING' | 'PROCESSING' | 'FINALIZED' | 'PARTIAL_FAILED' | 'CANCELLED';
+  summary?: UploadSessionSummary;
   manifest: UploadSessionManifestItem[];
   batches: Array<{
     batchId: string;
@@ -228,12 +243,14 @@ export interface ResilientUploadHooks<TItem extends UploadBatchItem, TResult> {
   ) => void;
   onOverallProgress: (percent: number) => void;
   onBatchSucceeded?: (result: TResult, items: TItem[]) => void;
+  onBackgroundSessionUpdate?: (session: UploadSessionState) => void;
 }
 
 export async function runResilientBatchUpload<TItem extends UploadBatchItem, TResult>(
   hooks: ResilientUploadHooks<TItem, TResult>,
 ): Promise<{
   sessionId?: string;
+  session?: UploadSessionState | null;
   succeededIds: string[];
   failedIds: string[];
   cancelledIds: string[];
@@ -390,24 +407,23 @@ export async function runResilientBatchUpload<TItem extends UploadBatchItem, TRe
     return { sessionId, succeededIds, failedIds, cancelledIds, firstError };
   }
 
+  let session: UploadSessionState | null = null;
   if (sessionId && succeededIds.length > 0 && hooks.finalizeSession) {
     hooks.onFileStateChange(succeededIds, 'PROCESSING', 100);
     try {
-      let session = await hooks.finalizeSession(sessionId);
-      const maxPolls = 30;
-      for (let p = 0; p < maxPolls && session?.status === 'PROCESSING'; p++) {
-        await sleepWithAbort(1000, signal).catch(() => {});
-        if (hooks.getSession) {
-          session = await hooks.getSession(sessionId);
-        }
+      session = await hooks.finalizeSession(sessionId);
+      if (session) {
+        hooks.onBackgroundSessionUpdate?.(session);
       }
-      hooks.onFileStateChange(succeededIds, 'COMPLETED', 100);
+      if (session?.status === 'FINALIZED' || session?.status === 'PARTIAL_FAILED') {
+        hooks.onFileStateChange(succeededIds, 'COMPLETED', 100);
+      }
     } catch {
-      hooks.onFileStateChange(succeededIds, 'COMPLETED', 100);
+      // Leave status for background session reconciliation
     }
   } else if (succeededIds.length > 0) {
     hooks.onFileStateChange(succeededIds, 'COMPLETED', 100);
   }
 
-  return { sessionId, succeededIds, failedIds, cancelledIds, firstError };
+  return { sessionId, session, succeededIds, failedIds, cancelledIds, firstError };
 }

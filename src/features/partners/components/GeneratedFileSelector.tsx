@@ -1,5 +1,6 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, FileCode2, Search, Check } from 'lucide-react';
+import { FileCode2, Search, Check } from 'lucide-react';
 import { countCodeLines, getGeneratedFileMeta, type GeneratedFileLike } from '../utils/codeComparison';
 
 export interface GeneratedFileSelectorProps {
@@ -136,7 +137,7 @@ export const GeneratedFileSelector: React.FC<GeneratedFileSelectorProps> = ({
         disabled={disabled}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         title={selectedFile.relativePath}
-        className="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-focus/25 focus:border-focus flex items-center justify-between gap-2 text-xs transition-colors min-w-0 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        className="w-full h-8 px-3 rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-focus/25 focus:border-focus flex items-center justify-between gap-2 text-xs transition-colors min-w-0 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
       >
         <span className="flex items-center gap-2 min-w-0 flex-1 text-left">
           <FileCode2 className="w-3.5 h-3.5 text-[#244A70] shrink-0" aria-hidden="true" />
@@ -149,13 +150,12 @@ export const GeneratedFileSelector: React.FC<GeneratedFileSelectorProps> = ({
             {selectedMeta.badge}
           </span>
         </span>
-        <span className="flex items-center gap-1.5 shrink-0 text-[11px] text-slate-500 font-mono">
+        <span className="flex items-center gap-2 shrink-0 text-[11px] text-slate-500 font-mono">
           <span>
             {safeIndex + 1}/{files.length}
           </span>
-          <ChevronDown
-            className={`w-3.5 h-3.5 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-            aria-hidden="true"
+          <DropdownChevron
+            className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           />
         </span>
       </button>

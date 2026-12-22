@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -417,11 +418,12 @@ export const ProjectStaffAllocationPage: React.FC = () => {
             >
               Target Internal Staff User *
             </label>
-            <select
+            <NativeSelect
               id="target-staff-combobox"
               value={selectedStaffId}
               onChange={(e) => setSelectedStaffId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
             >
               <option value="">Select an eligible staff member...</option>
               {staffRoster.map((u) => (
@@ -429,7 +431,7 @@ export const ProjectStaffAllocationPage: React.FC = () => {
                   {u.fullName} ({u.email}) — {u.activeWorkload} Active Project{u.activeWorkload === 1 ? '' : 's'}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Filter Toolbar for Directory */}
@@ -458,45 +460,48 @@ export const ProjectStaffAllocationPage: React.FC = () => {
 
               {/* Department Filter */}
               <div>
-                <select
+                <NativeSelect
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   <option value="Modernization Engineering">Modernization Engineering</option>
                   <option value="Platform Operations">Platform Operations</option>
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Specialization Filter */}
               <div>
-                <select
+                <NativeSelect
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   <option value="BMS">BMS / DSPF → React</option>
                   <option value="AST">AST Parser</option>
                   <option value="COBOL">COBOL → Java</option>
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Workload Capacity Filter */}
               <div>
-                <select
+                <NativeSelect
                   id="workload-filter-select"
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e: any) => setWorkloadFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Available ({workloadStats.light})</option>
                   <option value="MODERATE">Optimal ({workloadStats.moderate})</option>
                   <option value="OVERLOADED">High ({workloadStats.overloaded})</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </div>
@@ -655,7 +660,7 @@ export const ProjectStaffAllocationPage: React.FC = () => {
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC] text-xs">
                     <div className="flex items-center gap-2 text-[11px] text-[#8491A3]">
                       <span>Rows per page:</span>
-                      <select
+                      <NativeSelect
                         value={pageSize}
                         onChange={(e) => setPageSize(Number(e.target.value))}
                         className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 outline-none"
@@ -664,7 +669,7 @@ export const ProjectStaffAllocationPage: React.FC = () => {
                         <option value={6}>6</option>
                         <option value={10}>10</option>
                         <option value={20}>20</option>
-                      </select>
+                      </NativeSelect>
                       <span>|</span>
                       <span>
                         Showing {startIndex + 1} to {endIndex} of {filteredStaff.length} engineers
@@ -849,15 +854,16 @@ export const ProjectStaffAllocationPage: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Assignment Role
               </label>
-              <select
+              <NativeSelect
                 value={assignmentRole}
                 onChange={(e: any) => setAssignmentRole(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
+                wrapperClassName="block w-full"
+                className="text-xs p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
               >
                 <option value="LEAD_ENGINEER">Lead Conversion Engineer [Primary Ownership]</option>
                 <option value="SECONDARY_ENGINEER">Secondary Modernization Specialist [Pair / Co-Worker]</option>
                 <option value="AST_REVIEWER">AST Parity & Quality Reviewer [Validation Only]</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 

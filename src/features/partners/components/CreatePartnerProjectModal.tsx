@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Monitor, Cpu, Check, Building2 } from 'lucide-react';
@@ -158,17 +159,18 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
               </span>
             </div>
           ) : (
-            <select
+            <NativeSelect
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
-              className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
             >
               {availablePartners.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} {p.domain ? `(${p.domain})` : ''}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           )}
         </div>
 
@@ -285,10 +287,11 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
           <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
             Target Framework &amp; Stack <span className="text-rose-500">*</span>
           </label>
-          <select
+          <NativeSelect
             value={targetFramework}
             onChange={(e) => setTargetFramework(e.target.value)}
-            className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
+            wrapperClassName="block w-full"
+            className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
           >
             {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
               <>
@@ -303,7 +306,7 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
                 <option value="Micronaut 4 / Java">Micronaut 4 / Java</option>
               </>
             )}
-          </select>
+          </NativeSelect>
         </div>
 
         {/* Modal Actions */}

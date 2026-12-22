@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Search } from 'lucide-react';
 import { Badge, Button, Card, Input, PageHeader } from '@/shared/ui';
@@ -101,7 +102,7 @@ function SupportPortal({
                 >
                   Search by
                 </label>
-                <select
+                <NativeSelect
                   id="support-search-field"
                   value={field}
                   disabled={disabled}
@@ -109,11 +110,12 @@ function SupportPortal({
                     setField(event.target.value as OrganizationSearch['field']);
                     session.clearSearch();
                   }}
-                  className="border border-slate-300 rounded-lg p-2 text-sm w-full"
+                  wrapperClassName="block w-full"
+                  className="border border-slate-300 rounded-lg p-2 text-sm"
                 >
                   <option value="name">Organisation name</option>
                   <option value="email">Contact email</option>
-                </select>
+                </NativeSelect>
               </div>
               <div className="flex-1">
                 <Input

@@ -1,6 +1,7 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Search, ChevronDown, X, Menu } from 'lucide-react';
+import { Search, X, Menu } from 'lucide-react';
 import { Breadcrumb } from '@/shared/navigation/Breadcrumb';
 import { Sidebar } from '@/components/Sidebar/Sidebar';
 import { useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
@@ -168,16 +169,16 @@ export const AppLayout: React.FC = () => {
                   type="button"
                   onClick={() => setProfileOpen(!profileOpen)}
                   aria-label="User account menu"
-                  className="flex items-center space-x-2 p-1 rounded-md hover:bg-[#F1F5F9] transition-colors cursor-pointer border border-transparent hover:border-[#E2E8F0]"
+                  className="flex items-center gap-2 p-1 pr-3 min-w-0 rounded-md hover:bg-[#F1F5F9] transition-colors cursor-pointer border border-transparent hover:border-[#E2E8F0]"
                 >
                   <div className="w-7 h-7 rounded-md bg-[#244A70] text-white font-bold flex items-center justify-center text-xs shadow-xs shrink-0">
                     {getInitials(user?.fullName)}
                   </div>
-                  <div className="hidden sm:flex flex-col text-left leading-tight">
+                  <div className="hidden sm:flex min-w-0 flex-col text-left leading-tight">
                     <span className="font-semibold text-xs text-[#0F172A] max-w-[140px] truncate">{displayName}</span>
                     <span className="hidden xl:block text-[11px] text-[#475569] truncate">{userRole}</span>
                   </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                  <DropdownChevron className="w-3.5 h-3.5" />
                 </button>
 
                 {profileOpen && (

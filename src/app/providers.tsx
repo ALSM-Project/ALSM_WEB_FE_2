@@ -1,7 +1,7 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NavigationProvider } from '@/context/NavigationContext';
-import { Web3Provider } from '@/features/web3';
+import { Web3Provider } from '@/features/web3/context/Web3Context';
 
 const queryClient = new QueryClient({
   defaultOptions: {

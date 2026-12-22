@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Filter, RotateCcw, SlidersHorizontal } from 'lucide-react';
 
@@ -225,21 +226,22 @@ export const ResponsiveOptionFilter: React.FC<ResponsiveOptionFilterProps> = ({
   return (
     <div ref={selfRef} className={`min-w-0 ${className}`}>
       {isDropdown ? (
-        <div className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-[#DCE3EC] bg-white text-slate-700 shadow-2xs">
+        <div className="h-8 inline-flex items-center gap-1.5 pl-3 rounded-xl border border-[#DCE3EC] bg-white text-slate-700 shadow-2xs max-w-full">
           {showIcon && <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />}
           {label && <span className="text-xs font-semibold text-slate-500 shrink-0">{label}:</span>}
-          <select
+          <NativeSelect
             aria-label={ariaLabel || label || 'Filter options'}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="bg-transparent text-xs font-semibold text-[#17263A] focus:outline-none cursor-pointer max-w-[180px]"
+            wrapperClassName="max-w-[180px]"
+            className="bg-transparent text-xs font-semibold text-[#17263A] focus:outline-none cursor-pointer"
           >
             {options.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.dropdownLabel ?? opt.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       ) : (
         <div className="flex items-center flex-nowrap gap-1.5" role="group" aria-label={ariaLabel || label || 'Filter options'}>

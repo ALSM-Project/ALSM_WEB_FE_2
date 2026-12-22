@@ -251,4 +251,83 @@ describe('TargetProjectSelector', () => {
       screen.getAllByText('[React 19 + Tailwind CSS] — Acme Financial Corp').length,
     ).toBeGreaterThan(0);
   });
+
+  it('sorts projects by newest first by default, supports switching sort orders, and displays timestamps', () => {
+    const datedProjects: ProjectOption[] = [
+      {
+        id: 'p-old',
+        name: 'Alpha Old Project',
+        partnerName: 'Org A',
+        createdAt: '2026-01-10T08:00:00.000Z',
+        lastUpdated: '2026-01-12T08:00:00.000Z',
+      },
+      {
+        id: 'p-new',
+        name: 'Zulu New Project',
+        partnerName: 'Org B',
+        createdAt: '2026-12-20T08:00:00.000Z',
+        lastUpdated: '2026-12-20T08:00:00.000Z',
+      },
+    ];
+
+    render(
+      <TargetProjectSelector
+        projects={datedProjects}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+
+    const sortSelect = screen.getByLabelText('Sort target projects') as HTMLSelectElement;
+    expect(sortSelect.value).toBe('newest');
+
+    const getRowNames = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent || '');
+
+    expect(getRowNames()[0]).toContain('Zulu New Project');
+    expect(getRowNames()[0]).toContain('20 Dec 2026');
+    expect(getRowNames()[1]).toContain('Alpha Old Project');
+    expect(getRowNames()[1]).toContain('10 Jan 2026');
+
+    fireEvent.change(sortSelect, { target: { value: 'oldest' } });
+    expect(getRowNames()[0]).toContain('Alpha Old Project');
+
+    fireEvent.change(sortSelect, { target: { value: 'name' } });
+    expect(getRowNames()[0]).toContain('Alpha Old Project');
+  });
+
+  it('renders full Pagination with page input jump and page size selector', () => {
+    const manyProjects: ProjectOption[] = Array.from({ length: 12 }, (_, idx) => ({
+      id: `proj-${String(idx + 1).padStart(2, '0')}`,
+      name: `Project ${String(idx + 1).padStart(2, '0')}`,
+      partnerName: 'Org Test',
+      createdAt: `2026-12-${String(idx + 1).padStart(2, '0')}T00:00:00.000Z`,
+    }));
+
+    render(
+      <TargetProjectSelector
+        projects={manyProjects}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('pagination-summary')).toHaveTextContent('Showing 1–5 of 12 projects');
+
+    // Jump directly to page 3 via page input
+    const pageInput = screen.getByLabelText('Current page number');
+    fireEvent.change(pageInput, { target: { value: '3' } });
+    fireEvent.keyDown(pageInput, { key: 'Enter' });
+
+    expect(screen.getByTestId('pagination-summary')).toHaveTextContent('Showing 11–12 of 12 projects');
+
+    // Change rows per page to 10
+    const rowsSelect = screen.getByLabelText('Rows per page:');
+    fireEvent.change(rowsSelect, { target: { value: '10' } });
+
+    expect(screen.getByTestId('pagination-summary')).toHaveTextContent('Showing 1–10 of 12 projects');
+  });
 });

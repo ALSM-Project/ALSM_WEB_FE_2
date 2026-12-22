@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -279,7 +280,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
           <span className="text-xs text-slate-500 flex items-center gap-1 font-medium">
             <Filter className="w-3.5 h-3.5 text-slate-400" /> Status:
           </span>
-          <select
+          <NativeSelect
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="h-8 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-focus rounded-md px-2.5 text-slate-700 outline-none focus:ring-1 focus:ring-focus font-medium transition-colors"
@@ -288,7 +289,7 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
             <option value="ACTIVE">Active</option>
             <option value="TRIAL">Trial</option>
             <option value="SUSPENDED">Suspended</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
 

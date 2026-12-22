@@ -1,5 +1,6 @@
+import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useState, useRef, useEffect } from 'react';
-import { Wallet, ChevronDown, Check, Copy, ExternalLink, Power, ShieldCheck } from 'lucide-react';
+import { Wallet, Check, Copy, ExternalLink, Power, ShieldCheck } from 'lucide-react';
 import { useWeb3Wallet } from '../context/Web3Context';
 import { ChainId } from '../types/web3.types';
 import { useNavigate } from 'react-router-dom';
@@ -51,7 +52,7 @@ export const WalletConnectPill: React.FC = () => {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setDropdownOpen(!dropdownOpen)}
-        className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-[#DCE3EC] bg-white hover:bg-[#F4F7FB] text-xs font-medium text-[#17263A] shadow-2xs transition-colors cursor-pointer"
+        className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#DCE3EC] bg-white hover:bg-[#F4F7FB] text-xs font-medium text-[#17263A] shadow-2xs transition-colors cursor-pointer"
       >
         <span
           className="w-2 h-2 rounded-full shrink-0"
@@ -63,7 +64,7 @@ export const WalletConnectPill: React.FC = () => {
         <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EEF1F6] text-[#244A70] border border-[#DCE3EC]">
           {wallet.balance} {currentNetwork.nativeCurrency.symbol}
         </span>
-        <ChevronDown className="w-3 h-3 text-[#8491A3]" />
+        <DropdownChevron className="w-3.5 h-3.5" />
       </button>
 
       {dropdownOpen && (

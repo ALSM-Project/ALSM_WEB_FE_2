@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { 
   CheckCircle2, RefreshCw, ShieldCheck, 
@@ -767,10 +768,11 @@ export const DiscountApprovalPage: React.FC = () => {
               <label className="block text-xs font-semibold text-[#17263A] mb-1">
                 Account / Client Lead *
               </label>
-              <select
+              <NativeSelect
                 value={selectedLeadId}
                 onChange={(e) => setSelectedLeadId(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 {availableLeads.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -778,7 +780,7 @@ export const DiscountApprovalPage: React.FC = () => {
                   </option>
                 ))}
                 <option value="NEW">+ Register New Client Account on the fly</option>
-              </select>
+              </NativeSelect>
             </div>
 
             {selectedLeadId === 'NEW' && (
@@ -811,16 +813,17 @@ export const DiscountApprovalPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Modernization Tier</label>
-                <select
+                <NativeSelect
                   value={createPlan}
                   onChange={(e) => handlePlanSelection(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   <option value="Enterprise Tier 1">Enterprise Tier 1 (120 COBOL/BMS)</option>
                   <option value="Enterprise Tier 2">Enterprise Tier 2 (350 COBOL/Batch)</option>
                   <option value="Professional">Professional (50 Screens)</option>
                   <option value="Starter Pilot">Starter Pilot (20 Screens)</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>

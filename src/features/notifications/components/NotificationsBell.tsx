@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -5,7 +6,6 @@ import {
   Bell,
   Building2,
   CheckCheck,
-  ChevronDown,
   Cpu,
   CreditCard,
   Download,
@@ -335,23 +335,20 @@ export const NotificationsBell: React.FC = () => {
                 </button>
               </div>
 
-              <div className="relative">
-                <select
-                  aria-label="Filter notifications by category"
-                  value={categoryFilter}
-                  onChange={(e) =>
-                    setCategoryFilter(e.target.value as 'ALL' | NotificationCategory)
-                  }
-                  className="appearance-none h-7 pl-2.5 pr-7 text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-focus cursor-pointer"
-                >
-                  {CATEGORY_FILTERS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3 h-3 text-[#64748B] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
+              <NativeSelect
+                aria-label="Filter notifications by category"
+                value={categoryFilter}
+                onChange={(e) =>
+                  setCategoryFilter(e.target.value as 'ALL' | NotificationCategory)
+                }
+                className="h-7 pl-2.5 text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-focus cursor-pointer"
+              >
+                {CATEGORY_FILTERS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </NativeSelect>
             </div>
 
             <div className="max-h-[min(65vh,25rem)] overflow-y-auto divide-y divide-[#F1F5F9]">

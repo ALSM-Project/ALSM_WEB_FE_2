@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   AlertTriangle,
@@ -61,11 +62,21 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
               projs.map((p) => ({
                 id: p.id,
                 name: p.name,
+                organizationId: p.organizationId,
+                conversionType: p.conversionType,
+                assignedTeamLeadId: p.assignedTeamLeadId,
+                assignedTeamLeadName: p.assignedTeamLeadName,
                 assignedStaffId: p.assignedStaffId,
                 assignedStaffName: p.assignedStaffName,
                 status: p.status,
                 targetFramework: p.targetFramework,
                 partnerName: p.partnerName,
+                screensTotal: p.screensTotal,
+                screensCompleted: p.screensCompleted,
+                programsTotal: p.programsTotal,
+                programsCompleted: p.programsCompleted,
+                createdAt: p.createdAt,
+                lastUpdated: p.lastUpdated,
               })),
             );
           }
@@ -535,19 +546,20 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
             </label>
 
             {/* Standard Accessible Select with Options */}
-            <select
+            <NativeSelect
               id="elevation-role-select"
               value={selectedRoleCode}
               onChange={(e) => setSelectedRoleCode(e.target.value.toLowerCase())}
               disabled={!!myActiveRole || userHasPendingRequest}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             >
               {safeCatalog.map((r) => (
                 <option key={r.id} value={r.code.toLowerCase()}>
                   {r.name} ({r.code})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
 
             {/* Visual Options Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">

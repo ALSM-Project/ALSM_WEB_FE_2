@@ -1,0 +1,10 @@
+/* Only selects rendered by NativeSelect receive the shared indicator spacing. */
+.alsm-native-select > select {
+  appearance: none;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+}
+
+.alsm-native-select > select:disabled + svg {
+  opacity: 0.5;
+}

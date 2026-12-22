@@ -536,5 +536,37 @@ describe('Database-Driven Navigation & Role-Based Permissions', () => {
       // Demo Sandboxes scope tab should NOT be rendered
       expect(screen.queryByRole('button', { name: /Demo Sandboxes/i })).not.toBeInTheDocument();
     });
+
+    it('hides the Administration group for non-admin roles like TEAM_LEAD even when they hold users.view or roles.temporary.view', () => {
+      const page = (id: string, label: string, route: string, order: number, perms: string[]) => ({
+        id, key: id, label, icon: 'Folder', route, order, visibility: true, requiredPermissions: perms,
+      });
+      const group = (id: string, label: string, order: number, children: unknown[]) => ({
+        id, key: id, label, icon: 'Folder', route: null, order, visibility: true, requiredPermissions: [], children,
+      });
+
+      render(<NavInspector />, {
+        wrapper: setupTestContext(
+          ['teams.manage', 'users.view', 'roles.temporary.view'],
+          false,
+          ['TEAM_LEAD'],
+          [
+            group('web2_group_team_lead', 'Team Lead', 1, [
+              page('web2_tl_projects', 'Employee Allocation', '/team-lead/projects', 1, ['teams.manage']),
+              page('web2_tl_temp_roles', 'Temporary Roles', '/admin/temporary-roles', 2, ['roles.temporary.view']),
+            ]),
+            group('web2_group_administration', 'Administration', 2, [
+              page('web2_admin_users', 'User Accounts', '/admin/users', 1, ['users.view']),
+              page('web2_admin_temp_roles', 'Temporary Roles', '/admin/temporary-roles', 2, ['roles.temporary.view']),
+            ]),
+          ],
+        ),
+      });
+
+      expect(screen.getByTestId('group-web2_group_team_lead')).toBeInTheDocument();
+      expect(screen.getByText('Employee Allocation')).toBeInTheDocument();
+      expect(screen.queryByTestId('group-web2_group_administration')).not.toBeInTheDocument();
+      expect(screen.queryByText('User Accounts')).not.toBeInTheDocument();
+    });
   });
 });

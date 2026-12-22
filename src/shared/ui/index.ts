@@ -17,6 +17,8 @@ export * from './error';
 export * from './Input';
 export * from './NumericInput';
 export * from './Select';
+export * from './NativeSelect';
+export * from './DropdownChevron';
 export * from './Toggle';
 export * from './Tooltip';
 export * from './Badge';

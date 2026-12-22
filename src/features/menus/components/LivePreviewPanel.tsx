@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { navigationApi } from '@/features/navigation/api/navigation.api';
@@ -13,7 +14,7 @@ import { findMenuItemInTree } from '../utils/navigationTreeUtils';
 import { DynamicIcon } from '@/components/Sidebar/IconResolver';
 import { Card } from '@/shared/ui';
 
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo.webp';
 
 export interface RoleOption {
   value: string;
@@ -836,33 +837,35 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
                 Contract Type
               </label>
-              <select
+              <NativeSelect
                 value={previewContractType}
                 onChange={(e) => setPreviewContractType(e.target.value)}
-                className="w-full text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-1 focus:ring-focus font-medium"
+                wrapperClassName="block w-full"
+                className="text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-1 focus:ring-focus font-medium"
               >
                 <option value="ALL">All Contracts</option>
                 <option value="SELF_SERVICE">Platform-Based Modernization</option>
                 <option value="WE_CONVERT_FOR_YOU">Managed Modernization Services</option>
                 <option value="HYBRID">Hybrid</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
                 Preview Role
               </label>
-              <select
+              <NativeSelect
                 value={previewRole}
                 onChange={(e) => handleRoleChange(e.target.value)}
-                className="w-full text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#244A70] font-bold focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#244A70] font-bold focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 {(APP_ROLES[selectedApp] || []).map((r) => (
                   <option key={r.value} value={r.value}>
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
         </div>

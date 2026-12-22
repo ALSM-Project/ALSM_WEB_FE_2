@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
@@ -239,12 +240,13 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
         </div>
 
         <div>
-          <select
+          <NativeSelect
             aria-label="Filter projects by target stack"
             disabled={disabled}
             value={frameworkFilter}
             onChange={(e) => setFrameworkFilter(e.target.value)}
-            className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
+            wrapperClassName="block w-full"
+            className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
           >
             <option value="ALL">All Target Stacks</option>
             {frameworkOptions.map((fw) => (
@@ -252,16 +254,17 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
                 {fw}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
 
         <div>
-          <select
+          <NativeSelect
             aria-label="Filter projects by status"
             disabled={disabled}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
+            wrapperClassName="block w-full"
+            className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
           >
             <option value="ALL">All Statuses</option>
             {statusOptions.map((st) => (
@@ -269,21 +272,22 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
                 {st}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
 
         {hasAssignedScope && (
           <div>
-            <select
+            <NativeSelect
               aria-label="Filter projects by assignment"
               disabled={disabled}
               value={assignmentFilter}
               onChange={(e) => setAssignmentFilter(e.target.value as 'ALL' | 'ASSIGNED')}
-              className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
+              wrapperClassName="block w-full"
+              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
             >
               <option value="ALL">All Projects</option>
               <option value="ASSIGNED">Assigned to Me</option>
-            </select>
+            </NativeSelect>
           </div>
         )}
       </div>

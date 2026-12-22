@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -417,7 +418,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-xs text-slate-600">
                   <div className="flex items-center gap-2">
                     <span>Rows:</span>
-                    <select
+                    <NativeSelect
                       value={itemPageSize}
                       onChange={(e) => setItemPageSize(Number(e.target.value))}
                       className="bg-white border border-slate-200 rounded px-2 py-0.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-focus"
@@ -426,7 +427,7 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                       <option value={10}>10</option>
                       <option value={20}>20</option>
                       <option value={50}>50</option>
-                    </select>
+                    </NativeSelect>
                     <span className="text-slate-400">|</span>
                     <span>
                       Showing <strong className="font-semibold text-slate-900">{itemStartIndex + 1}</strong> to{' '}
