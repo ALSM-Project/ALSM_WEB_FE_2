@@ -29,11 +29,34 @@ interface ErrorBody {
   message?: unknown;
 }
 
+async function readBlobText(blob: Blob): Promise<string> {
+  if (typeof blob.text === 'function') {
+    return blob.text();
+  }
+  if (typeof FileReader !== 'undefined') {
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+  }
+  if (typeof Response !== 'undefined') {
+    return new Response(blob).text();
+  }
+  return '';
+}
+
 /** A ZIP request (responseType "blob") gets its JSON error body back as a Blob. */
 async function readBody(data: unknown): Promise<ErrorBody | undefined> {
-  if (typeof Blob !== 'undefined' && data instanceof Blob) {
+  const isBlob =
+    (typeof Blob !== 'undefined' && data instanceof Blob) ||
+    (typeof data === 'object' &&
+      data !== null &&
+      (typeof (data as Blob).text === 'function' || Object.prototype.toString.call(data) === '[object Blob]'));
+  if (isBlob) {
     try {
-      return JSON.parse(await data.text()) as ErrorBody;
+      return JSON.parse(await readBlobText(data as Blob)) as ErrorBody;
     } catch {
       return undefined;
     }
