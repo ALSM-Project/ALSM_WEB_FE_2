@@ -115,35 +115,23 @@ export const ConversionItemReviewPage: React.FC = () => {
     try {
       setLoading(true);
 
-      const [proj, itm] = await Promise.all([
+      const [proj, itm, scr, jobs, mps] = await Promise.all([
         partnersApi.getProjectById(projectId).catch(() => null),
         partnersApi.getItemById(projectId, itemId).catch(() => null),
+        apiClient.get<any>(`/screens/${itemId}`).catch(() => null),
+        apiClient.get<ConversionJobDto[]>(`/projects/${projectId}/screens/${itemId}/conversions`).catch(() => [] as ConversionJobDto[]),
+        partnersApi.getFieldMappings(itemId).catch(() => null),
       ]);
       setProject(proj);
       setItem(itm);
-
-      // Fetch screen details from backend
-      let scr: any = null;
-      try {
-        scr = await apiClient.get<any>(`/screens/${itemId}`);
-        setScreenData(scr);
-      } catch {
-        // screen record might not be separate
-      }
+      if (scr) setScreenData(scr);
+      if (mps) setMappings(mps);
       const sourceName = itm?.sourceFile || itm?.name || scr?.name || itemId;
 
-      // Fetch latest conversion job for this screen
       let job: ConversionJobDto | null = null;
-      try {
-        const jobs = await apiClient.get<ConversionJobDto[]>(
-          `/projects/${projectId}/screens/${itemId}/conversions`
-        );
-        if (Array.isArray(jobs) && jobs.length > 0) {
-          job = jobs[0];
-          setLatestJob(job);
-        }
-      } catch {
-        // no job record
+      if (Array.isArray(jobs) && jobs.length > 0) {
+        job = jobs[0];
+        setLatestJob(job);
       }
 
       // Fallback: Check project conversions only for jobs matching this specific screen/item
@@ -181,13 +169,7 @@ export const ConversionItemReviewPage: React.FC = () => {
         }
       }
 
-      // Load field mappings & method mappings
-      try {
-        const mps = await partnersApi.getFieldMappings(itemId);
-        setMappings(mps);
-      } catch {
-        // mappings fallback
-      }
+      // Method / screen field mappings
 
       const isProg = itm?.type === 'PROGRAM' || scr?.sourceType === 'COBOL' || /\.(cbl|cob)$/i.test(sourceName);
       if (isProg) {

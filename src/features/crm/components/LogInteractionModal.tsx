@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { Button, Input, Modal } from '@/shared/ui';
 import { Phone, Mail, Users, FileText } from 'lucide-react';
@@ -115,10 +116,11 @@ export const LogInteractionModal: React.FC<LogInteractionModalProps> = ({
 
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Outcome</label>
-            <select
+            <NativeSelect
               value={outcome}
               onChange={(e) => setOutcome(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Connected with Decision Maker">Connected with Decision Maker</option>
               <option value="Demo Agreed">Demo Agreed</option>
@@ -126,7 +128,7 @@ export const LogInteractionModal: React.FC<LogInteractionModalProps> = ({
               <option value="Follow-up Requested">Follow-up Requested</option>
               <option value="Left Voicemail">Left Voicemail</option>
               <option value="Gatekeeper Refusal">Gatekeeper Refusal</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
 

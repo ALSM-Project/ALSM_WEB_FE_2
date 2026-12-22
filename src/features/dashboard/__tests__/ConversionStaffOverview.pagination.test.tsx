@@ -39,6 +39,8 @@ describe('ConversionStaffOverview Pagination Suite', () => {
     id: `proj-${i + 1}`,
     name: `Enterprise Modernization Project ${i + 1}`,
     status: 'IN_PROGRESS',
+    serviceType: 'MANAGED',
+    assignedStaffId: 'staff-1',
     targetFramework: 'React 19 + Tailwind',
     partnerName: `Partner Org ${i + 1}`,
     screensCompleted: i * 2,
@@ -88,5 +90,56 @@ describe('ConversionStaffOverview Pagination Suite', () => {
     expect(screen.getByText('Enterprise Modernization Project 1')).toBeInTheDocument();
     expect(screen.getByText('Enterprise Modernization Project 25')).toBeInTheDocument();
     expect(document.body.textContent).toMatch(/Showing 1–25 of 25/i);
+  });
+
+  it('shows only projects assigned to the current staff member and excludes unassigned or self-service projects', async () => {
+    (partnersApi.getProjects as any).mockResolvedValue([
+      {
+        id: 'proj-assigned',
+        name: 'Assigned Managed Project',
+        status: 'IN_PROGRESS',
+        serviceType: 'MANAGED',
+        assignedStaffId: 'staff-1',
+        targetFramework: 'React 19',
+        partnerName: 'Managed Partner',
+      },
+      {
+        id: 'proj-unassigned-draft',
+        name: 'Unassigned Draft Project',
+        status: 'DRAFT',
+        serviceType: 'MANAGED',
+        targetFramework: 'Spring Boot',
+        partnerName: 'Unassigned Org',
+      },
+      {
+        id: 'proj-other-staff',
+        name: 'Other Staff In Progress Project',
+        status: 'IN_PROGRESS',
+        serviceType: 'MANAGED',
+        assignedStaffId: 'staff-99',
+        targetFramework: 'React 19',
+        partnerName: 'Other Org',
+      },
+      {
+        id: 'proj-self-service',
+        name: 'Self Service Contract 1 Project',
+        status: 'IN_PROGRESS',
+        serviceType: 'SELF_SERVICE',
+        assignedStaffId: 'staff-1',
+        targetFramework: 'React 19',
+        partnerName: 'Self Service Org',
+      },
+    ]);
+
+    render(<ConversionStaffOverview />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(screen.getByText('Assigned Managed Project')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText('Unassigned Draft Project')).not.toBeInTheDocument();
+    expect(screen.queryByText('Other Staff In Progress Project')).not.toBeInTheDocument();
+    expect(screen.queryByText('Self Service Contract 1 Project')).not.toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/\(1\/1\)/);
   });
 });

@@ -1,8 +1,9 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { Modal, Button } from '@/shared/ui';
 import { PartnerProject } from '../types/partner.types';
 import { partnersApi } from '../api/partners.api';
-import { Shield, Users, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Shield, Users, CheckCircle2 } from 'lucide-react';
 
 interface AssignStaffModalProps {
   isOpen: boolean;
@@ -108,23 +109,19 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = ({
             <Shield className="w-3.5 h-3.5 text-[#244A70]" />
             <span>Assigned Team Lead (Supervision & Quality Sign-Off) *</span>
           </label>
-          <div className="relative">
-            <select
-              value={selectedLeadId}
-              onChange={(e) => setSelectedLeadId(e.target.value)}
-              disabled={loadingRoster}
-              className="w-full h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-8 outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
-            >
-              {teamLeads.map((lead) => (
-                <option key={lead.id} value={lead.id}>
-                  {lead.fullName} ({lead.email}) • {lead.activeWorkload} active projects
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#8491A3]">
-              <ChevronDown className="w-4 h-4" />
-            </div>
-          </div>
+          <NativeSelect
+            value={selectedLeadId}
+            onChange={(e) => setSelectedLeadId(e.target.value)}
+            disabled={loadingRoster}
+            wrapperClassName="block w-full"
+            className="h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
+          >
+            {teamLeads.map((lead) => (
+              <option key={lead.id} value={lead.id}>
+                {lead.fullName} ({lead.email}) • {lead.activeWorkload} active projects
+              </option>
+            ))}
+          </NativeSelect>
         </div>
 
         {/* Conversion Staff Engineer Selector */}
@@ -133,23 +130,19 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = ({
             <Users className="w-3.5 h-3.5 text-[#244A70]" />
             <span>Assigned Conversion Staff (AST Parser & Mapping Specialist) *</span>
           </label>
-          <div className="relative">
-            <select
-              value={selectedStaffId}
-              onChange={(e) => setSelectedStaffId(e.target.value)}
-              disabled={loadingRoster}
-              className="w-full h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-8 outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
-            >
-              {conversionStaff.map((staff) => (
-                <option key={staff.id} value={staff.id}>
-                  {staff.fullName} ({staff.email}) • {staff.activeWorkload} active scopes
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[#8491A3]">
-              <ChevronDown className="w-4 h-4" />
-            </div>
-          </div>
+          <NativeSelect
+            value={selectedStaffId}
+            onChange={(e) => setSelectedStaffId(e.target.value)}
+            disabled={loadingRoster}
+            wrapperClassName="block w-full"
+            className="h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
+          >
+            {conversionStaff.map((staff) => (
+              <option key={staff.id} value={staff.id}>
+                {staff.fullName} ({staff.email}) • {staff.activeWorkload} active scopes
+              </option>
+            ))}
+          </NativeSelect>
           <p className="text-[11px] text-[#8491A3] mt-1">
             Workload metrics indicate currently active projects assigned to each team member.
           </p>

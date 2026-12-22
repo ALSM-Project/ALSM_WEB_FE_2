@@ -5,7 +5,7 @@ import TeamReportLayout, { type ReportSelection } from '../components/TeamReport
 import { teamPerformanceService } from '../services/team-performance.service';
 
 function WorkloadReport({ team, days, userId }: ReportSelection) {
-  const report = useQuery({ queryKey: ['conversion-team-workload', userId, team.organizationId, team.id, days], queryFn: () => teamPerformanceService.workload(team, days), retry: false, staleTime: 0, gcTime: 0, refetchOnMount: 'always' });
+  const report = useQuery({ queryKey: ['conversion-team-workload', userId, team.organizationId, team.id, days], queryFn: () => teamPerformanceService.workload(team, days), retry: false, staleTime: 30_000 });
   if (report.isFetching) return <Card><p role="status">Loading assigned workload...</p></Card>;
   if (report.isError) return <Card><p role="alert">Unable to load workload: {conversionError(report.error)}</p></Card>;
   const data = report.data;

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import {
   Landmark,
@@ -106,7 +107,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
           </div>
 
           {/* Status Filter */}
-          <select
+          <NativeSelect
             value={queryParams.status || 'all'}
             onChange={(e) => onQueryChange({ status: e.target.value as any, cursor: undefined })}
             className="px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus"
@@ -114,10 +115,10 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
             <option value="inactive">Inactive Only</option>
-          </select>
+          </NativeSelect>
 
           {/* Currency Filter */}
-          <select
+          <NativeSelect
             value={queryParams.currency || ''}
             onChange={(e) => onQueryChange({ currency: e.target.value || undefined, cursor: undefined })}
             className="px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus"
@@ -128,7 +129,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
             <option value="EUR">EUR</option>
             <option value="JPY">JPY</option>
             <option value="SGD">SGD</option>
-          </select>
+          </NativeSelect>
 
           {/* Clear Filters Button */}
           {hasActiveFilters && (
@@ -420,7 +421,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
             {/* Page Size Selector */}
             <div className="flex items-center gap-1.5 ml-2 border-l border-slate-200 pl-3">
               <span className="text-slate-500">Per page:</span>
-              <select
+              <NativeSelect
                 value={pagination.limit}
                 onChange={(e) => onQueryChange({ limit: Number(e.target.value), cursor: undefined })}
                 className="bg-white border border-[#DCE3EC] rounded px-2 py-0.5 text-xs text-[#17263A] focus:outline-none focus:ring-1 focus:ring-focus"
@@ -428,7 +429,7 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
                 <option value={10}>10</option>
                 <option value={20}>20</option>
                 <option value={50}>50</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 

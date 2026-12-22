@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { env } from '@/shared/constants/env';
@@ -117,14 +118,18 @@ export const ConversationsPage: React.FC = () => {
     navigate(`/sales/leads/${result.leadId}`);
   };
 
-  const fetchConversations = async (autoSelectId?: string) => {
+  const fetchConversations = async (autoSelectId?: string, signal?: AbortSignal) => {
     try {
       setLoading(true);
-      const data = await conversationsApi.list({
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
-        search: searchTerm || undefined,
-        leadId: activeLeadIdParam || undefined,
-      });
+      const data = await conversationsApi.list(
+        {
+          status: statusFilter === 'ALL' ? undefined : statusFilter,
+          search: searchTerm || undefined,
+          leadId: activeLeadIdParam || undefined,
+        },
+        signal,
+      );
+      if (signal?.aborted) return;
       setConversations(data);
 
       if (data.length > 0) {
@@ -134,32 +139,41 @@ export const ConversationsPage: React.FC = () => {
           ? data.find((c) => c.id === activeConversation.id) || data[0]
           : data[0];
         setActiveConversation(toSelect);
-        loadMessages(toSelect.id);
+        void loadMessages(toSelect.id, signal);
       } else {
         setActiveConversation(null);
         setMessages([]);
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (signal?.aborted || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
       console.error('Failed to load conversations:', err);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   };
 
-  const loadMessages = async (conversationId: string) => {
+  const loadMessages = async (conversationId: string, signal?: AbortSignal) => {
     try {
       setMessagesLoading(true);
-      const msgs = await conversationsApi.listMessages(conversationId);
+      const msgs = await conversationsApi.listMessages(conversationId, signal);
+      if (signal?.aborted) return;
       setMessages(msgs);
-    } catch (err) {
+    } catch (err: any) {
+      if (signal?.aborted || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
       console.error('Failed to load messages:', err);
     } finally {
-      setMessagesLoading(false);
+      if (!signal?.aborted) {
+        setMessagesLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchConversations();
+    const controller = new AbortController();
+    void fetchConversations(undefined, controller.signal);
+    return () => controller.abort();
   }, [statusFilter, activeLeadIdParam]);
 
   useEffect(() => {
@@ -262,7 +276,13 @@ export const ConversationsPage: React.FC = () => {
           setWsConnected(false);
           wsRef.current = null;
           if (!isDisposed) {
-            reconnectTimer = setTimeout(connect, 3000);
+            const retryAttempt = (ws as unknown as { __retryCount?: number }).__retryCount ?? 0;
+            if (retryAttempt < 5) {
+              const delayMs = Math.min(30000, 3000 * Math.pow(2, retryAttempt));
+              reconnectTimer = setTimeout(() => {
+                if (!document.hidden && !isDisposed) connect();
+              }, delayMs);
+            }
           }
         };
 
@@ -274,10 +294,11 @@ export const ConversationsPage: React.FC = () => {
       }
     };
 
-    connect();
+    const initTimer = setTimeout(connect, 50);
 
     return () => {
       isDisposed = true;
+      clearTimeout(initTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (ws) ws.close();
       wsRef.current = null;
@@ -588,7 +609,7 @@ export const ConversationsPage: React.FC = () => {
               {/* Status Selector & Dossier Drawer Trigger */}
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-xs font-medium text-slate-600 hidden sm:inline">Status:</span>
-                <select
+                <NativeSelect
                   aria-label="Conversation status"
                   value={activeConversation.status}
                   onChange={(e) => handleStatusChange(e.target.value)}
@@ -598,7 +619,7 @@ export const ConversationsPage: React.FC = () => {
                   <option value="IN_PROGRESS">In Progress</option>
                   <option value="WAITING_ON_CUSTOMER">Waiting on Customer</option>
                   <option value="CLOSED">Closed</option>
-                </select>
+                </NativeSelect>
                 {!isWideHub && (
                   <button
                     type="button"

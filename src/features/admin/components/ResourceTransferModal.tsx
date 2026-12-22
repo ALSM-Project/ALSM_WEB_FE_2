@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { 
   ArrowRight, AlertCircle, CheckCircle2, 
@@ -161,11 +162,12 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
             New Assignee (Eligible Internal Staff) *
           </label>
           <div className="space-y-1.5">
-            <select
+            <NativeSelect
               value={selectedAssigneeId}
               onChange={(e) => setSelectedAssigneeId(e.target.value)}
               required
-              className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-medium text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-medium text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             >
               <option value="">Select single eligible successor assignee...</option>
               {eligibleCandidates.map((c) => {
@@ -178,7 +180,7 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
                   </option>
                 );
               })}
-            </select>
+            </NativeSelect>
 
             {selectedCandidate && (
               <div className={`p-2.5 rounded-xl border flex items-center justify-between text-xs ${
@@ -211,15 +213,16 @@ export const ResourceTransferModal: React.FC<ResourceTransferModalProps> = ({
             <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
               Reason for Transfer *
             </label>
-            <select
+            <NativeSelect
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
             >
               {COMMON_REASONS.map((r) => (
                 <option key={r} value={r}>{r}</option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div>
             <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">

@@ -18,7 +18,7 @@ export default function TeamReportLayout({ kind, children }: { kind: TeamKind; c
   const validPeriod = requestedDays === '7' || requestedDays === '30';
   const teamId = params.get('teamId') || '';
   const organizationId = params.get('organizationId') || undefined;
-  const teams = useQuery({ queryKey: ['managed-report-teams', user?.id, organizationId, kind], queryFn: () => teamPerformanceService.listTeams(kind, organizationId), enabled: canReport, retry: false, staleTime: 0, gcTime: 0, refetchOnMount: 'always' });
+  const teams = useQuery({ queryKey: ['managed-report-teams', user?.id, organizationId, kind], queryFn: () => teamPerformanceService.listTeams(kind, organizationId), enabled: canReport, retry: false, staleTime: 30_000 });
   const selected = teams.data?.find((team) => team.id === teamId && team.kind === kind && (!organizationId || team.organizationId === organizationId));
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params);

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -19,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { transferApprovalApi } from '../api/transfer-approval.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { PartnerProject } from '@/features/partners/types/partner.types';
@@ -66,8 +68,10 @@ const extractApiErrorMessage = (err: any, fallback: string): string => {
 
 export const CreateResourceTransferPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
 
-  const [projectsList, setProjectsList] = useState<PartnerProject[]>([]);
+  const [managedProjects, setManagedProjects] = useState<PartnerProject[]>([]);
   const [allProjectsRaw, setAllProjectsRaw] = useState<PartnerProject[]>([]);
   const [staffRoster, setStaffRoster] = useState<WorkforceEmployee[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -147,15 +151,11 @@ export const CreateResourceTransferPage: React.FC = () => {
         contractsList.forEach((c: any) => {
           const mode = (c?.serviceMode || '').toUpperCase();
           const type = (c?.contractType || '').toUpperCase();
-          const title = (c?.title || '').toUpperCase();
           const isType2 =
             mode === 'WE_CONVERT_FOR_YOU' ||
             mode === 'MANAGED' ||
             mode.includes('MANAGED') ||
-            type === 'MANAGED_CONVERSION_SOW' ||
-            type === 'ENTERPRISE_HYBRID_MSA' ||
-            title.includes('MANAGED MODERNIZATION') ||
-            title.includes('WE_CONVERT_FOR_YOU');
+            type === 'MANAGED_CONVERSION_SOW';
 
           if (isType2) {
             if (c.contractNumber) managedContractNumbers.add(c.contractNumber);
@@ -210,13 +210,21 @@ export const CreateResourceTransferPage: React.FC = () => {
             return { ...p, partnerName: resolvedPartner };
           })
           .filter((p: any) => {
-            // Strictly exclude personal workspaces
+            // Strictly exclude explicit self-service (Contract Type 1 / Platform) projects and personal workspaces
+            if (p.serviceType === 'SELF_SERVICE') return false;
+            if (
+              p.serviceMode === 'CUSTOMER_SELF_SERVICE' ||
+              p.serviceMode === 'SELF_SERVICE_CONVERSION' ||
+              p.serviceMode === 'SELF_SERVICE'
+            ) {
+              return false;
+            }
             if (p.partnerName === 'Personal Workspace' || p.partnerName?.toLowerCase().includes('personal')) {
               return false;
             }
 
-            // 1. Organization has the MANAGED MODERNIZATION SERVICES contract
-            if (p.organizationId && managedOrgIds.has(String(p.organizationId))) {
+            // 1. Explicitly tagged as MANAGED service type (Contract Type 2)
+            if (p.serviceType === 'MANAGED' || p.serviceMode === 'WE_CONVERT_FOR_YOU' || p.serviceMode === 'MANAGED') {
               return true;
             }
 
@@ -225,20 +233,21 @@ export const CreateResourceTransferPage: React.FC = () => {
               return true;
             }
 
-            // 3. Explicitly tagged as MANAGED service type
-            if (p.serviceType === 'MANAGED' || p.serviceMode === 'WE_CONVERT_FOR_YOU' || p.serviceMode === 'MANAGED') {
+            // 3. Organization has the MANAGED MODERNIZATION SERVICES contract
+            if (p.organizationId && managedOrgIds.has(String(p.organizationId))) {
               return true;
             }
 
-            // Fallback for isolated test environments where contracts/orgs are not mocked
+            // Fallback if contract list is not available (e.g. offline/restricted permissions)
             if (!hasContractContext) {
-              return true;
+              if (p.serviceType === 'MANAGED' || p.serviceMode === 'WE_CONVERT_FOR_YOU') return true;
+              if (p.contractNumber && !p.contractNumber.includes('SELF') && p.status !== 'DRAFT') return true;
             }
 
             return false;
           });
 
-        setProjectsList(managedOnly);
+        setManagedProjects(managedOnly);
       } catch (err: unknown) {
         console.error('Failed to load projects:', err);
         setErrorMsg('Failed to load projects roster. Please try again.');
@@ -249,6 +258,33 @@ export const CreateResourceTransferPage: React.FC = () => {
 
     fetchData();
   }, []);
+
+  // Scope projects to the Team Lead's assigned projects (Platform Admin sees all managed projects)
+  const projectsList = useMemo(() => {
+    if (isPlatformAdmin) return managedProjects;
+    if (!user) return [];
+    return managedProjects.filter((p) => {
+      if (
+        p.assignedTeamLeadId &&
+        (p.assignedTeamLeadId === user.id || String(p.assignedTeamLeadId) === String(user.id))
+      ) {
+        return true;
+      }
+      if (p.assignedTeamLeadName) {
+        const leadName = p.assignedTeamLeadName.toLowerCase().trim();
+        if (user.fullName) {
+          const uName = user.fullName.toLowerCase().trim();
+          if (leadName === uName || leadName.includes(uName) || uName.includes(leadName)) {
+            return true;
+          }
+        }
+        if (user.email && leadName.includes(user.email.toLowerCase().trim())) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }, [managedProjects, isPlatformAdmin, user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -545,11 +581,12 @@ export const CreateResourceTransferPage: React.FC = () => {
 
               {/* Department Filter */}
               <div>
-                <select
+                <NativeSelect
                   aria-label="Filter by department"
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -557,37 +594,39 @@ export const CreateResourceTransferPage: React.FC = () => {
                       {dept}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Specialization Filter */}
               <div>
-                <select
+                <NativeSelect
                   aria-label="Filter by specialization"
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   <option value="BMS">BMS / DSPF → React</option>
                   <option value="AST">AST Parser</option>
                   <option value="COBOL">COBOL → Java</option>
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Workload Capacity Filter */}
               <div>
-                <select
+                <NativeSelect
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e) => setWorkloadFilter(e.target.value as any)}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Light load ({workloadStats.light})</option>
                   <option value="MODERATE">Moderate load ({workloadStats.moderate})</option>
                   <option value="OVERLOADED">Overloaded ({workloadStats.overloaded})</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
@@ -734,7 +773,7 @@ export const CreateResourceTransferPage: React.FC = () => {
               <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
                 <div className="flex items-center gap-2">
                   <span>Rows per page:</span>
-                  <select
+                  <NativeSelect
                     aria-label="Staff rows per page"
                     value={staffPageSize}
                     onChange={(e) => setStaffPageSize(Number(e.target.value))}
@@ -743,7 +782,7 @@ export const CreateResourceTransferPage: React.FC = () => {
                     <option value={6}>6</option>
                     <option value={10}>10</option>
                     <option value={20}>20</option>
-                  </select>
+                  </NativeSelect>
                   <span className="text-slate-300">|</span>
                   <span>
                     Showing {filteredStaffRoster.length > 0 ? (safeStaffPage - 1) * staffPageSize + 1 : 0} to{' '}
@@ -822,19 +861,20 @@ export const CreateResourceTransferPage: React.FC = () => {
               <label htmlFor="reason-select" className="text-xs font-bold text-[#17263A] block mb-1.5">
                 Transfer Reason *
               </label>
-              <select
+              <NativeSelect
                 id="reason-select"
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] outline-none focus:ring-2 focus:ring-focus/15"
+                wrapperClassName="block w-full"
+                className="px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] outline-none focus:ring-2 focus:ring-focus/15"
               >
                 <option value="Workload Balancing">Workload Balancing</option>
                 <option value="Offboarding">Offboarding</option>
                 <option value="Leave of Absence">Leave of Absence</option>
                 <option value="Skill Alignment">Skill Alignment</option>
                 <option value="Other">Other</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="border-l-2 border-[#244A70] pl-3.5 py-1 text-xs">

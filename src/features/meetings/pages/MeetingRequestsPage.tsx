@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -666,10 +667,11 @@ export const MeetingRequestsPage: React.FC = () => {
 
           {/* 2. Meeting Type */}
           <div>
-            <select
+            <NativeSelect
               value={consultationType}
               onChange={(e) => { setConsultationType(e.target.value); setCursor(undefined); }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Meeting Types</option>
               {Array.isArray(consultationTypes) && consultationTypes.map((t) => (
@@ -677,7 +679,7 @@ export const MeetingRequestsPage: React.FC = () => {
                   {t.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* 3. Sales Representative */}
@@ -693,22 +695,23 @@ export const MeetingRequestsPage: React.FC = () => {
 
           {/* 4. Priority */}
           <div>
-            <select
+            <NativeSelect
               value={priority}
               onChange={(e) => { setPriority(e.target.value as MeetingPriority | ''); setCursor(undefined); }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Priorities</option>
               <option value="URGENT">Urgent</option>
               <option value="HIGH">High</option>
               <option value="MEDIUM">Medium</option>
               <option value="LOW">Low</option>
-            </select>
+            </NativeSelect>
           </div>
 
           {/* 5. Sort By */}
           <div>
-            <select
+            <NativeSelect
               value={`${sortBy}-${sortOrder}`}
               onChange={(e) => {
                 const [sb, so] = e.target.value.split('-');
@@ -716,13 +719,14 @@ export const MeetingRequestsPage: React.FC = () => {
                 setSortOrder(so as 'asc' | 'desc');
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
-              <option value="createdAt-desc">Newest Created</option>
-              <option value="createdAt-asc">Oldest Created</option>
+              <option value="createdAt-desc">Newest to Oldest</option>
+              <option value="createdAt-asc">Oldest to Newest</option>
               <option value="scheduledStartTime-asc">Nearest Meeting</option>
               <option value="priority-desc">Highest Priority</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
 
@@ -929,7 +933,7 @@ export const MeetingRequestsPage: React.FC = () => {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
                 <span>Rows per page:</span>
-                <select
+                <NativeSelect
                   value={limit}
                   onChange={(e) => {
                     setLimit(Number(e.target.value));
@@ -943,7 +947,7 @@ export const MeetingRequestsPage: React.FC = () => {
                   <option value={25}>25</option>
                   <option value={50}>50</option>
                   <option value={100}>100</option>
-                </select>
+                </NativeSelect>
               </div>
               <span className="text-slate-300">|</span>
               <span>

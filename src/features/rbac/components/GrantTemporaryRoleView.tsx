@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search,
@@ -477,7 +478,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
             >
               Target Internal Staff User *
             </label>
-            <select
+            <NativeSelect
               id="target-staff-combobox"
               required
               value={targetUserId}
@@ -504,7 +505,8 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   setSelectedStaff(null);
                 }
               }}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
             >
               <option value="">Select an eligible staff member...</option>
               {(staffList.length > 0 ? staffList : existingUsers).map((u) => (
@@ -512,7 +514,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                   {u.fullName} ({u.email})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Filter Toolbar for Directory */}
@@ -539,13 +541,14 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={departmentFilter}
                   onChange={(e) => {
                     setDepartmentFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -553,17 +556,18 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                       {dept}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={roleFilter}
                   onChange={(e) => {
                     setRoleFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Roles</option>
                   {roleOptions.map((r) => (
@@ -571,38 +575,40 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                       {r}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={accountStatusFilter}
                   onChange={(e) => {
                     setAccountStatusFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
                   <option value="LOCKED">Locked</option>
                   <option value="DEACTIVATED">Deactivated</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
-                <select
+                <NativeSelect
                   value={eligibilityFilter}
                   onChange={(e) => {
                     setEligibilityFilter(e.target.value);
                     setCursor(undefined);
                   }}
-                  className="w-full h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Eligibility</option>
                   <option value="ELIGIBLE">Eligible Only</option>
                   <option value="INELIGIBLE">Ineligible</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </div>
@@ -843,17 +849,18 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
             </label>
 
             {/* Standard Accessible Select with Options */}
-            <select
+            <NativeSelect
               value={selectedRoleCode}
               onChange={(e) => setSelectedRoleCode(e.target.value.toLowerCase())}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             >
               {safeCatalog.map((r) => (
                 <option key={r.id} value={r.code.toLowerCase()}>
                   {r.name} ({r.code})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
 
             {/* Visual Options Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">

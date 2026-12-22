@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { formatVnd } from '@/shared/utils/currency';
 import {
@@ -123,7 +124,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
           {/* Date Range */}
           <div className="flex items-center gap-1.5 text-xs">
             <span className="text-slate-600">Period:</span>
-            <select
+            <NativeSelect
               aria-label="Period Filter"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
@@ -133,13 +134,13 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
               <option value="30D">Last 30 Days</option>
               <option value="90D">Last 90 Days</option>
               <option value="YTD">Year to Date (2026)</option>
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Team Member */}
           <div className="flex items-center gap-1.5 text-xs">
             <span className="text-slate-600">Representative:</span>
-            <select
+            <NativeSelect
               aria-label="Representative Filter"
               value={teamMember}
               onChange={(e) => setTeamMember(e.target.value)}
@@ -151,7 +152,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
                   {name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         </div>
       </div>
@@ -286,7 +287,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
                   : val;
 
               return (
-                <div key={rep.repId} className="space-y-1.5">
+                <div key={`${rep.repId}-${rep.repEmail}`} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-[#17263A]">{rep.repName}</span>
@@ -378,7 +379,7 @@ export const SalesTeamPerformanceView: React.FC<Props> = ({
                     : (rep.conversionRate - (data?.teamConversionRate ?? 0));
                   const isPositive = diff >= 0;
                   return (
-                    <tr key={rep.repId} className="hover:bg-[#F9FAFB] transition-colors">
+                    <tr key={`${rep.repId}-${rep.repEmail}`} className="hover:bg-[#F9FAFB] transition-colors">
                       <td className="px-4 py-3.5 font-medium text-[#17263A]">
                         <div className="font-semibold">{rep.repName}</div>
                         <div className="text-xs text-slate-600 font-normal">{rep.repEmail}</div>

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Plus, RefreshCw, XCircle } from 'lucide-react';
@@ -151,9 +152,9 @@ export const ContractTemplateAdminPage: React.FC = () => {
           </div>
           {selectedTemplateId && (
             <label className="block text-xs font-medium text-slate-700">Template to version
-              <select value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
+              <NativeSelect value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)} wrapperClassName="block mt-1 w-full" className="rounded-lg border px-3 py-2 text-sm">
                 {latestVersions.map((row) => <option key={row.templateId} value={row.templateId}>{row.title} · latest v{row.versionNumber} ({row.status})</option>)}
-              </select>
+              </NativeSelect>
             </label>
           )}
           {selectedLatest?.status === 'DRAFT' && <p role="status" className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">This template has a pending draft. Approve or reject it before creating another version.</p>}
@@ -162,9 +163,9 @@ export const ContractTemplateAdminPage: React.FC = () => {
               <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" />
             </label>
             <label className="text-xs font-medium text-slate-700">Language
-              <select value={locale} onChange={(event) => setLocale(event.target.value as typeof locale)} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
+              <NativeSelect value={locale} onChange={(event) => setLocale(event.target.value as typeof locale)} wrapperClassName="block mt-1 w-full" className="rounded-lg border px-3 py-2 text-sm">
                 <option value="vi">Vietnamese</option><option value="en">English</option><option value="vi-en">Bilingual</option>
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <div className="space-y-3">

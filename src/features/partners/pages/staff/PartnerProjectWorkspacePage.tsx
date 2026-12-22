@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
@@ -836,10 +837,11 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
             </div>
 
             <div className="flex items-center space-x-3 w-full sm:w-auto">
-              <select
+              <NativeSelect
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-8 bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] text-xs font-semibold rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-focus w-full sm:w-auto"
+                wrapperClassName="block w-full sm:w-auto sm:inline-grid"
+                className="h-8 bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] text-xs font-semibold rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 <option value="ALL">Status: All</option>
                 <option value="READY">Ready / Pending</option>
@@ -847,7 +849,7 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
                 <option value="COMPLETED">Completed</option>
                 <option value="ATTENTION">Needs Review / Warnings</option>
                 <option value="FAILED">Failed</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 
@@ -1560,16 +1562,17 @@ PROCEDURE DIVISION.
 
               <div>
                 <label className="text-xs font-bold text-[#17263A] block mb-1">File Classification</label>
-                <select
+                <NativeSelect
                   value={wfCategory}
                   onChange={(e) => setWfCategory(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
                 >
                   <option value="WORKING_DRAFT">Working Draft</option>
                   <option value="INTERMEDIATE_CODE">Intermediate Code / Conversion Script</option>
                   <option value="ANALYSIS_DOC">Technical Analysis Document</option>
                   <option value="INTERNAL_NOTE">Internal Progress Note</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
@@ -1665,10 +1668,11 @@ PROCEDURE DIVISION.
 
                 <div>
                   <label className="text-xs font-bold text-[#17263A] block mb-1">Package Type</label>
-                  <select
+                  <NativeSelect
                     value={delivPackageType}
                     onChange={(e) => setDelivPackageType(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
+                    wrapperClassName="block w-full"
+                    className="px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
                   >
                     <option value="FULL_MODERNIZATION_PACKAGE">Full Modernization Package</option>
                     <option value="DATA_MIGRATION_PACKAGE">Full Modernization Bundle (Source, Schema &amp; Data)</option>
@@ -1676,7 +1680,7 @@ PROCEDURE DIVISION.
                     <option value="BACKEND_SERVICES">Spring Boot 3 Java</option>
                     <option value="VALIDATION_REPORT">AST Validation Report</option>
                     <option value="TECHNICAL_REPORT">Technical Architecture Documentation</option>
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
 

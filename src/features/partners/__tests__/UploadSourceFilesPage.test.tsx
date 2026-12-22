@@ -189,7 +189,7 @@ describe('UploadSourceFilesPage (UC-46)', () => {
 
     report(40);
     await waitFor(() =>
-      expect(screen.getByRole('progressbar', { name: 'Overall upload progress' })).toHaveAttribute('aria-valuenow', '40'),
+      expect(screen.getByRole('progressbar', { name: 'File transfer progress' })).toHaveAttribute('aria-valuenow', '40'),
     );
     expect(screen.getByRole('progressbar', { name: 'Upload progress for LOGIN.bms' })).toHaveAttribute(
       'aria-valuenow',

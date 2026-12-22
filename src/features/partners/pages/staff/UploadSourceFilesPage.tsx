@@ -27,6 +27,7 @@ import {
   newClientId,
   runResilientBatchUpload,
   type ResilientFileStatus,
+  type UploadSessionState,
 } from '../../utils/resilientUpload';
 
 interface WebkitFileSystemEntry {
@@ -154,6 +155,7 @@ export const UploadSourceFilesPage: React.FC = () => {
   const [rejections, setRejections] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<SourceUploadResult | null>(null);
+  const [backgroundSession, setBackgroundSession] = useState<UploadSessionState | null>(null);
   const idCounter = useRef(0);
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
@@ -161,6 +163,11 @@ export const UploadSourceFilesPage: React.FC = () => {
 
   useEffect(() => {
     if (!projectId) return;
+    if (typeof partnersApi.getActiveUploadSession === 'function') {
+      partnersApi.getActiveUploadSession(projectId).then((s) => {
+        if (s) setBackgroundSession(s);
+      }).catch(() => {});
+    }
     partnersApi
       .getProjectById(projectId)
       .then((p) => {
@@ -171,6 +178,25 @@ export const UploadSourceFilesPage: React.FC = () => {
         setLoading(false);
       });
   }, [projectId]);
+
+  useEffect(() => {
+    if (!projectId || !backgroundSession?.sessionId) return;
+    if (backgroundSession.status !== 'PROCESSING' && backgroundSession.status !== 'UPLOADING') return;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      try {
+        const next = await partnersApi.getUploadSession(projectId, backgroundSession.sessionId);
+        if (!cancelled) setBackgroundSession(next);
+      } catch {
+        // retry on next interval
+      }
+    }, 2000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [projectId, backgroundSession?.sessionId, backgroundSession?.status]);
 
   useEffect(() => () => clearTimeout(redirectTimer.current), []);
 
@@ -372,6 +398,9 @@ export const UploadSourceFilesPage: React.FC = () => {
           );
         },
         onOverallProgress: setOverallProgress,
+        onBackgroundSessionUpdate: (session) => {
+          setBackgroundSession(session);
+        },
         onBatchSucceeded: (batchRes) => {
           batchRes.registered?.forEach((r) => registeredAll.add(r));
           batchRes.ignoredEntries?.forEach((i) => ignoredAll.add(i));
@@ -635,24 +664,55 @@ export const UploadSourceFilesPage: React.FC = () => {
           </div>
 
           {(uploading || result) && (
-            <div className="px-4 pt-3">
-              <div className="flex justify-between text-[11px] font-semibold text-[#8491A3] mb-1">
-                <span>Overall progress</span>
-                <span>{overallProgress}%</span>
-              </div>
-              <div
-                role="progressbar"
-                aria-label="Overall upload progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={overallProgress}
-                className="h-2 rounded-full bg-[#DCE3EC] overflow-hidden"
-              >
+            <div className="px-4 pt-3 space-y-2.5">
+              <div>
+                <div className="flex justify-between text-[11px] font-semibold text-[#8491A3] mb-1">
+                  <span>File Transfer Progress</span>
+                  <span>{overallProgress}%</span>
+                </div>
                 <div
-                  className="h-full bg-[#244A70] transition-all"
-                  style={{ width: `${overallProgress}%` }}
-                />
+                  role="progressbar"
+                  aria-label="File transfer progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={overallProgress}
+                  className="h-2 rounded-full bg-[#DCE3EC] overflow-hidden"
+                >
+                  <div
+                    className="h-full bg-[#244A70] transition-all"
+                    style={{ width: `${overallProgress}%` }}
+                  />
+                </div>
               </div>
+              {backgroundSession?.summary && (
+                <div className="pt-1 border-t border-[#E5EAF0]">
+                  <div className="flex justify-between text-[11px] font-semibold text-[#17263A] mb-1">
+                    <span>Background Processing Progress ({backgroundSession.status.replace('_', ' ')})</span>
+                    <span>{backgroundSession.summary.processingPercent}%</span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label="Background processing progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={backgroundSession.summary.processingPercent}
+                    className="h-2 rounded-full bg-[#DCE3EC] overflow-hidden"
+                  >
+                    <div
+                      className="h-full bg-emerald-600 transition-all"
+                      style={{ width: `${backgroundSession.summary.processingPercent}%` }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1.5 text-[11px] text-[#64748B]">
+                    <div>Total: <span className="font-bold text-[#17263A]">{backgroundSession.summary.totalFiles}</span></div>
+                    <div>Transferred: <span className="font-bold text-[#17263A]">{backgroundSession.summary.transferred}</span></div>
+                    <div>Queued: <span className="font-bold text-[#17263A]">{backgroundSession.summary.queued}</span></div>
+                    <div>Processing: <span className="font-bold text-blue-700">{backgroundSession.summary.processing}</span></div>
+                    <div>Ready: <span className="font-bold text-emerald-700">{backgroundSession.summary.ready}</span></div>
+                    <div>Failed: <span className="font-bold text-rose-700">{backgroundSession.summary.failed}</span></div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

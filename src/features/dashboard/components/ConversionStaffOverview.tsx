@@ -52,12 +52,28 @@ export const ConversionStaffOverview: React.FC = () => {
 
   const allProjects = Array.isArray(rawProjects) ? rawProjects : [];
 
-  // Filter projects assigned to this staff member
+  // Filter strictly to projects assigned to this staff member by Team Lead (exclude unassigned & self-service projects)
   const myProjects = useMemo(() => {
-    return allProjects.filter(
-      (p) => p.assignedStaffId === user?.id || !p.assignedStaffId || p.status === 'IN_PROGRESS'
-    );
-  }, [allProjects, user?.id]);
+    if (!user?.id) return [];
+    const currentUserId = String(user.id);
+    const currentUserFullName = (user.fullName || '').trim().toLowerCase();
+    const currentUserEmail = (user.email || '').trim().toLowerCase();
+
+    return allProjects.filter((p) => {
+      if (p.serviceType === 'SELF_SERVICE') return false;
+      if (p.assignedStaffId) {
+        return String(p.assignedStaffId) === currentUserId;
+      }
+      if (p.assignedStaffName) {
+        const assignedName = p.assignedStaffName.trim().toLowerCase();
+        return Boolean(
+          (currentUserFullName && assignedName === currentUserFullName) ||
+            (currentUserEmail && assignedName === currentUserEmail),
+        );
+      }
+      return false;
+    });
+  }, [allProjects, user?.id, user?.fullName, user?.email]);
 
   const activeProjects = useMemo(
     () => myProjects.filter((p) => p.status === 'IN_PROGRESS'),
@@ -121,7 +137,7 @@ export const ConversionStaffOverview: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0 self-start md:self-center flex-wrap">
             <button
               type="button"
-              onClick={() => navigate('/admin/temporary-roles')}
+              onClick={() => navigate('/admin/temporary-roles/request')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#DCE3EC] text-[#17263A] hover:bg-[#F4F7FB] transition-colors shadow-2xs cursor-pointer"
               title="Request Temporary Role"
             >
@@ -464,7 +480,9 @@ export const ConversionStaffOverview: React.FC = () => {
               ) : filteredProjects.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="align-middle py-8 text-center text-xs text-slate-600">
-                    No projects match the selected criteria.
+                    {myProjects.length === 0
+                      ? 'No projects have been assigned to you by a Team Lead yet.'
+                      : 'No projects match the selected criteria.'}
                   </td>
                 </tr>
               ) : (

@@ -71,16 +71,20 @@ vi.mock('../api/partners.api', () => ({
   },
 }));
 
+const authState = {
+  hasPermission: () => true,
+  user: { id: 'admin-01', name: 'Admin User', role: 'ADMIN', roles: ['ADMIN'] as string[] },
+};
+
 vi.mock('@/features/auth/hooks/useAuth', () => ({
-  useAuth: () => ({
-    hasPermission: () => true,
-    user: { id: 'admin-01', name: 'Admin User', role: 'ADMIN' },
-  }),
+  useAuth: () => authState,
 }));
 
 describe('PartnerProjectsPage - Partner Modernization Projects', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    authState.hasPermission = () => true;
+    authState.user = { id: 'admin-01', name: 'Admin User', role: 'ADMIN', roles: ['ADMIN'] };
     vi.mocked(partnersApi.getProjects).mockResolvedValue(mockProjects);
     vi.mocked(partnersApi.getPartners).mockResolvedValue(mockPartners);
   });
@@ -219,5 +223,51 @@ describe('PartnerProjectsPage - Partner Modernization Projects', () => {
     // Self-service and Personal Workspace must be strictly excluded
     expect(screen.queryByText('Self Service Internal Tool')).not.toBeInTheDocument();
     expect(screen.queryByText('Personal Sandbox Project')).not.toBeInTheDocument();
+  });
+
+  it('scopes Partner Projects strictly to Team Lead-assigned projects when logged in as CONVERSION_STAFF', async () => {
+    authState.user = {
+      id: 'staff-01',
+      name: 'Alex Mercer',
+      role: 'CONVERSION_STAFF',
+      roles: ['CONVERSION_STAFF'],
+    };
+
+    const staffMixedProjects: PartnerProject[] = [
+      ...mockProjects,
+      {
+        id: 'proj-unallocated-03',
+        name: 'Unallocated Enterprise Migration',
+        partnerId: 'partner-fnx-001',
+        partnerName: 'Fintech Nexus International',
+        organizationId: 'org-fnx-prod',
+        conversionType: 'BMS_DSPF_TO_FRONTEND',
+        targetFramework: 'React 19 + Tailwind CSS',
+        status: 'SUBMITTED',
+        serviceType: 'MANAGED',
+        screensTotal: 0,
+        screensCompleted: 0,
+        programsTotal: 0,
+        programsCompleted: 0,
+        createdAt: '2026-10-13T10:00:00Z',
+        lastUpdated: '2026-10-19T12:00:00Z',
+      },
+    ];
+
+    vi.mocked(partnersApi.getProjects).mockResolvedValue(staffMixedProjects);
+
+    render(
+      <MemoryRouter>
+        <PartnerProjectsPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Core Banking BMS to React Migration')).toBeInTheDocument();
+    });
+
+    // Projects assigned to other staff or unallocated must NOT be shown to CONVERSION_STAFF
+    expect(screen.queryByText('General Ledger COBOL to Java Batch')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unallocated Enterprise Migration')).not.toBeInTheDocument();
   });
 });

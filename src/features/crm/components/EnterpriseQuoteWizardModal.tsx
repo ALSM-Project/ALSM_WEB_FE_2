@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import {
   Building2,
@@ -291,10 +292,11 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Link with Existing Lead / Prospect
                 </label>
-                <select
+                <NativeSelect
                   value={leadId}
                   onChange={(e) => handleSelectLead(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 >
                   <option value="">-- Start fresh or choose existing lead --</option>
                   {leads.map((l) => (
@@ -302,7 +304,7 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                       {l.company || (l as any).companyName || l.contactName} ({l.email || (l as any).contactEmail}) - Stage: {l.stage}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             )}
 
@@ -550,16 +552,17 @@ export const EnterpriseQuoteWizardModal: React.FC<EnterpriseQuoteWizardModalProp
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Contract Duration (Months)
                 </label>
-                <select
+                <NativeSelect
                   value={durationMonths}
                   onChange={(e) => setDurationMonths(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs border border-[#DCE3EC] rounded-md outline-none focus:border-focus"
                 >
                   <option value={3}>3 Months (Quarterly Pilot)</option>
                   <option value={6}>6 Months (Modernization Phase 1)</option>
                   <option value={12}>12 Months (Annual Standard)</option>
                   <option value={24}>24 Months (Multi-year Enterprise)</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>

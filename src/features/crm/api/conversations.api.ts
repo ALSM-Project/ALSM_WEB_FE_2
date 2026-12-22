@@ -105,8 +105,11 @@ export interface CheckLeadStatusResult {
 }
 
 export const conversationsApi = {
-  list: (params?: { leadId?: string; status?: string; search?: string; channel?: string }): Promise<CrmConversationItem[]> =>
-    apiClient.get<CrmConversationItem[]>('/crm/conversations', { params }),
+  list: (
+    params?: { leadId?: string; status?: string; search?: string; channel?: string },
+    signal?: AbortSignal,
+  ): Promise<CrmConversationItem[]> =>
+    apiClient.get<CrmConversationItem[]>('/crm/conversations', { params, signal }),
 
   getById: (id: string): Promise<CrmConversationItem> =>
     apiClient.get<CrmConversationItem>(`/crm/conversations/${encodeURIComponent(id)}`),
@@ -123,8 +126,8 @@ export const conversationsApi = {
   updateStatus: (id: string, status: string): Promise<CrmConversationItem> =>
     apiClient.patch<CrmConversationItem>(`/crm/conversations/${encodeURIComponent(id)}/status`, { status }),
 
-  listMessages: (conversationId: string): Promise<CrmConversationMessageItem[]> =>
-    apiClient.get<CrmConversationMessageItem[]>(`/crm/conversations/${encodeURIComponent(conversationId)}/messages`),
+  listMessages: (conversationId: string, signal?: AbortSignal): Promise<CrmConversationMessageItem[]> =>
+    apiClient.get<CrmConversationMessageItem[]>(`/crm/conversations/${encodeURIComponent(conversationId)}/messages`, { signal }),
 
   postMessage: (
     conversationId: string,

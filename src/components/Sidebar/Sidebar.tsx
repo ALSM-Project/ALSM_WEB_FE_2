@@ -5,7 +5,7 @@ import { useNavigation } from '@/hooks/useNavigation';
 import { SidebarItem } from './SidebarItem';
 import { MenuItem } from '@/features/menus/types/menu';
 import { ChevronLeft, ChevronRight, LogOut, AlertTriangle, RefreshCw, Layers, X } from 'lucide-react';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo.webp';
 
 export interface SidebarUser {
   fullName?: string;

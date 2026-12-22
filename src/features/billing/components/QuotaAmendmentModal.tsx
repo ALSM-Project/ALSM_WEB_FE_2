@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { FileText, HardDrive, Monitor, ShieldCheck, X } from 'lucide-react';
 import { Button, toast, NumericInput, validateNumericDraft, type NumericDraft } from '@/shared/ui';
@@ -95,16 +96,17 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Amendment Category *
             </label>
-            <select
+            <NativeSelect
               value={amendmentType}
               onChange={(e) => setAmendmentType(e.target.value as any)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="CAPACITY_UPGRADE">Capacity Upgrade (Additional Screens Bundle)</option>
               <option value="ADDITIONAL_SCREENS">Ad-hoc Screen Quota Expansion</option>
               <option value="STORAGE_EXPANSION">Storage & Project Limit Expansion</option>
               <option value="CONTRACT_RENEWAL">Contract Renewal Quota Reset</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

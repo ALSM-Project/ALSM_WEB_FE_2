@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { Building2, Mail, Phone, Plus, User, X } from 'lucide-react';
 import { Button } from '@/shared/ui';
@@ -156,15 +157,16 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Customer Relationship Type
                 </label>
-                <select
+                <NativeSelect
                   value={customerType}
                   onChange={(e) => setCustomerType(e.target.value as CustomerType)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="PROSPECT">New Prospect (Lead Qualification)</option>
                   <option value="EXISTING_CUSTOMER">Existing Enterprise Customer</option>
                   <option value="PARTNER">Strategic Partner</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </div>
@@ -193,10 +195,11 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Consultation Type
                 </label>
-                <select
+                <NativeSelect
                   value={consultationType}
                   onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="SALES_SERVICE">Sales & Service Consultation</option>
                   <option value="LEGACY_MODERNIZATION">Legacy System Modernization Consultation</option>
@@ -204,23 +207,24 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                   <option value="ENTERPRISE_ARCHITECTURE">Enterprise Architecture Consultation</option>
                   <option value="CUSTOM_REQUIREMENTS">Custom Enterprise Requirements</option>
                   <option value="CONTRACT_PACKAGE">Contract & Service Package Consultation</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Priority
                 </label>
-                <select
+                <NativeSelect
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as MeetingPriority)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="LOW">Low</option>
                   <option value="MEDIUM">Medium</option>
                   <option value="HIGH">High</option>
                   <option value="URGENT">Urgent</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </div>
@@ -235,17 +239,18 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Legacy Architecture
                 </label>
-                <select
+                <NativeSelect
                   value={legacySystemType}
                   onChange={(e) => setLegacySystemType(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="IBM 3270 BMS">IBM 3270 BMS</option>
                   <option value="AS/400 DSPF">AS/400 DSPF</option>
                   <option value="COBOL CICS">COBOL CICS</option>
                   <option value="Unisys MAPPER">Unisys MAPPER</option>
                   <option value="Other Mainframe">Other Mainframe</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>

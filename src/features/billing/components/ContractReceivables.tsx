@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '@/services/api/apiClient';
 
@@ -62,13 +63,13 @@ export function ContractReceivables() {
     <form className="grid items-end gap-2 sm:grid-cols-3" onSubmit={event => { event.preventDefault(); void load(filters); }}>
       <label className="grid text-sm">Organization ID<input className={field} value={filters.organizationId} onChange={event => setFilters({ ...filters, organizationId: event.target.value })} /></label>
       <label className="grid text-sm">Contract ID<input className={field} value={filters.contractId} onChange={event => setFilters({ ...filters, contractId: event.target.value })} /></label>
-      <label className="grid text-sm">Contract type<select className={field} value={filters.serviceMode} onChange={event => setFilters({ ...filters, serviceMode: event.target.value })}>
+      <label className="grid text-sm">Contract type<NativeSelect className={field} value={filters.serviceMode} onChange={event => setFilters({ ...filters, serviceMode: event.target.value })}>
         <option value="">All types</option><option value="SELF_SERVICE_CONVERSION">Self-service</option><option value="WE_CONVERT_FOR_YOU">Managed</option><option value="HYBRID">Hybrid</option>
-      </select></label>
+      </NativeSelect></label>
       <label className="grid text-sm">Assigned sales staff ID<input className={field} value={filters.assignedSalesId} onChange={event => setFilters({ ...filters, assignedSalesId: event.target.value })} /></label>
-      <label className="grid text-sm">Payment status<select className={field} value={filters.state} onChange={event => setFilters({ ...filters, state: event.target.value })}>
+      <label className="grid text-sm">Payment status<NativeSelect className={field} value={filters.state} onChange={event => setFilters({ ...filters, state: event.target.value })}>
         <option value="">All issued payments</option><option value="UPCOMING">Upcoming</option><option value="ISSUED">Unpaid</option><option value="PARTIALLY_PAID">Partially paid</option><option value="PAID">Paid</option><option value="OVERDUE">Overdue</option>
-      </select></label>
+      </NativeSelect></label>
       <label className="grid text-sm">Due from<input className={field} type="date" value={filters.dueFrom} onChange={event => setFilters({ ...filters, dueFrom: event.target.value })} /></label>
       <label className="grid text-sm">Due to<input className={field} type="date" value={filters.dueTo} onChange={event => setFilters({ ...filters, dueTo: event.target.value })} /></label>
       <button className={action} disabled={loading}>Apply filters</button>
@@ -113,10 +114,10 @@ export function ContractReceivables() {
     </>}
     {selected && <div role="dialog" aria-label="Confirm transfer reconciliation" className="space-y-2 rounded border border-slate-300 p-3 text-sm">
       <h3 className="font-semibold">Reconcile transfer {selected.providerId} · {money(selected.amountVnd)}</h3>
-      <label className="grid">Scheduled payment request<select className={field} value={invoice} onChange={event => setInvoice(event.target.value)}>
+      <label className="grid">Scheduled payment request<NativeSelect className={field} value={invoice} onChange={event => setInvoice(event.target.value)}>
         <option value="">Select a payment request</option>{page?.rows.filter(row => row.allocatedVnd < row.amountVnd).map(row =>
           <option value={row._id} key={row._id}>{row.invoiceNumber} · {row.organizationName} · {money(row.amountVnd - row.allocatedVnd)} remaining</option>)}
-      </select></label>
+      </NativeSelect></label>
       <label className="grid">Reason<textarea className={field} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label>
       <button className={action} type="button" disabled={loading || !invoice || !reason.trim()} onClick={() => { void reconcile(); }}>Confirm allocation</button>
       <button className={`${action} ml-2`} type="button" onClick={() => setSelected(null)}>Cancel</button>

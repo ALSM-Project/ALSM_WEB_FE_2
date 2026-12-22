@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { GrantTemporaryRoleView } from '../components/GrantTemporaryRoleView';
 import { RequestTemporaryRoleView } from '../components/RequestTemporaryRoleView';
 import {
@@ -130,11 +131,16 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         partnersApi.getProjects().catch(() => []),
         workforceApi.getInternalStaff().catch(() => [] as WorkforceEmployee[]),
       ]);
-      setActiveRoles(actives);
-      setPendingRequests(history.filter((r) => r.status === 'PENDING'));
-      setHistoryRoles(history.filter((r) => r.status !== 'PENDING' && r.status !== 'ACTIVE'));
+      const safeActives = Array.isArray(actives) ? actives : [];
+      const safeHistory = Array.isArray(history) ? history : [];
+      const safeRoles = Array.isArray(allRoles) ? allRoles : [];
+      const safeUsers = Array.isArray(allUsers) ? allUsers : [];
+      const safeProjects = Array.isArray(projects) ? projects : [];
+      setActiveRoles(safeActives);
+      setPendingRequests(safeHistory.filter((r) => r.status === 'PENDING'));
+      setHistoryRoles(safeHistory.filter((r) => r.status !== 'PENDING' && r.status !== 'ACTIVE'));
       setRoles(
-        allRoles.filter(
+        safeRoles.filter(
           (r) => !PLATFORM_ADMIN_ROLE_IDS.has(String(r.id).toLowerCase()) && !PLATFORM_ADMIN_ROLE_IDS.has(String(r.key ?? '').toLowerCase()),
         ),
       );
@@ -156,7 +162,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         'VP_OF_SALES',
         'SYSTEM_ADMIN',
       ]);
-      const internalUsers = allUsers.filter((u) => {
+      const internalUsers = safeUsers.filter((u) => {
         if (u.isPlatformAdmin) return true;
         if (internalIds.has(u.id)) return true;
         const roles = (u.roles || []).map((r) => r.toUpperCase());
@@ -179,7 +185,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
         }
       }
       setUsers(internalUsers);
-      setProjectOptions(projects);
+      setProjectOptions(safeProjects);
     } catch (err: any) {
       console.error('Failed to load temporary roles:', err);
       setErrorMsg(err.message || 'Failed to load temporary role records');
@@ -1046,7 +1052,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#DCE3EC] text-xs">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-[#8491A3]">Role Filter:</span>
-                <select
+                <NativeSelect
                   value={historyRoleFilter}
                   onChange={(e) => {
                     setHistoryRoleFilter(e.target.value);
@@ -1058,7 +1064,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                   <option value="CONVERSION_STAFF">Conversion Staff</option>
                   <option value="TEAM_LEAD">Team Lead</option>
                   <option value="INTERNAL_SUPPORT">Internal Support</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div className="flex items-center gap-2">
@@ -1234,8 +1240,9 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
               <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                 Requested Role *
               </label>
-              <select
-                className="w-full px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
+              <NativeSelect
+                wrapperClassName="block w-full"
+                className="px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
                 value={requestRole}
                 onChange={(e) => setRequestRole(e.target.value)}
                 disabled={!!myActiveRole || userHasPendingRequest}
@@ -1255,14 +1262,15 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                     <option value="internal_support">Internal Support</option>
                   </>
                 )}
-              </select>
+              </NativeSelect>
             </div>
             <div>
               <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                 Requested Duration (Max 24h) *
               </label>
-              <select
-                className="w-full px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
+              <NativeSelect
+                wrapperClassName="block w-full"
+                className="px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
                 value={requestDuration}
                 onChange={(e) => setRequestDuration(parseInt(e.target.value))}
                 disabled={!!myActiveRole || userHasPendingRequest}
@@ -1270,7 +1278,7 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
                 {PREDEFINED_DURATIONS.map((h) => (
                   <option key={h} value={h}>{h} hours</option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
 
@@ -1459,21 +1467,22 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
               Approve Duration (Hours, Max 24h) *
             </label>
-            <select
+            <NativeSelect
               value={approveDuration}
               onChange={(e) => setApproveDuration(parseInt(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
+              wrapperClassName="block w-full"
+              className="px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
             >
               {PREDEFINED_DURATIONS.map((h) => (
                 <option key={h} value={h}>{h} hours</option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-[#DCE3EC]">
             <Button type="button" variant="outline" size="sm" onClick={() => setApproveTarget(null)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={approving} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button type="submit" variant="primary" size="sm" disabled={approving} className="bg-primary hover:bg-primary-hover text-white">
               {approving ? 'Approving...' : 'Authorize Elevation'}
             </Button>
           </div>

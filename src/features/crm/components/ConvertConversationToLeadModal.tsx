@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -306,16 +307,17 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">
                   Lead Priority
                 </label>
-                <select
+                <NativeSelect
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all font-semibold text-[#17263A] cursor-pointer"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all font-semibold text-[#17263A] cursor-pointer"
                 >
                   <option value="LOW">Low Priority</option>
                   <option value="MEDIUM">Medium Priority</option>
                   <option value="HIGH">High Priority</option>
                   <option value="URGENT">Urgent (Immediate)</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useId, useState } from 'react';
 import { formatDate } from '@/shared/utils/date';
 import { NumericInput, type NumericDraft } from '@/shared/ui/NumericInput';
@@ -38,12 +39,35 @@ function isInContractTerm(date: string, { effectiveDate, endDate }: ContractTerm
   return date >= effectiveDate && date <= endDate;
 }
 
+function addDaysIso(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+function previousFixedStage(stages: StageDraft[], index: number): { index: number; date: string } | null {
+  for (let i = index - 1; i >= 0; i--) {
+    if (stages[i].trigger === 'FIXED_DATE' && /^\d{4}-\d{2}-\d{2}$/.test(stages[i].paymentDate)) {
+      return { index: i, date: stages[i].paymentDate };
+    }
+  }
+  return null;
+}
+
 function scheduleDateError(draft: ScheduleDraft, term: ContractTerm) {
   if (!hasValidTerm(term)) return 'Set a valid start and end date in Contract Type.';
-  const invalidStage = draft.stages.findIndex(stage =>
-    stage.trigger === 'FIXED_DATE' && !isInContractTerm(stage.paymentDate, term));
-  return invalidStage < 0 ? null
-    : `Stage ${invalidStage + 1}: choose a due date between ${term.effectiveDate} and ${term.endDate}.`;
+  for (let i = 0; i < draft.stages.length; i++) {
+    const stage = draft.stages[i];
+    if (stage.trigger !== 'FIXED_DATE') continue;
+    if (!isInContractTerm(stage.paymentDate, term)) {
+      return `Stage ${i + 1}: choose a due date between ${term.effectiveDate} and ${term.endDate}.`;
+    }
+    const prev = previousFixedStage(draft.stages, i);
+    if (prev && stage.paymentDate <= prev.date) {
+      return `Stage ${i + 1}: due date must be after Stage ${prev.index + 1} (${prev.date}).`;
+    }
+  }
+  return null;
 }
 
 const STAGE_NAME_LIMIT = 120;
@@ -64,6 +88,37 @@ export function emptyStage(first = false): StageDraft {
 export function initialSchedule(): ScheduleDraft {
   return { mode: 'ONE_TIME', basis: 'PERCENT', stages: [{ ...emptyStage(true), value: '100', days: 3 }],
     graceDays: 0, reminders: '', restrictions: [] };
+}
+
+export function formatBasisPoints(bps: number): string {
+  const safe = Math.max(0, Math.round(bps));
+  const whole = Math.floor(safe / 100);
+  const frac = safe % 100;
+  return frac === 0 ? String(whole) : `${whole}.${String(frac).padStart(2, '0').replace(/0+$/, '')}`;
+}
+
+export function autoFillLastStage(stages: StageDraft[], basis: 'PERCENT' | 'AMOUNT', totalVnd: number): StageDraft[] {
+  if (stages.length < 2) return stages;
+  const prefix = stages.slice(0, -1);
+  const hasAnyInput = prefix.some(stage => stage.value.trim() !== '');
+  if (!hasAnyInput) return stages;
+
+  let lastValue = stages[stages.length - 1].value;
+  if (basis === 'PERCENT') {
+    const sumBps = prefix.reduce((sum, stage) => {
+      const bps = toBasisPoints(stage.value.trim());
+      return sum + (Number.isSafeInteger(bps) && bps >= 0 ? bps : 0);
+    }, 0);
+    lastValue = formatBasisPoints(Math.max(0, 10000 - sumBps));
+  } else if (Number.isSafeInteger(totalVnd) && totalVnd > 0) {
+    const sumVnd = prefix.reduce((sum, stage) => {
+      const amount = Number(stage.value.trim());
+      return sum + (Number.isSafeInteger(amount) && amount >= 0 ? amount : 0);
+    }, 0);
+    lastValue = String(Math.max(0, totalVnd - sumVnd));
+  }
+
+  return stages.map((stage, index) => (index === stages.length - 1 ? { ...stage, value: lastValue } : stage));
 }
 
 export function toBasisPoints(raw: string) {
@@ -140,13 +195,18 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones: 
 }) {
   const group = useId();
   const [visitedNames, setVisitedNames] = useState<Set<string>>(() => new Set());
-  const patch = (index: number, values: Partial<StageDraft>) => onChange({ ...draft,
-    stages: draft.stages.map((stage, row) => row === index ? { ...stage, ...values } : stage),
-  });
+  const patch = (index: number, values: Partial<StageDraft>) => {
+    const nextStages = draft.stages.map((stage, row) => row === index ? { ...stage, ...values } : stage);
+    const updatedStages = draft.mode !== 'ONE_TIME' && 'value' in values && index < nextStages.length - 1
+      ? autoFillLastStage(nextStages, draft.basis, totalVnd)
+      : nextStages;
+    onChange({ ...draft, stages: updatedStages });
+  };
   const move = (index: number, offset: number) => {
     const stages = [...draft.stages];
     [stages[index], stages[index + offset]] = [stages[index + offset], stages[index]];
-    onChange({ ...draft, stages });
+    const updatedStages = draft.mode !== 'ONE_TIME' ? autoFillLastStage(stages, draft.basis, totalVnd) : stages;
+    onChange({ ...draft, stages: updatedStages });
   };
   let allocated = 0n;
   const total = Number.isSafeInteger(totalVnd) && totalVnd > 0 ? BigInt(totalVnd) : 0n;
@@ -161,15 +221,15 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones: 
   return <section className="space-y-4 rounded-lg border border-slate-200 p-4">
     <h3 className="font-semibold text-slate-900">Payment Terms &amp; Schedule</h3>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label>Payment mode<select className={inputClass} value={draft.mode} onChange={event => {
+      <label>Payment mode<NativeSelect wrapperClassName="block w-full" className={inputClass} value={draft.mode === 'MILESTONE' ? 'INSTALLMENT' : draft.mode} onChange={event => {
         const mode = event.target.value as Mode;
         if (mode === 'ONE_TIME') onChange({ ...initialSchedule(), graceDays: draft.graceDays, reminders: draft.reminders, restrictions: draft.restrictions });
         else if (draft.mode === 'ONE_TIME') onChange({ ...draft, mode, stages: [{ ...draft.stages[0], value: '' }, emptyStage()] });
         else onChange({ ...draft, mode });
-      }}><option value="ONE_TIME">One-time payment</option><option value="INSTALLMENT">Installment payment</option><option value="MILESTONE">Milestone-based payment</option></select></label>
-      <label>Allocation method<select className={inputClass} value={draft.basis} disabled={draft.mode === 'ONE_TIME'} onChange={event => onChange({
+      }}><option value="ONE_TIME">One-time payment</option><option value="INSTALLMENT">Installment payment</option></NativeSelect></label>
+      <label>Allocation method<NativeSelect wrapperClassName="block w-full" className={inputClass} value={draft.basis} disabled={draft.mode === 'ONE_TIME'} onChange={event => onChange({
         ...draft, basis: event.target.value as ScheduleDraft['basis'], stages: draft.stages.map(stage => ({ ...stage, value: '' })),
-      })}><option value="PERCENT">Percentage</option><option value="AMOUNT">VND amount</option></select></label>
+      })}><option value="PERCENT">Percentage</option><option value="AMOUNT">VND amount</option></NativeSelect></label>
     </div>
     {draft.stages.some(stage => stage.trigger === 'FIXED_DATE') && <p id={`${group}-term`} className="text-xs text-slate-600">
       {hasValidTerm(term) ? <>
@@ -195,17 +255,33 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones: 
         {nameError && <p id={nameErrorId} className="mt-1 text-xs text-rose-700">{nameError}</p>}
       </div>
       <label>{draft.basis === 'PERCENT' ? 'Percentage (%)' : 'Amount (VND)'}<input className={inputClass} inputMode="decimal" disabled={draft.mode === 'ONE_TIME'} value={stage.value} onChange={event => patch(index, { value: event.target.value })} /></label>
-      <label>Payment condition<select className={inputClass} value={stage.trigger} onChange={event => {
+      <label>Payment condition<NativeSelect wrapperClassName="block w-full" className={inputClass} value={stage.trigger} onChange={event => {
         const trigger = event.target.value as Trigger;
         patch(index, { trigger, activation: trigger === 'SIGNED' });
       }}>
         {Object.entries(triggerLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
+      </NativeSelect></label>
       <label>Description<input className={inputClass} value={stage.description} onChange={event => patch(index, { description: event.target.value })} /></label>
-      {stage.trigger === 'FIXED_DATE' ? <label>Due date<input className={inputClass} type="date" value={stage.paymentDate}
-        min={term.effectiveDate} max={term.endDate} disabled={!hasValidTerm(term)} required
-        aria-describedby={`${group}-term`} aria-invalid={Boolean(stage.paymentDate && !isInContractTerm(stage.paymentDate, term))}
-        onChange={event => patch(index, { paymentDate: event.target.value })} /></label> :
+      {stage.trigger === 'FIXED_DATE' ? (() => {
+        const prev = previousFixedStage(draft.stages, index);
+        const minCandidate = prev ? addDaysIso(prev.date, 1) : term.effectiveDate;
+        const minDate = minCandidate > term.effectiveDate
+          ? (term.endDate && minCandidate > term.endDate ? term.endDate : minCandidate)
+          : term.effectiveDate;
+        const orderInvalid = Boolean(stage.paymentDate && prev && stage.paymentDate <= prev.date);
+        const rangeInvalid = Boolean(stage.paymentDate && !isInContractTerm(stage.paymentDate, term));
+        return (
+          <div>
+            <label>Due date<input className={`${inputClass} aria-[invalid=true]:border-rose-500`} type="date" value={stage.paymentDate}
+              min={minDate} max={term.endDate} disabled={!hasValidTerm(term)} required
+              aria-describedby={`${group}-term`} aria-invalid={orderInvalid || rangeInvalid}
+              onChange={event => patch(index, { paymentDate: event.target.value })} /></label>
+            {orderInvalid && prev && (
+              <p className="mt-1 text-xs text-rose-700">Must be after Stage {prev.index + 1} ({formatDate(`${prev.date}T00:00:00`)}).</p>
+            )}
+          </div>
+        );
+      })() :
         <NumericInput label="Days from condition" className={inputClass} integer min={0} required validateOnBlur value={stage.days} onValueChange={days => patch(index, { days })} />}
       <label><input type="checkbox" checked={stage.activation} onChange={event => patch(index, { activation: event.target.checked })} /> Required for activation</label>
       <label><input type="checkbox" checked={stage.delivery} onChange={event => patch(index, { delivery: event.target.checked })} /> Required for delivery</label>
@@ -213,11 +289,17 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones: 
       {draft.mode !== 'ONE_TIME' && <div className="flex gap-3 text-sm">
         <button type="button" disabled={index === 0} onClick={() => move(index, -1)}>Move up</button>
         <button type="button" disabled={index === draft.stages.length - 1} onClick={() => move(index, 1)}>Move down</button>
-        <button type="button" onClick={() => onChange({ ...draft, stages: draft.stages.filter((_, row) => row !== index) })}>Remove</button>
+        <button type="button" onClick={() => {
+          const remaining = draft.stages.filter((_, row) => row !== index);
+          onChange({ ...draft, stages: autoFillLastStage(remaining, draft.basis, totalVnd) });
+        }}>Remove</button>
       </div>}
     </fieldset>;
     })}
-    {draft.mode !== 'ONE_TIME' && <button type="button" className="text-sm font-semibold text-link" onClick={() => onChange({ ...draft, stages: [...draft.stages, emptyStage()] })}>Add payment stage</button>}
+    {draft.mode !== 'ONE_TIME' && <button type="button" className="text-sm font-semibold text-link" onClick={() => {
+      const nextStages = [...draft.stages, emptyStage()];
+      onChange({ ...draft, stages: autoFillLastStage(nextStages, draft.basis, totalVnd) });
+    }}>Add payment stage</button>}
     <p className="text-sm">Contract {total.toLocaleString()} VND · Allocated {distributed.toLocaleString()} VND · Unallocated {(total - distributed).toLocaleString()} VND</p>
     <div className="grid gap-3 sm:grid-cols-2">
       <NumericInput label="Grace period (days)" className={inputClass} integer min={0} required validateOnBlur value={draft.graceDays} onValueChange={graceDays => onChange({ ...draft, graceDays })} />

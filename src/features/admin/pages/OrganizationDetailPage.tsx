@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
@@ -697,9 +698,10 @@ export const OrganizationDetailPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="engagement-status" className="block text-xs font-semibold text-[#17263A] mb-1">Status</label>
-              <select
+              <NativeSelect
                 id="engagement-status"
-                className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+                wrapperClassName="block w-full"
+                className="text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={editStatus}
                 disabled={submitting}
                 onChange={(e) => setEditStatus(e.target.value as 'ACTIVE' | 'TRIAL' | 'SUSPENDED')}
@@ -707,13 +709,14 @@ export const OrganizationDetailPage: React.FC = () => {
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="TRIAL">TRIAL</option>
                 <option value="SUSPENDED">SUSPENDED</option>
-              </select>
+              </NativeSelect>
             </div>
             <div>
               <label htmlFor="engagement-type" className="block text-xs font-semibold text-[#17263A] mb-1">Engagement Type</label>
-              <select
+              <NativeSelect
                 id="engagement-type"
-                className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+                wrapperClassName="block w-full"
+                className="text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={editEngagement}
                 onChange={(e) => setEditEngagement(e.target.value)}
                 disabled={submitting}
@@ -725,7 +728,7 @@ export const OrganizationDetailPage: React.FC = () => {
                 <option value="Trial">Trial</option>
                 <option value="Enterprise Pilot">Enterprise Pilot</option>
                 <option value="Enterprise Production">Enterprise Production</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
 
@@ -859,7 +862,7 @@ export const OrganizationDetailPage: React.FC = () => {
                 <label htmlFor="aiPrivacyPolicy" className="block text-[11px] font-semibold text-[#17263A] mb-1">
                   AI Processing Policy
                 </label>
-                <select
+                <NativeSelect
                   id="aiPrivacyPolicy"
                   value={aiPrivacyPolicy}
                   onChange={(e) => {
@@ -871,11 +874,12 @@ export const OrganizationDetailPage: React.FC = () => {
                     }
                   }}
                   disabled={submitting}
-                  className="w-full text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+                  wrapperClassName="block w-full"
+                  className="text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 >
                   <option value="RULE_BASED_ONLY">RULE_BASED_ONLY (Zero external AI transmission)</option>
                   <option value="EXTERNAL_AI_ALLOWED">EXTERNAL_AI_ALLOWED (Sanitized & policy-gated)</option>
-                </select>
+                </NativeSelect>
               </div>
               <div className="flex items-center gap-2 pt-1">
                 <input

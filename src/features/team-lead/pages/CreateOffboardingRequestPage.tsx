@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -421,11 +422,12 @@ export const CreateOffboardingRequestPage: React.FC = () => {
             >
               Target Internal Staff User *
             </label>
-            <select
+            <NativeSelect
               id="target-staff-combobox"
               value={selectedUserId}
               onChange={(e) => handleSelectStaffId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
+              wrapperClassName="block w-full"
+              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
             >
               <option value="">Select an eligible staff member...</option>
               {staffRoster.map((u) => (
@@ -433,7 +435,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   {u.fullName} ({u.email}) — {u.activeWorkload} Active Project{u.activeWorkload === 1 ? '' : 's'}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Filter Toolbar for Directory */}
@@ -462,46 +464,49 @@ export const CreateOffboardingRequestPage: React.FC = () => {
 
               {/* Department Filter */}
               <div>
-                <select
+                <NativeSelect
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {DEPARTMENTS.map((dept) => (
                     <option key={dept} value={dept}>{dept}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Specialization Filter */}
               <div>
-                <select
+                <NativeSelect
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   {ALL_SPECIALIZATIONS.map((spec) => (
                     <option key={spec} value={spec}>{spec}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               {/* Workload Capacity Filter */}
               <div>
-                <select
+                <NativeSelect
                   id="workload-filter-select"
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e: any) => setWorkloadFilter(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                  wrapperClassName="block w-full"
+                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Available ({workloadStats.light})</option>
                   <option value="MODERATE">Optimal ({workloadStats.moderate})</option>
                   <option value="OVERLOADED">High ({workloadStats.overloaded})</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </div>
@@ -650,7 +655,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC] text-xs">
                     <div className="flex items-center gap-2 text-[11px] text-[#8491A3]">
                       <span>Rows per page:</span>
-                      <select
+                      <NativeSelect
                         value={pageSize}
                         onChange={(e) => setPageSize(Number(e.target.value))}
                         className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 outline-none"
@@ -659,7 +664,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                         <option value={6}>6</option>
                         <option value={10}>10</option>
                         <option value={20}>20</option>
-                      </select>
+                      </NativeSelect>
                       <span>|</span>
                       <span>
                         Showing {startIndex + 1} to {endIndex} of {filteredStaff.length} employees
@@ -802,10 +807,11 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 <label className="block text-sm font-semibold text-slate-800 mb-1.5">
                   Offboarding Type <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <NativeSelect
                   value={offboardingType}
                   onChange={(e) => setOffboardingType(e.target.value as OffboardingType)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
+                  wrapperClassName="block w-full"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
                 >
                   <option value="Resignation">Resignation (Employee Voluntary Departure)</option>
                   <option value="Contract Expiration">Contract Expiration (Fixed-term completed)</option>
@@ -813,7 +819,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                   <option value="Termination">Termination (Involuntary separation)</option>
                   <option value="Retirement">Retirement</option>
                   <option value="Other">Other</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
@@ -977,10 +983,11 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-4 py-3">
-                              <select
+                              <NativeSelect
                                 value={currentVal}
                                 onChange={(e) => handleProjectSuccessorChange(proj.id, e.target.value)}
-                                className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-focus focus:outline-none"
+                                wrapperClassName="block w-full max-w-xs"
+                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-focus focus:outline-none"
                               >
                                 <option value="">-- Inherit Proposed Successor --</option>
                                 {eligibleSuccessors.map((cand: any) => (
@@ -988,7 +995,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                                     {cand.fullName} ({cand.email})
                                   </option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </td>
                           </tr>
                         );
@@ -1018,11 +1025,12 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 <label className="block text-sm font-semibold text-slate-800 mb-1.5">
                   Proposed Primary Successor
                 </label>
-                <select
+                <NativeSelect
                   value={proposedSuccessorId}
                   onChange={(e) => setProposedSuccessorId(e.target.value)}
                   disabled={!selectedUserId || eligibleSuccessors.length === 0}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15 disabled:bg-slate-50 disabled:text-slate-400"
+                  wrapperClassName="block w-full"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15 disabled:bg-slate-50 disabled:text-slate-400"
                 >
                   <option value="">
                     {!selectedUserId
@@ -1036,7 +1044,7 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                       {s.fullName} ({s.email}) - {s.roles?.join(', ') || 'Staff'}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 <p className="text-xs text-slate-500 mt-1">
                   Responsible for receiving project handovers, documents, and ongoing responsibilities.
                 </p>
@@ -1063,16 +1071,17 @@ export const CreateOffboardingRequestPage: React.FC = () => {
                 <label className="block text-sm font-semibold text-slate-800 mb-1.5">
                   Documentation Status
                 </label>
-                <select
+                <NativeSelect
                   value={documentationStatus}
                   onChange={(e) => setDocumentationStatus(e.target.value as DocumentationStatus)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
+                  wrapperClassName="block w-full"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/15"
                 >
                   <option value="In Progress">In Progress (Documentation being prepared)</option>
                   <option value="Not Started">Not Started (Pending handover kickoff)</option>
                   <option value="Completed">Completed (All documentation uploaded)</option>
                   <option value="Not Required">Not Required (No specialized documentation)</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   PenTool,
@@ -887,15 +888,16 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
               <label className="block text-xs font-bold text-[#526071]">
                 Signing connection method:
               </label>
-              <select
+              <NativeSelect
                 value={signingMethod}
                 onChange={(e) => setSigningMethod(e.target.value as any)}
-                className="w-full h-9 px-2.5 text-xs rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:border-focus outline-none"
+                wrapperClassName="block w-full"
+                className="h-9 px-2.5 text-xs rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:border-focus outline-none"
               >
                 <option value="cloud_ca">Cloud CA / SmartCA Remote Signing (Automated API - Recommended)</option>
                 <option value="hsm">HSM Dedicated Hardware Server (High Volume)</option>
                 <option value="usb_token">USB Token PKCS#11 (Manual hardware device required)</option>
-              </select>
+              </NativeSelect>
             </div>
 
             {/* Test connection action */}

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -194,7 +195,7 @@ export const ServiceUsagePage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-slate-600">Capacity Filter:</span>
-          <select
+          <NativeSelect
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="h-8 px-2.5 text-xs border border-slate-200 rounded-md bg-white outline-none focus:border-focus"
@@ -203,7 +204,7 @@ export const ServiceUsagePage: React.FC = () => {
             <option value="ACTIVE">Normal Capacity</option>
             <option value="NEAR_CAPACITY">Near Limit (&ge; 80%)</option>
             <option value="EXCEEDED">At / Exceeded Quota</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
 

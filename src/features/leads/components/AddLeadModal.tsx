@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Building2, Mail, Phone, UserRound } from 'lucide-react';
 import { Modal } from '@/shared/ui';
@@ -240,30 +241,32 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
           <label className="block text-sm font-medium text-slate-800">
             Lead source
-            <select
+            <NativeSelect
               value={form.source}
               onChange={(event) => updateField('source', event.target.value as LeadSource)}
               disabled={submitting}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
+              wrapperClassName="block mt-1 w-full"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
             >
               {Object.entries(LEAD_SOURCE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
           <label className="block text-sm font-medium text-slate-800">
             Priority
-            <select
+            <NativeSelect
               value={form.priority}
               onChange={(event) => updateField('priority', event.target.value as LeadPriority)}
               disabled={submitting}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
+              wrapperClassName="block mt-1 w-full"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
             >
               {Object.entries(LEAD_PRIORITY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
           <label className="block text-sm font-medium text-slate-800">

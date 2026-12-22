@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, User, Layers } from 'lucide-react';
@@ -175,28 +176,30 @@ export const CreatePartnerPage: React.FC = () => {
                 <label htmlFor="engagement-tier-select" className="block text-xs font-semibold text-[#17263A] mb-1">
                   Engagement Model / SLA Tier
                 </label>
-                <select
+                <NativeSelect
                   id="engagement-tier-select"
                   value={engagementType}
                   onChange={(e) => setEngagementType(e.target.value)}
-                  className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Dedicated Modernization">Dedicated Modernization (4h SLA)</option>
                   <option value="Enterprise SLA">Enterprise SLA (2h SLA, 24/7 Priority)</option>
                   <option value="Trial Modernization Tier">Trial Modernization Tier (Pilot Evaluation)</option>
                   <option value="Standard Partner">Standard Partner (Next Business Day)</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <label htmlFor="assigned-specialist-select" className="block text-xs font-semibold text-[#17263A] mb-1">
                   Assign Lead Conversion Specialist
                 </label>
-                <select
+                <NativeSelect
                   id="assigned-specialist-select"
                   value={assignedStaff}
                   onChange={(e) => setAssignedStaff(e.target.value)}
-                  className="w-full text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="">Not assigned</option>
                   {staffOptions.map((m) => (
@@ -204,7 +207,7 @@ export const CreatePartnerPage: React.FC = () => {
                       {m.fullName} ({m.email})
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </div>

@@ -12,12 +12,14 @@ export interface ApiErrorResponse {
 // Audited Support reads are activities. Authentication recovery must not replay them.
 export interface ApiRequestConfig extends AxiosRequestConfig {
   skipAuthReplay?: boolean;
+  dedupe?: boolean;
 }
 
 class ApiClient {
   private instance: AxiosInstance;
   private onAuthFailure?: () => void;
   private onAccessDenied?: (message: string) => void;
+  private inflightGets = new Map<string, Promise<unknown>>();
 
   constructor() {
     this.instance = axios.create({
@@ -108,8 +110,60 @@ class ApiClient {
   }
 
   public async get<T>(url: string, config?: ApiRequestConfig): Promise<T> {
-    const res = await this.instance.get(url, config);
-    return res as unknown as T;
+    const canDedupe =
+      config?.dedupe !== false &&
+      !config?.skipAuthReplay &&
+      (!config?.responseType || config.responseType === 'json');
+
+    if (!canDedupe) {
+      const res = await this.instance.get(url, config);
+      return res as unknown as T;
+    }
+
+    const key = JSON.stringify([
+      tokenStore.epoch(),
+      tokenStore.getAccessToken() ? 'auth' : 'anon',
+      url,
+      config?.params ?? null,
+      config?.headers ?? null,
+    ]);
+
+    let shared = this.inflightGets.get(key) as Promise<T> | undefined;
+    if (!shared) {
+      // Do not pass a single caller's AbortSignal into the shared Axios call;
+      // individual callers handle cancellation on their own wrapper below.
+      const { signal: _callerSignal, dedupe: _dedupe, ...sharedConfig } = config ?? {};
+      shared = (this.instance.get(url, sharedConfig) as Promise<unknown>).finally(() => {
+        this.inflightGets.delete(key);
+      }) as Promise<T>;
+      this.inflightGets.set(key, shared);
+    }
+
+    const activeSignal = config?.signal;
+    if (!activeSignal) {
+      return shared;
+    }
+    if (activeSignal.aborted) {
+      return Promise.reject(new axios.Cancel('canceled'));
+    }
+
+    const targetPromise = shared;
+    return new Promise<T>((resolve, reject) => {
+      const onAbort = () => {
+        reject(new axios.Cancel('canceled'));
+      };
+      activeSignal.addEventListener?.('abort', onAbort, { once: true });
+      targetPromise.then(
+        (val) => {
+          activeSignal.removeEventListener?.('abort', onAbort);
+          resolve(val);
+        },
+        (err) => {
+          activeSignal.removeEventListener?.('abort', onAbort);
+          reject(err);
+        },
+      );
+    });
   }
 
   public async post<T>(url: string, data?: any, config?: ApiRequestConfig): Promise<T> {

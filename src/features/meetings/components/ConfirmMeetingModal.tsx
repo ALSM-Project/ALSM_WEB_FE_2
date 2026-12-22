@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { Button, Modal } from '@/shared/ui';
@@ -18,7 +19,8 @@ interface ConfirmMeetingModalProps {
   calendarConnected: boolean;
 }
 
-const fieldClass = 'mt-1.5 block w-full rounded-md border border-[#DCE3EC] bg-white px-3 py-2 text-sm text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/25';
+const fieldControlClass = 'rounded-md border border-[#DCE3EC] bg-white px-3 py-2 text-sm text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/25';
+const fieldClass = `mt-1.5 block w-full ${fieldControlClass}`;
 
 function localInputDateTime(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -92,13 +94,13 @@ export function ConfirmMeetingModal({
           </label>
         </div>
         <label className="block text-sm font-medium text-[#17263A]">Meeting platform
-          <select value={format} onChange={event => setFormat(event.target.value as MeetingFormat)} className={fieldClass}>
+          <NativeSelect value={format} onChange={event => setFormat(event.target.value as MeetingFormat)} wrapperClassName="mt-1.5 block w-full" className={fieldControlClass}>
             <option value="GOOGLE_MEET">Google Meet</option>
             <option value="TEAMS">Microsoft Teams</option>
             <option value="ZOOM">Zoom</option>
             <option value="PHONE">Phone conference</option>
             <option value="IN_PERSON">In person</option>
-          </select>
+          </NativeSelect>
         </label>
         {format === 'GOOGLE_MEET' && (calendarConnected ? (
           <label className="flex items-center gap-2 text-sm text-[#17263A]">

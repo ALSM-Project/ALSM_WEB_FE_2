@@ -414,4 +414,39 @@ describe('EnterpriseQuotesPage Executed Contracts Pagination Integration', () =>
       Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: originalWidth });
     }
   });
+
+  it('displays pending approval contracts in the Pending Approval tab for Admin review', async () => {
+    vi.mocked(crmApi.listQuotes).mockResolvedValue([]);
+    vi.mocked(crmApi.getLeads).mockResolvedValue([]);
+    vi.mocked(contractsApi.listContracts).mockResolvedValue({
+      items: [
+        {
+          ...mockContracts[0],
+          id: 'ctr-pending-1',
+          contractNumber: 'ALSM-CTR-2026-PEND',
+          title: 'Pending Review Enterprise SOW',
+          status: 'DRAFT',
+          lifecycleStatus: 'INTERNAL_REVIEW',
+          signingProcess: { providerSigningStatus: 'NOT_SIGNED', customerSigningStatus: 'NOT_SIGNED' },
+          createdAt: '2026-12-21T09:00:00.000Z',
+        },
+      ],
+      total: 1,
+    } as any);
+
+    render(
+      <MemoryRouter>
+        <EnterpriseQuotesPage />
+      </MemoryRouter>
+    );
+
+    const pendingTab = await screen.findByRole('tab', { name: /Pending Approval/i });
+    fireEvent.click(pendingTab);
+
+    await waitFor(() => {
+      expect(screen.getByText('ALSM-CTR-2026-PEND')).toBeInTheDocument();
+      expect(screen.getByText('Pending Review')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Review Details' })).toBeInTheDocument();
+    });
+  });
 });

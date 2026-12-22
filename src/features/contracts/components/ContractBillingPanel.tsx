@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { apiClient } from '@/services/api/apiClient';
 
@@ -47,7 +48,9 @@ export function ContractBillingPanel({ contractId, after }: {
   }, [base]);
   useEffect(() => {
     void refresh();
-    const interval = window.setInterval(() => { void refresh(); }, 15_000);
+    const interval = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 15_000);
     return () => window.clearInterval(interval);
   }, [refresh]);
   const submit = async () => {
@@ -131,9 +134,9 @@ export function ContractBillingPanel({ contractId, after }: {
     {overview.milestones.length > 0 && <div className="space-y-2">
       <h4 className="font-semibold">Project milestones</h4>
       {(overview.canManage || overview.canApproveMilestone) && overview.projects.length > 0 && <label className="block text-sm">Project
-        <select className="ml-2 rounded border border-slate-300 p-1" value={selectedProject || overview.projects[0]._id} onChange={event => setSelectedProject(event.target.value)}>
+        <NativeSelect wrapperClassName="ml-2" className="rounded border border-slate-300 p-1" value={selectedProject || overview.projects[0]._id} onChange={event => setSelectedProject(event.target.value)}>
           {overview.projects.map(project => <option key={project._id} value={project._id}>{project.name}</option>)}
-        </select></label>}
+        </NativeSelect></label>}
       {overview.milestones.map(milestone => {
         const actions = [
           ...((overview.canManage && ['PENDING', 'REVISION_REQUESTED'].includes(milestone.status)) ? ['START'] : []),

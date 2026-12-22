@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -479,15 +480,16 @@ export const PartnerFieldMappingPage: React.FC = () => {
                       <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
                         Component Type
                       </label>
-                      <select
+                      <NativeSelect
                         value={selectedMapping.componentMapping.componentType}
                         onChange={(e) => handleUpdateCurrent('componentType', e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus shadow-xs font-mono font-medium"
+                        wrapperClassName="block w-full"
+                        className="bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus shadow-xs font-mono font-medium"
                       >
                         <option value="Text Field">Text Field</option>
                         <option value="Password Input">Password Input</option>
                         <option value="Button (Primary)">Button (Primary)</option>
-                      </select>
+                      </NativeSelect>
                     </div>
 
                     <Input

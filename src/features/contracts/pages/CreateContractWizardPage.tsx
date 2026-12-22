@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { NativeSelect } from '@/shared/ui/NativeSelect';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -52,14 +53,40 @@ export const CreateContractWizardPage: React.FC = () => {
   const { user } = useAuth();
   const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
   const { setCustomBreadcrumbs } = useNavigation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const paramOrgId = searchParams.get('orgId') || '';
   const paramLeadId = searchParams.get('leadId') || '';
   const paramQuoteId = searchParams.get('quoteId') || '';
   const paramCompany = searchParams.get('company') || '';
   const paramEmail = searchParams.get('email') || '';
 
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const draftKey = useMemo(
+    () => `alsm_contract_wizard_draft_${paramLeadId || paramOrgId || paramQuoteId || 'default'}`,
+    [paramLeadId, paramOrgId, paramQuoteId],
+  );
+
+  const restoredDraft = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, [draftKey]);
+
+  const hasRestoredDraftRef = useRef<boolean>(Boolean(restoredDraft));
+  const submittingRef = useRef<boolean>(false);
+  const draftRequestIdRef = useRef<string>(restoredDraft?.draftRequestId || crypto.randomUUID());
+
+  const initialStep = useMemo(() => {
+    const urlStep = Number(searchParams.get('step'));
+    if (Number.isInteger(urlStep) && urlStep >= 1 && urlStep <= 7) return urlStep;
+    const savedStep = Number(restoredDraft?.currentStep);
+    if (Number.isInteger(savedStep) && savedStep >= 1 && savedStep <= 7) return savedStep;
+    return 1;
+  }, [restoredDraft, searchParams]);
+
+  const [currentStep, setCurrentStep] = useState<number>(initialStep);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -78,67 +105,79 @@ export const CreateContractWizardPage: React.FC = () => {
   };
 
   // Step 1: Customer Form
-  const [selectedOrgId, setSelectedOrgId] = useState('');
+  const [selectedOrgId, setSelectedOrgId] = useState<string>(restoredDraft?.selectedOrgId ?? '');
   const [showCustomerErrors, setShowCustomerErrors] = useState(false);
   const [resolvingOrganization, setResolvingOrganization] = useState(true);
-  const [selectedLeadId, setSelectedLeadId] = useState<string>(paramLeadId);
-  const [customer, setCustomer] = useState<CustomerDetails>({
-    companyName: paramCompany || '',
-    taxId: '',
-    businessAddress: '',
-    representativeName: '',
-    representativeTitle: '',
-    contactEmail: paramEmail || '',
-    contactPhone: '',
-    contactPerson: '',
-    powerOfAttorneyRef: '',
-  });
+  const [selectedLeadId, setSelectedLeadId] = useState<string>(restoredDraft?.selectedLeadId ?? paramLeadId);
+  const [customer, setCustomer] = useState<CustomerDetails>(
+    restoredDraft?.customer ?? {
+      companyName: paramCompany || '',
+      taxId: '',
+      businessAddress: '',
+      representativeName: '',
+      representativeTitle: '',
+      contactEmail: paramEmail || '',
+      contactPhone: '',
+      contactPerson: '',
+      powerOfAttorneyRef: '',
+    },
+  );
 
   // Step 2: Contract Type & Service Model
-  const [title, setTitle] = useState<string>('Enterprise Modernization Master Services Agreement');
-  const [serviceMode, setServiceMode] = useState<WizardServiceMode>('WE_CONVERT_FOR_YOU');
+  const [title, setTitle] = useState<string>(
+    restoredDraft?.title ?? 'Enterprise Modernization Master Services Agreement',
+  );
+  const [serviceMode, setServiceMode] = useState<WizardServiceMode>(
+    restoredDraft?.serviceMode ?? 'WE_CONVERT_FOR_YOU',
+  );
   const contractType = contractTypes[serviceMode];
-  const [planTier, setPlanTier] = useState<string>('Enterprise Core Modernization');
-  const [effectiveDate, setEffectiveDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [planTier, setPlanTier] = useState<string>(restoredDraft?.planTier ?? 'Enterprise Core Modernization');
+  const [effectiveDate, setEffectiveDate] = useState<string>(
+    restoredDraft?.effectiveDate ?? new Date().toISOString().slice(0, 10),
+  );
   const [endDate, setEndDate] = useState<string>(
-    new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    restoredDraft?.endDate ?? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
   );
 
   // Step 3: Scope & Quotas
-  const [scope, setScope] = useState<ServiceScope>({
-    screensQuota: 500,
-    programsQuota: 200,
-    storageGb: 50,
-    targetTechnology: 'React 19 + TypeScript + Spring Boot 3 Java',
-    sourceCodeType: 'IBM 3270 BMS / AS400 DSPF & COBOL Logic',
-    supportTier: 'Dedicated Enterprise SLA (2h response)',
-    slaCommitment: '99.9% Platform Availability with Deterministic AST Validation',
-    deliverables: [
-      'Synthesized React 19 UI component repository with Tailwind styles',
-      'Spring Boot 3 Java DTO contracts and JPA entities',
-      'AST semantic equivalence & rule verification dossier',
-      'Deployment architecture blueprint and migration runbook',
-    ],
-  });
+  const [scope, setScope] = useState<ServiceScope>(
+    restoredDraft?.scope ?? {
+      screensQuota: 500,
+      programsQuota: 200,
+      storageGb: 50,
+      targetTechnology: 'React 19 + TypeScript + Spring Boot 3 Java',
+      sourceCodeType: 'IBM 3270 BMS / AS400 DSPF & COBOL Logic',
+      supportTier: 'Dedicated Enterprise SLA (2h response)',
+      slaCommitment: '99.9% Platform Availability with Deterministic AST Validation',
+      deliverables: [
+        'Synthesized React 19 UI component repository with Tailwind styles',
+        'Spring Boot 3 Java DTO contracts and JPA entities',
+        'AST semantic equivalence & rule verification dossier',
+        'Deployment architecture blueprint and migration runbook',
+      ],
+    },
+  );
 
   const [quotaDrafts, setQuotaDrafts] = useState<{
     screensQuota: NumericDraft;
     programsQuota: NumericDraft;
     storageGb: NumericDraft;
-  }>({
-    screensQuota: 500,
-    programsQuota: 200,
-    storageGb: 50,
-  });
+  }>(
+    restoredDraft?.quotaDrafts ?? {
+      screensQuota: 500,
+      programsQuota: 200,
+      storageGb: 50,
+    },
+  );
 
   // Step 4: Commercial Terms
-  const [subtotal, setSubtotal] = useState<NumericDraft>(500000000); // 500M VND default
-  const [currency, setCurrency] = useState<string>('VND');
-  const [discountPercent, setDiscountPercent] = useState<NumericDraft>(0);
-  const [vatRate, setVatRate] = useState<NumericDraft>(10);
-  const [paymentMethod, setPaymentMethod] = useState<string>('Bank Wire Transfer');
+  const [subtotal, setSubtotal] = useState<NumericDraft>(restoredDraft?.subtotal ?? 500000000); // 500M VND default
+  const [currency, setCurrency] = useState<string>(restoredDraft?.currency ?? 'VND');
+  const [discountPercent, setDiscountPercent] = useState<NumericDraft>(restoredDraft?.discountPercent ?? 0);
+  const [vatRate, setVatRate] = useState<NumericDraft>(restoredDraft?.vatRate ?? 10);
+  const [paymentMethod, setPaymentMethod] = useState<string>(restoredDraft?.paymentMethod ?? 'Bank Wire Transfer');
   const paymentTermsDays = 'Per the agreed payment schedule';
-  const [schedule, setSchedule] = useState(initialSchedule);
+  const [schedule, setSchedule] = useState(() => restoredDraft?.schedule ?? initialSchedule());
   const [showScheduleErrors, setShowScheduleErrors] = useState(false);
   const [bankAccountInfo] = useState<string>('');
 
@@ -156,15 +195,91 @@ export const CreateContractWizardPage: React.FC = () => {
   const finalTotal = hasValidCommercials && afterDiscount !== null && vatAmount !== null ? afterDiscount + vatAmount : null;
 
   // Step 5: Clauses & Milestones
-  const [selectedClauses, setSelectedClauses] = useState<ContractClause[]>([]);
-  const [milestones, setMilestones] = useState<ContractMilestone[]>([]);
+  const [selectedClauses, setSelectedClauses] = useState<ContractClause[]>(restoredDraft?.selectedClauses ?? []);
+  const [milestones, setMilestones] = useState<ContractMilestone[]>(restoredDraft?.milestones ?? []);
 
   // Step 6: Approval & Signature
-  const [internalApprover, setInternalApprover] = useState<string>('Commercial Director');
-  const [providerSignatoryName, setProviderSignatoryName] = useState<string>('Nguyen Gia Khanh');
-  const [signatureDeadline, setSignatureDeadline] = useState<string>(
-    new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  const [internalApprover, setInternalApprover] = useState<string>(
+    restoredDraft?.internalApprover ?? 'Commercial Director',
   );
+  const [providerSignatoryName, setProviderSignatoryName] = useState<string>(
+    restoredDraft?.providerSignatoryName ?? 'Nguyen Gia Khanh',
+  );
+  const [signatureDeadline, setSignatureDeadline] = useState<string>(
+    restoredDraft?.signatureDeadline ?? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  );
+
+  // Sync current step to URL query (?step=...) so browser reload preserves step
+  useEffect(() => {
+    const stepStr = String(currentStep);
+    if (searchParams.get('step') !== stepStr) {
+      const next = new URLSearchParams(searchParams);
+      next.set('step', stepStr);
+      setSearchParams(next, { replace: true });
+    }
+  }, [currentStep, searchParams, setSearchParams]);
+
+  // Persist wizard draft in sessionStorage across page reloads (only after initial resolution completes)
+  useEffect(() => {
+    if (resolvingOrganization) return;
+    try {
+      sessionStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          draftRequestId: draftRequestIdRef.current,
+          currentStep,
+          selectedOrgId,
+          selectedLeadId,
+          customer,
+          title,
+          serviceMode,
+          planTier,
+          effectiveDate,
+          endDate,
+          scope,
+          quotaDrafts,
+          subtotal,
+          currency,
+          discountPercent,
+          vatRate,
+          paymentMethod,
+          schedule,
+          selectedClauses,
+          milestones,
+          internalApprover,
+          providerSignatoryName,
+          signatureDeadline,
+        }),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [
+    resolvingOrganization,
+    draftKey,
+    currentStep,
+    selectedOrgId,
+    selectedLeadId,
+    customer,
+    title,
+    serviceMode,
+    planTier,
+    effectiveDate,
+    endDate,
+    scope,
+    quotaDrafts,
+    subtotal,
+    currency,
+    discountPercent,
+    vatRate,
+    paymentMethod,
+    schedule,
+    selectedClauses,
+    milestones,
+    internalApprover,
+    providerSignatoryName,
+    signatureDeadline,
+  ]);
 
   // Synchronize global header breadcrumb with origin
   useEffect(() => {
@@ -209,18 +324,59 @@ export const CreateContractWizardPage: React.FC = () => {
           description: c.descriptionEn || c.description,
         }));
         setClauseLibrary(normalizedClauses);
-        setSelectedClauses(normalizedClauses);
+        if (!hasRestoredDraftRef.current || !restoredDraft?.selectedClauses?.length) {
+          setSelectedClauses(normalizedClauses);
+        }
 
         try {
           const profile = await companyProfileApi.getActiveProfile();
           if (profile) {
             const activeSigner = profile.signatoryConfig?.signerName || profile.representativeName;
-            if (activeSigner) {
+            if (activeSigner && (!hasRestoredDraftRef.current || !restoredDraft?.providerSignatoryName)) {
               setProviderSignatoryName(activeSigner);
             }
           }
         } catch {
           // ignore error and maintain default
+        }
+
+        const draftHasCustomerData = Boolean(
+          restoredDraft?.selectedOrgId ||
+          restoredDraft?.customer?.taxId?.trim() ||
+          restoredDraft?.customer?.businessAddress?.trim() ||
+          restoredDraft?.customer?.representativeName?.trim(),
+        );
+
+        if (hasRestoredDraftRef.current && draftHasCustomerData) {
+          if (!restoredDraft?.milestones?.length) {
+            setMilestones([
+              {
+                title: 'Milestone 1: Legacy Extraction & Architecture Blueprint',
+                description: 'Complete analysis of legacy BMS maps, copybooks, and batch dependencies.',
+                targetDate: effectiveDate,
+                paymentPercentage: 30,
+                deliverables: ['Legacy Architecture Assessment', 'Component inventory matrix', 'Target schema specifications'],
+                status: 'PENDING',
+              },
+              {
+                title: 'Milestone 2: Deterministic AST Conversion & Validation',
+                description: 'Automated synthesis of React 19 UI components and Spring Boot 3 microservices.',
+                targetDate: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+                paymentPercentage: 40,
+                deliverables: ['Synthesized frontend bundles', 'Spring Boot backend microservices', 'AST compliance report'],
+                status: 'PENDING',
+              },
+              {
+                title: 'Milestone 3: Final Acceptance & Production Handover',
+                description: 'User acceptance testing, gap remediation, and certified production deliverables handover.',
+                targetDate: endDate,
+                paymentPercentage: 30,
+                deliverables: ['Production deployment bundle', 'Certified sign-off dossier', '30-day warranty coverage'],
+                status: 'PENDING',
+              },
+            ]);
+          }
+          return;
         }
 
         // Prefill from paramLeadId if present
@@ -497,7 +653,10 @@ export const CreateContractWizardPage: React.FC = () => {
     representativeTitle: customer.representativeTitle.trim() ? undefined : 'Enter the representative position.',
     contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.contactEmail.trim()) ? undefined : 'Enter a valid signatory email.',
     businessAddress: customer.businessAddress.trim().length >= 5 ? undefined : 'Enter the registered business address.',
-    organizationId: orgList.some(org => org.id === selectedOrgId) ? undefined : 'Select an existing organization.',
+    organizationId: (
+      orgList.some(org => org.id === selectedOrgId) ||
+      (resolvingOrganization && /^[a-f\d]{24}$/i.test(selectedOrgId))
+    ) ? undefined : 'Select an existing organization.',
   };
 
   const customerFieldError = (field: RequiredCustomerField | 'organizationId') => showCustomerErrors && customerErrors[field]
@@ -617,6 +776,7 @@ export const CreateContractWizardPage: React.FC = () => {
   };
 
   const handleCreateDraft = async (submitForReviewDirectly: boolean = false) => {
+    if (submittingRef.current) return;
     if (!validateCustomer()) return;
     const validatedNumbers = validateQuotasAndCommercials();
     if (!validatedNumbers) return;
@@ -626,6 +786,7 @@ export const CreateContractWizardPage: React.FC = () => {
       validatedNumbers.vatVal,
     );
     if (!billingTerms) return;
+    submittingRef.current = true;
     try {
       setSubmitting(true);
       setErrorMsg(null);
@@ -669,13 +830,14 @@ export const CreateContractWizardPage: React.FC = () => {
         clauses: selectedClauses,
         milestones,
         billingTerms,
-        requestId: crypto.randomUUID(),
+        requestId: draftRequestIdRef.current,
       } as any);
 
       if (submitForReviewDirectly) {
         await contractsApi.submitForReview(created.id);
       }
 
+      sessionStorage.removeItem(draftKey);
       navigate(`/sales/contracts/${created.id}`);
     } catch (err: any) {
       console.error('Failed to create contract draft:', err);
@@ -705,6 +867,7 @@ export const CreateContractWizardPage: React.FC = () => {
       }
       setErrorMsg(serverMsg);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -724,6 +887,7 @@ export const CreateContractWizardPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => {
+                sessionStorage.removeItem(draftKey);
                 if (paramLeadId) {
                   navigate(`/sales/leads/${paramLeadId}?tab=contracts`);
                 } else {
@@ -829,11 +993,12 @@ export const CreateContractWizardPage: React.FC = () => {
                   </label>
                   <span className="text-xs text-[#244A70] font-medium">Required Link</span>
                 </div>
-                <select
+                <NativeSelect
                   {...customerValidationProps('organizationId')}
                   value={selectedOrgId}
                   disabled={resolvingOrganization}
                   onChange={(e) => handleSelectExistingOrg(e.target.value)}
+                  wrapperClassName="block w-full"
                   className={`${customerInputClass} text-xs`}
                 >
                   <option value="">Select an organization</option>
@@ -846,7 +1011,7 @@ export const CreateContractWizardPage: React.FC = () => {
                       ))}
                     </optgroup>
                   )}
-                </select>
+                </NativeSelect>
                 {customerFieldError('organizationId')}
               </div>
 
@@ -857,12 +1022,13 @@ export const CreateContractWizardPage: React.FC = () => {
                   </label>
                   <span className="text-xs text-[#244A70] font-bold">New Customer (Recommended)</span>
                 </div>
-                <select
+                <NativeSelect
                   aria-label="Prefill from CRM Sales Lead"
                   value={selectedLeadId}
                   disabled={resolvingOrganization}
                   onChange={(e) => { void handleSelectLead(e.target.value); }}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="">-- Choose CRM Lead --</option>
                   {leadList.map((lead) => (
@@ -870,7 +1036,7 @@ export const CreateContractWizardPage: React.FC = () => {
                       {lead.company || lead.companyName} ({lead.contactName})
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 <span className="text-xs text-[#244A70] block mt-1 max-w-prose">
                   Synchronizing legal entity details from selected Lead.
                 </span>
@@ -1115,14 +1281,15 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label htmlFor="wizard-contract-type" className="block font-semibold text-slate-700 mb-1">
                   Contract Type
                 </label>
-                <select
+                <NativeSelect
                   id="wizard-contract-type"
                   value={serviceMode}
                   onChange={(event) => handleServiceModeChange(event.currentTarget.value as WizardServiceMode)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   {Object.entries(contractTypes).map(([mode, option]) => <option key={mode} value={mode}>{option.label}</option>)}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
@@ -1155,16 +1322,17 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Subscription Plan Tier
                 </label>
-                <select
+                <NativeSelect
                   value={planTier}
                   onChange={(e) => setPlanTier(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Starter">Starter Conversion Tier</option>
                   <option value="Professional">Professional Tier</option>
                   <option value="Enterprise Core Modernization">Enterprise Core Modernization</option>
                   <option value="Mission-Critical Banking Suite">Mission-Critical Banking Suite</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
           </Card>
@@ -1245,15 +1413,16 @@ export const CreateContractWizardPage: React.FC = () => {
                     <label className="block font-semibold text-slate-700 mb-1">
                       Support Level SLA
                     </label>
-                    <select
+                    <NativeSelect
                       value={scope.supportTier}
                       onChange={(e) => setScope({ ...scope, supportTier: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                      wrapperClassName="block w-full"
+                      className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="Standard Developer SLA (8x5 response)">Standard Developer SLA (8x5 response)</option>
                       <option value="Dedicated Enterprise SLA (2h response)">Dedicated Enterprise SLA (2h response)</option>
                       <option value="Mission-Critical 24/7 SLA (15m response)">Mission-Critical 24/7 SLA (15m response)</option>
-                    </select>
+                    </NativeSelect>
                   </div>
 
                   <div>
@@ -1359,14 +1528,15 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Currency
                 </label>
-                <select
+                <NativeSelect
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="VND">VND (Vietnam Dong)</option>
                   <option value="USD">USD (US Dollar)</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
@@ -1403,15 +1573,16 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Payment Method
                 </label>
-                <select
+                <NativeSelect
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Bank Wire Transfer">Bank Wire Transfer</option>
                   <option value="Escrow Account">Escrow Account</option>
                   <option value="Direct Debit">Corporate Direct Debit</option>
-                </select>
+                </NativeSelect>
               </div>
 
             </div>
@@ -1488,8 +1659,15 @@ export const CreateContractWizardPage: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          onChange={() => {}}
-                          className="rounded text-[#244A70] focus:ring-focus w-4 h-4 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => {
+                            if (isSelected) {
+                              setSelectedClauses(selectedClauses.filter((c) => (c.titleEn || c.title) !== clauseTitle));
+                            } else {
+                              setSelectedClauses([...selectedClauses, clause]);
+                            }
+                          }}
+                          className="rounded text-[#244A70] focus:ring-focus w-4 h-4 shrink-0 cursor-pointer"
                         />
                         <span className="text-sm font-bold text-[#17263A]">{clauseTitle}</span>
                       </div>
@@ -1527,15 +1705,16 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Internal Commercial Approver *
                 </label>
-                <select
+                <NativeSelect
                   value={internalApprover}
                   onChange={(e) => setInternalApprover(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Commercial Director">Commercial Director (Alice Commercial)</option>
                   <option value="Managing Director">Managing Director (David Pham)</option>
                   <option value="General Legal Counsel">General Legal Counsel (Attorney Tran)</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
@@ -1569,9 +1748,23 @@ export const CreateContractWizardPage: React.FC = () => {
                 <input
                   type="email"
                   value={customer.contactEmail}
-                  onChange={(e) => setCustomer({ ...customer, contactEmail: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
+                  readOnly={hasLockedLegalProfile}
+                  aria-readonly={hasLockedLegalProfile || undefined}
+                  onChange={(e) => {
+                    if (hasLockedLegalProfile) return;
+                    setCustomer({ ...customer, contactEmail: e.target.value });
+                  }}
+                  className={
+                    hasLockedLegalProfile
+                      ? 'w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 cursor-not-allowed focus:outline-none'
+                      : 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus'
+                  }
                 />
+                {hasLockedLegalProfile && (
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Synced from verified Organization Legal Profile.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -1699,7 +1892,7 @@ export const CreateContractWizardPage: React.FC = () => {
                 variant="primary"
                 onClick={() => handleCreateDraft(true)}
                 disabled={submitting}
-                className="text-xs px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center gap-2 shadow-xs"
+                className="text-xs px-4 py-2 bg-primary hover:bg-primary-hover text-white inline-flex items-center gap-2 shadow-xs"
               >
                 <Send className="w-3.5 h-3.5" />
                 {submitting

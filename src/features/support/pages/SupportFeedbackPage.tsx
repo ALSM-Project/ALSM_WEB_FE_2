@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
@@ -253,7 +254,7 @@ export const SupportFeedbackPage: React.FC = () => {
           />
         </div>
 
-        <select
+        <NativeSelect
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
           aria-label="Filter by category"
@@ -265,9 +266,9 @@ export const SupportFeedbackPage: React.FC = () => {
               {cat}
             </option>
           ))}
-        </select>
+        </NativeSelect>
 
-        <select
+        <NativeSelect
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter by status"
@@ -278,9 +279,9 @@ export const SupportFeedbackPage: React.FC = () => {
           <option value="IN_REVIEW">In Review</option>
           <option value="ACKNOWLEDGED">Acknowledged</option>
           <option value="RESOLVED">Resolved</option>
-        </select>
+        </NativeSelect>
 
-        <select
+        <NativeSelect
           value={ratingFilter}
           onChange={(e) => setRatingFilter(e.target.value)}
           aria-label="Filter by rating"
@@ -292,7 +293,7 @@ export const SupportFeedbackPage: React.FC = () => {
               {r} Star{r === 1 ? '' : 's'}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {/* Feedback List */}
@@ -398,16 +399,17 @@ export const SupportFeedbackPage: React.FC = () => {
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Status
                           </label>
-                          <select
+                          <NativeSelect
                             value={draftStatus}
                             onChange={(e) => setDraftStatus(e.target.value as FeedbackStatus)}
-                            className="w-full py-2 px-3 text-xs rounded-lg border border-[#DCE3EC] bg-white"
+                            wrapperClassName="block w-full"
+                            className="py-2 px-3 text-xs rounded-lg border border-[#DCE3EC] bg-white"
                           >
                             <option value="SUBMITTED">Submitted</option>
                             <option value="IN_REVIEW">In Review</option>
                             <option value="ACKNOWLEDGED">Acknowledged</option>
                             <option value="RESOLVED">Resolved</option>
-                          </select>
+                          </NativeSelect>
                         </div>
                         <div className="sm:col-span-2">
                           <label className="block text-xs font-semibold text-slate-700 mb-1">

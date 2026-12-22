@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -591,10 +592,11 @@ export const UserOffboardPage: React.FC = () => {
                       {/* Successor selector per project */}
                       <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <span className="text-slate-500 font-medium">Reassign Project To:</span>
-                        <select
+                        <NativeSelect
                           value={effectiveSuccessorId}
                           onChange={(e) => handleProjectSuccessorChange(proj.id, e.target.value)}
-                          className="px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-semibold text-[#17263A] outline-none focus:border-focus max-w-xs cursor-pointer shadow-2xs"
+                          wrapperClassName="max-w-xs"
+                          className="px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-semibold text-[#17263A] outline-none focus:border-focus cursor-pointer shadow-2xs"
                         >
                           <option value="">Choose successor for this project...</option>
                           {eligibleStaff.map((staff) => (
@@ -602,7 +604,7 @@ export const UserOffboardPage: React.FC = () => {
                               {staff.fullName} (Workload: {staff.activeWorkload})
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </div>
 
                       {currentSuccessor && (
@@ -645,10 +647,11 @@ export const UserOffboardPage: React.FC = () => {
                   />
                 </div>
 
-                <select
+                <NativeSelect
                   value={selectedSuccessorId}
                   onChange={(e) => setSelectedSuccessorId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold cursor-pointer"
+                  wrapperClassName="block w-full"
+                  className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold cursor-pointer"
                 >
                   <option value="">Select internal engineer to inherit active projects...</option>
                   {filteredSuccessors.map((s) => (
@@ -656,7 +659,7 @@ export const UserOffboardPage: React.FC = () => {
                       {s.fullName} ({s.email}) — Workload: {s.activeWorkload} project(s) — Roles: {s.roles.join(', ')}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               {designatedSuccessor && (
@@ -691,32 +694,34 @@ export const UserOffboardPage: React.FC = () => {
                 <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                   Offboarding Type *
                 </label>
-                <select
+                <NativeSelect
                   value={offboardingType}
                   onChange={(e) => setOffboardingType(e.target.value as OffboardingType)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
                 >
                   {OFFBOARDING_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
                       {t.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                   Documentation Status
                 </label>
-                <select
+                <NativeSelect
                   value={documentationStatus}
                   onChange={(e) => setDocumentationStatus(e.target.value as DocumentationStatus)}
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
+                  wrapperClassName="block w-full"
+                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
                 >
                   <option value="Not Started">Not Started</option>
                   <option value="In Progress">In Progress</option>
                   <option value="Completed">Completed & Verified</option>
-                </select>
+                </NativeSelect>
               </div>
 
               <div>

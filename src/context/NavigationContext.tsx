@@ -95,11 +95,34 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     // anything injected on the client reappears after an admin deletes it.
     const items = backendNavNodes.map((node) => mapBackendNodeToMenuItem(node));
 
+    const isUserPlatformAdmin = Boolean(
+      user?.isPlatformAdmin ||
+        (Array.isArray(user?.roles) &&
+          user.roles.some((r) => {
+            const roleKey =
+              typeof r === 'string'
+                ? r
+                : r && typeof r === 'object'
+                  ? String((r as any).key || (r as any).id || (r as any).name || '')
+                  : '';
+            return ['ADMIN', 'SYSTEM_ADMIN', 'PLATFORM_ADMIN'].includes(roleKey.trim().toUpperCase());
+          })),
+    );
+
     // Permission filtering & empty parent group pruning
     const isPermitted = (item: MenuItem): boolean => {
       if (item.path === '/support') return canUseSupport(user);
       if (!user) return true; // If user profile is not yet loaded, avoid blanking during initial load
-      if (user.isPlatformAdmin) return true;
+      if (isUserPlatformAdmin) return true;
+      const itemLabelLower = (item.label || '').trim().toLowerCase();
+      if (
+        item.id === 'web2_group_administration' ||
+        item.id === 'admin' ||
+        itemLabelLower === 'administration' ||
+        item.parentId === 'web2_group_administration'
+      ) {
+        return false;
+      }
       if (!item.permissions || item.permissions.length === 0) return true;
       return item.permissions.some((perm) => hasPermission(perm));
     };

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   Search, Plus, Phone, Mail, Building,
   TrendingUp, Users, ArrowUpDown, UserCheck
@@ -12,64 +13,88 @@ import { AddLeadModal } from '../components/AddLeadModal';
 
 export const LeadListPage: React.FC = () => {
   const navigate = useNavigate();
-  const [leads, setLeads] = useState<LeadDto[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [stageFilter, setStageFilter] = useState('ALL');
   type LeadSortMode = 'CREATED_ASC' | 'CREATED_DESC' | 'SCORE_DESC' | 'SCORE_ASC';
-  const [sortMode, setSortMode] = useState<LeadSortMode>('CREATED_ASC');
+  const [sortMode, setSortMode] = useState<LeadSortMode>('CREATED_DESC');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
   // Modal State
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
 
-  const fetchLeads = async () => {
-    try {
-      setLoading(true);
-      const data = await crmApi.getLeads({
-        stage: stageFilter === 'ALL' ? undefined : stageFilter,
-        search: searchTerm || undefined,
-      });
-      setLeads(data);
-    } catch (err: any) {
-      console.error('Failed to load leads:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchLeads();
-  }, [stageFilter]);
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+
+  const sortBy = sortMode.startsWith('SCORE') ? 'score' : 'createdAt';
+  const sortOrder: 'asc' | 'desc' = sortMode.endsWith('_ASC') ? 'asc' : 'desc';
+
+  const { data: pagedData, isLoading: loading, refetch } = useQuery({
+    queryKey: ['crmLeads', { page: currentPage, pageSize, stage: stageFilter, search: debouncedSearch, sortBy, sortOrder }],
+    queryFn: async ({ signal }) => {
+      if (typeof crmApi.getLeadsPaginated === 'function') {
+        return crmApi.getLeadsPaginated(
+          {
+            page: currentPage,
+            pageSize,
+            stage: stageFilter === 'ALL' ? undefined : stageFilter,
+            search: debouncedSearch || undefined,
+            sortBy,
+            sortOrder,
+          },
+          signal,
+        );
+      }
+      const all = await crmApi.getLeads(
+        {
+          stage: stageFilter === 'ALL' ? undefined : stageFilter,
+          search: debouncedSearch || undefined,
+        },
+        signal,
+      );
+      const sorted = [...all].sort((a, b) => {
+        if (sortBy === 'score') {
+          return sortOrder === 'asc' ? (a.score || 0) - (b.score || 0) : (b.score || 0) - (a.score || 0);
+        }
+        const ta = new Date(a.createdAt || a.lastContactAt || a.updatedAt || 0).getTime() || 0;
+        const tb = new Date(b.createdAt || b.lastContactAt || b.updatedAt || 0).getTime() || 0;
+        return sortOrder === 'asc' ? ta - tb : tb - ta;
+      });
+      const total = sorted.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const safePage = Math.min(currentPage, totalPages);
+      return {
+        items: sorted.slice((safePage - 1) * pageSize, safePage * pageSize),
+        page: safePage,
+        pageSize,
+        total,
+        totalPages,
+      };
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+
+  const fetchLeads = () => {
+    void refetch();
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setDebouncedSearch(searchTerm.trim());
     setCurrentPage(1);
-    fetchLeads();
   };
 
-  const getLeadTimestamp = (lead: LeadDto): number => {
-    const raw = lead.createdAt || lead.lastContactAt || lead.updatedAt;
-    if (!raw) return 0;
-    const ts = new Date(raw).getTime();
-    return Number.isFinite(ts) ? ts : 0;
-  };
-
-  const sortedLeads = useMemo(() => {
-    return [...leads].sort((a, b) => {
-      if (sortMode === 'CREATED_ASC') {
-        return getLeadTimestamp(a) - getLeadTimestamp(b);
-      }
-      if (sortMode === 'CREATED_DESC') {
-        return getLeadTimestamp(b) - getLeadTimestamp(a);
-      }
-      if (sortMode === 'SCORE_DESC') {
-        return (b.score || 0) - (a.score || 0);
-      }
-      return (a.score || 0) - (b.score || 0);
-    });
-  }, [leads, sortMode]);
+  const sortedLeads = pagedData?.items ?? [];
+  const totalLeadsCount = pagedData?.total ?? sortedLeads.length;
+  const totalPages = pagedData?.totalPages ?? Math.max(1, Math.ceil(totalLeadsCount / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedLeads = sortedLeads;
 
   const cycleSortMode = () => {
     setSortMode((prev) => {
@@ -92,16 +117,7 @@ export const LeadListPage: React.FC = () => {
   // Reset to first page when filtering or searching
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, stageFilter, sortMode]);
-
-  const totalPages = Math.max(1, Math.ceil(sortedLeads.length / pageSize));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-  const startIndex = (safeCurrentPage - 1) * pageSize;
-  const endIndex = Math.min(startIndex + pageSize, sortedLeads.length);
-
-  const paginatedLeads = useMemo(() => {
-    return sortedLeads.slice(startIndex, endIndex);
-  }, [sortedLeads, startIndex, endIndex]);
+  }, [debouncedSearch, stageFilter, sortMode]);
 
   const getStageBadge = (stage: LeadDto['stage']) => {
     const baseClass =
@@ -156,11 +172,11 @@ export const LeadListPage: React.FC = () => {
       {/* Filter / Search Bar (Container-Aware: Segmented buttons on wide screens, Dropdown on narrow) */}
       <FilterToolbar
         compactBelow={1120}
-        hasActiveFilters={Boolean(searchTerm || stageFilter !== 'ALL' || sortMode !== 'CREATED_ASC')}
+        hasActiveFilters={Boolean(searchTerm || stageFilter !== 'ALL' || sortMode !== 'CREATED_DESC')}
         onResetFilters={() => {
           setSearchTerm('');
           setStageFilter('ALL');
-          setSortMode('CREATED_ASC');
+          setSortMode('CREATED_DESC');
           setCurrentPage(1);
         }}
         actions={
@@ -189,7 +205,7 @@ export const LeadListPage: React.FC = () => {
         <ResponsiveOptionFilter
           label="Stage"
           ariaLabel="Stage filter"
-          collapseBelow={1120}
+          collapseBelow={1800}
           value={stageFilter}
           onChange={(st) => {
             setStageFilter(st);
@@ -314,7 +330,7 @@ export const LeadListPage: React.FC = () => {
         <Pagination
           page={safeCurrentPage}
           pageSize={pageSize}
-          total={sortedLeads.length}
+          total={totalLeadsCount}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
           onPageSizeChange={(next) => {

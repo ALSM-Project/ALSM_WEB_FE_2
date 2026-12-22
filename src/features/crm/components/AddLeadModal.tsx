@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { Button, Input, Modal } from '@/shared/ui';
 import { Building, Mail, Phone, User, DollarSign, AlertCircle } from 'lucide-react';
@@ -148,10 +149,11 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Lead Source</label>
-            <select
+            <NativeSelect
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Website Inbound">Website Inbound</option>
               <option value="Customer Conversation">Customer Conversation</option>
@@ -161,7 +163,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
               <option value="Event">Event / Conference</option>
               <option value="Sales Prospecting">Sales Prospecting</option>
               <option value="Other">Other</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <div>
@@ -181,15 +183,16 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Assigned Sales Rep</label>
-            <select
+            <NativeSelect
               value={assignedToName}
               onChange={(e) => setAssignedToName(e.target.value)}
-              className="w-full text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
+              wrapperClassName="block w-full"
+              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Sarah Jenkins">Sarah Jenkins (Enterprise)</option>
               <option value="David Nguyen">David Nguyen (Commercial)</option>
               <option value="Elena Rostova">Elena Rostova (Strategic)</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
 

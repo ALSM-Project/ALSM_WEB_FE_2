@@ -483,16 +483,7 @@ export const partnersApi = {
   async getPartners(): Promise<Partner[]> {
     let records: PartnerRecordDto[] = [];
     let partnersError: unknown = null;
-    try {
-      records = await cachedRequest('partners:list', () => apiClient.get<PartnerRecordDto[]>('/partners'));
-    } catch (err) {
-      partnersError = err;
-      records = [];
-    }
-
-    const projects = await this.listProjectsWithoutCounts().catch(() => [] as PartnerProject[]);
-
-    let orgs: Array<{
+    type OrgSummary = {
       id: string;
       name: string;
       domain?: string;
@@ -506,39 +497,18 @@ export const partnersApi = {
       tier?: string;
       createdAt?: string;
       updatedAt?: string;
-    }> = [];
-    try {
-      orgs = await cachedRequest('admin:organizations', () =>
-        apiClient.get<
-          Array<{
-            id: string;
-            name: string;
-            domain?: string;
-            primaryDomain?: string;
-            contactEmail?: string;
-            serviceMode?: string;
-            engagementType?: string;
-            status?: 'ACTIVE' | 'TRIAL' | 'SUSPENDED';
-            activeContractNumber?: string;
-            type?: string;
-            tier?: string;
-            createdAt?: string;
-            updatedAt?: string;
-          }>
-        >('/admin/organizations'),
-      );
-    } catch {
-      orgs = [];
-    }
+    };
 
-    // Throw if /partners failed and /admin/organizations could not provide any fallback records.
-    if (records.length === 0 && orgs.length === 0 && partnersError) {
-      throw toPartnerApiError(partnersError, 'load');
-    }
-
-    let contractsList: any[] = [];
-    try {
-      contractsList = await cachedRequest('contracts:all', async () => {
+    const [recordsRes, projects, orgs, contractsList] = await Promise.all([
+      cachedRequest('partners:list', () => apiClient.get<PartnerRecordDto[]>('/partners')).catch((err) => {
+        partnersError = err;
+        return [] as PartnerRecordDto[];
+      }),
+      this.listProjectsWithoutCounts().catch(() => [] as PartnerProject[]),
+      cachedRequest('admin:organizations', () => apiClient.get<OrgSummary[]>('/admin/organizations')).catch(
+        () => [] as OrgSummary[],
+      ),
+      cachedRequest('contracts:all', async () => {
         const items: any[] = [];
         let page = 1;
         let totalPages = 1;
@@ -549,9 +519,16 @@ export const partnersApi = {
           page += 1;
         } while (page <= totalPages);
         return items;
-      });
-    } catch (error) {
-      throw toPartnerApiError(error, 'load');
+      }).catch((error) => {
+        throw toPartnerApiError(error, 'load');
+      }),
+    ]);
+
+    records = recordsRes;
+
+    // Throw if /partners failed and /admin/organizations could not provide any fallback records.
+    if (records.length === 0 && orgs.length === 0 && partnersError) {
+      throw toPartnerApiError(partnersError, 'load');
     }
 
     // Identify Contract Type 2: Managed Modernization Services (WE_CONVERT_FOR_YOU / MANAGED_CONVERSION_SOW / MANAGED)
@@ -797,8 +774,16 @@ export const partnersApi = {
 
   async listProjectsWithoutCounts(): Promise<PartnerProject[]> {
     let dtos: ProjectDto[];
+    let orgs: Array<{ id: string; name: string }> = [];
     try {
-      dtos = await cachedRequest('projects:list', () => apiClient.get<ProjectDto[]>('/projects'));
+      const [fetchedProjects, fetchedOrgs] = await Promise.all([
+        cachedRequest('projects:list', () => apiClient.get<ProjectDto[]>('/projects')),
+        cachedRequest('admin:organizations', () =>
+          apiClient.get<Array<{ id: string; name: string }>>('/admin/organizations'),
+        ).catch(() => [] as Array<{ id: string; name: string }>),
+      ]);
+      dtos = fetchedProjects;
+      orgs = fetchedOrgs;
     } catch (err) {
       throw toPartnerProjectError(err, 'load');
     }
@@ -806,9 +791,6 @@ export const partnersApi = {
 
     // Enrich projects with real organization names if partnerName is unlinked
     try {
-      const orgs = await cachedRequest('admin:organizations', () =>
-        apiClient.get<Array<{ id: string; name: string }>>('/admin/organizations'),
-      ).catch(() => []);
       if (Array.isArray(orgs) && orgs.length > 0) {
         const orgMap = new Map(orgs.map((o) => [o.id, o.name]));
         projects.forEach((p) => {
@@ -972,6 +954,12 @@ export const partnersApi = {
     sessionId: string,
   ): Promise<import('../utils/resilientUpload').UploadSessionState> {
     return apiClient.get(`/projects/${projectId}/conversion-sources/sessions/${encodeURIComponent(sessionId)}`);
+  },
+
+  async getActiveUploadSession(
+    projectId: string,
+  ): Promise<import('../utils/resilientUpload').UploadSessionState | null> {
+    return apiClient.get(`/projects/${projectId}/conversion-sources/sessions/active`);
   },
 
   async finalizeUploadSession(

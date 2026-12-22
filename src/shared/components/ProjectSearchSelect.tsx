@@ -249,7 +249,7 @@ export const ProjectSearchSelect: React.FC<ProjectSearchSelectProps> = ({
         </div>
       ) : (
         /* Selected Project Dossier Card */
-        <div className="p-4.5 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
+        <div className="p-4 sm:p-5 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center space-x-3.5">
               <div className="w-11 h-11 rounded-md bg-[#EEF1F6] border border-[#DCE3EC] text-[#244A70] flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">

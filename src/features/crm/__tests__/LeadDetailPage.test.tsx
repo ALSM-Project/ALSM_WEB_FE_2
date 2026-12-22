@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LeadDetailPage } from '../pages/LeadDetailPage';
 import { crmApi, LeadDto } from '../api/crm.api';
 import { adminApi } from '@/features/admin/api/admin.api';
@@ -155,14 +156,18 @@ describe('LeadDetailPage - Redesigned Enterprise CRM Experience', () => {
     ]);
   });
 
-  const renderComponent = () =>
-    render(
-      <MemoryRouter initialEntries={['/sales/leads/lead-test-123']}>
-        <Routes>
-          <Route path="/sales/leads/:leadId" element={<LeadDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
+  const renderComponent = () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/sales/leads/lead-test-123']}>
+          <Routes>
+            <Route path="/sales/leads/:leadId" element={<LeadDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
+  };
 
   it('renders lead header with company name, primary contact, and rep', async () => {
     renderComponent();

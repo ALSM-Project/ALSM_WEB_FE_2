@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -746,7 +747,7 @@ export const OrganizationUsagePage: React.FC = () => {
           </div>
 
           {/* 2. Sort */}
-          <select
+          <NativeSelect
             aria-label="Sort organizations"
             value={`${sortBy}-${sortOrder}`}
             onChange={(e) => {
@@ -761,7 +762,7 @@ export const OrganizationUsagePage: React.FC = () => {
             <option value="screenUsagePct-asc">Sort: Lowest Usage</option>
             <option value="name-asc">Sort: Name (A–Z)</option>
             <option value="daysUntilContractExpiry-asc">Sort: Nearest Expiry</option>
-          </select>
+          </NativeSelect>
 
           {/* 4. Advanced Filters Toggle */}
           <button
@@ -800,66 +801,70 @@ export const OrganizationUsagePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Service Mode</label>
-              <select
+              <NativeSelect
                 value={serviceMode}
                 onChange={(e) => {
                   setServiceMode(e.target.value);
                   setCursor(undefined);
                 }}
-                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Service Modes</option>
                 <option value="CUSTOMER_SELF_SERVICE">Self-Service</option>
                 <option value="ALSM_MANAGED">Managed</option>
                 <option value="HYBRID">Hybrid</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Subscription Plan</label>
-              <select
+              <NativeSelect
                 value={subscriptionPlanFilter}
                 onChange={(e) => {
                   setSubscriptionPlanFilter(e.target.value);
                   setCursor(undefined);
                 }}
-                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Plans</option>
                 <option value="Trial">Trial / Evaluation</option>
                 <option value="Starter">Starter Plan</option>
                 <option value="Professional">Professional</option>
                 <option value="Enterprise">Enterprise</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Contract Status</label>
-              <select
+              <NativeSelect
                 value={contractStatus}
                 onChange={(e) => {
                   setContractStatus(e.target.value);
                   setCursor(undefined);
                 }}
-                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Contract States</option>
                 <option value="ACTIVE">Active</option>
                 <option value="TRIAL">Trial</option>
                 <option value="EXPIRED">Expired</option>
                 <option value="SUSPENDED">Suspended</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Usage Health</label>
-              <select
+              <NativeSelect
                 value={health}
                 onChange={(e) => {
                   setHealth(e.target.value as any);
                   setCursor(undefined);
                 }}
-                className="w-full h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
+                wrapperClassName="block w-full"
+                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Usage Health</option>
                 <option value="HEALTHY">Normal (&lt;80%)</option>
@@ -868,7 +873,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 <option value="EXCEEDED">Over Quota (≥100%)</option>
                 <option value="CONTRACT_EXPIRING">Expiring Soon (≤30d)</option>
                 <option value="SUSPENDED">Suspended</option>
-              </select>
+              </NativeSelect>
             </div>
           </div>
         )}
@@ -1110,7 +1115,7 @@ export const OrganizationUsagePage: React.FC = () => {
               </span>
               <span className="text-slate-300 mx-1">|</span>
               <span className="font-medium text-slate-500">Rows per page:</span>
-              <select
+              <NativeSelect
                 value={limit}
                 onChange={(e) => {
                   setLimit(Number(e.target.value));
@@ -1121,7 +1126,7 @@ export const OrganizationUsagePage: React.FC = () => {
                 <option value={10}>10</option>
                 <option value={20}>20</option>
                 <option value={50}>50</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="flex items-center gap-1.5 self-end sm:self-auto">

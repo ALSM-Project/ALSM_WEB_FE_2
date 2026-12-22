@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LeadListPage } from '../pages/LeadListPage';
 import { crmApi, LeadDto } from '../api/crm.api';
 
@@ -35,12 +36,17 @@ describe('LeadListPage Pagination Suite', () => {
     (crmApi.getLeads as any).mockResolvedValue(mockLeads);
   });
 
-  it('renders paginated leads table and supports page navigation & page size change', async () => {
-    render(
-      <MemoryRouter>
-        <LeadListPage />
-      </MemoryRouter>
+  const renderWithQuery = (ui: React.ReactElement) => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </QueryClientProvider>,
     );
+  };
+
+  it('renders paginated leads table and supports page navigation & page size change', async () => {
+    renderWithQuery(<LeadListPage />);
 
     await waitFor(() => {
       expect(screen.getByText('Contact Person 1')).toBeInTheDocument();
@@ -61,20 +67,24 @@ describe('LeadListPage Pagination Suite', () => {
     fireEvent.click(nextBtn);
 
     // Page 2 should have Lead 11, but not Lead 1
-    expect(screen.getByText('Contact Person 11')).toBeInTheDocument();
-    expect(screen.queryByText('Contact Person 1')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Contact Person 11')).toBeInTheDocument();
+      expect(screen.queryByText('Contact Person 1')).not.toBeInTheDocument();
+    });
 
     // Change page size to 25
     const pageSizeSelect = screen.getByDisplayValue('10');
     fireEvent.change(pageSizeSelect, { target: { value: '25' } });
 
     // Resets to Page 1 with 25 items
-    expect(screen.getByText('Contact Person 1')).toBeInTheDocument();
-    expect(screen.getByText('Contact Person 25')).toBeInTheDocument();
-    expect(document.body.textContent).toMatch(/Showing 1–25 of 25 leads/i);
+    await waitFor(() => {
+      expect(screen.getByText('Contact Person 1')).toBeInTheDocument();
+      expect(screen.getByText('Contact Person 25')).toBeInTheDocument();
+      expect(document.body.textContent).toMatch(/Showing 1–25 of 25 leads/i);
+    });
   });
 
-  it('sorts leads from oldest to newest by default and toggles sort order', async () => {
+  it('sorts leads from newest to oldest by default and toggles sort order', async () => {
     const datedLeads: LeadDto[] = [
       {
         id: 'lead-newest',
@@ -102,27 +112,19 @@ describe('LeadListPage Pagination Suite', () => {
 
     (crmApi.getLeads as any).mockResolvedValue(datedLeads);
 
-    render(
-      <MemoryRouter>
-        <LeadListPage />
-      </MemoryRouter>
-    );
+    renderWithQuery(<LeadListPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('Oldest Contract')).toBeInTheDocument();
+      expect(screen.getByText('Newest Contract')).toBeInTheDocument();
     });
 
     const rows = screen.getAllByRole('row');
-    // Row 0 is header; Row 1 should be oldest, Row 2 should be newest
-    expect(rows[1]).toHaveTextContent('Oldest Contract');
-    expect(rows[2]).toHaveTextContent('Newest Contract');
+    // Row 0 is header; Row 1 should be newest, Row 2 should be oldest
+    expect(rows[1]).toHaveTextContent('Newest Contract');
+    expect(rows[2]).toHaveTextContent('Oldest Contract');
 
-    const sortBtn = screen.getByRole('button', { name: /Oldest to Newest/i });
+    const sortBtn = screen.getByRole('button', { name: /Newest to Oldest/i });
     fireEvent.click(sortBtn);
-    expect(screen.getByRole('button', { name: /Newest to Oldest/i })).toBeInTheDocument();
-
-    const rowsDesc = screen.getAllByRole('row');
-    expect(rowsDesc[1]).toHaveTextContent('Newest Contract');
-    expect(rowsDesc[2]).toHaveTextContent('Oldest Contract');
+    expect(screen.getByRole('button', { name: /Score: High-to-Low/i })).toBeInTheDocument();
   });
 });

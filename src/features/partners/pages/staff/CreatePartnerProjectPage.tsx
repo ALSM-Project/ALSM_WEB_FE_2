@@ -1,10 +1,10 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Monitor,
   Cpu,
-  ChevronDown,
   ArrowRight,
   Check,
   Building2,
@@ -170,39 +170,35 @@ export const CreatePartnerProjectPage: React.FC = () => {
                 >
                   Target Partner Organization <span className="text-rose-500">*</span>
                 </label>
-                <div className="relative">
-                  <select
-                    id="partner-select"
-                    value={selectedPartnerId}
-                    onChange={(e) => {
-                      setSelectedPartnerId(e.target.value);
-                      if (errors.partner) {
-                        setErrors((prev) => ({ ...prev, partner: '' }));
-                      }
-                    }}
-                    disabled={loadingPartners || Boolean(partnerId)}
-                    className={`w-full h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border rounded-lg text-[#17263A] appearance-none pr-10 transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus ${
-                      errors.partner
-                        ? 'border-rose-500 focus:ring-rose-500/20'
-                        : 'border-[#DCE3EC]'
-                    } ${loadingPartners || partnerId ? 'bg-[#F8FAFC] text-[#8491A3]' : ''}`}
-                  >
-                    {loadingPartners ? (
-                      <option value="">Loading onboarded partners...</option>
-                    ) : partners.length === 0 ? (
-                      <option value="">No partners available</option>
-                    ) : (
-                      partners.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} {p.domain ? `(${p.domain})` : ''}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#8491A3]">
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
+                <NativeSelect
+                  id="partner-select"
+                  value={selectedPartnerId}
+                  onChange={(e) => {
+                    setSelectedPartnerId(e.target.value);
+                    if (errors.partner) {
+                      setErrors((prev) => ({ ...prev, partner: '' }));
+                    }
+                  }}
+                  disabled={loadingPartners || Boolean(partnerId)}
+                  wrapperClassName="block w-full"
+                  className={`h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border rounded-lg text-[#17263A] transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus ${
+                    errors.partner
+                      ? 'border-rose-500 focus:ring-rose-500/20'
+                      : 'border-[#DCE3EC]'
+                  } ${loadingPartners || partnerId ? 'bg-[#F8FAFC] text-[#8491A3]' : ''}`}
+                >
+                  {loadingPartners ? (
+                    <option value="">Loading onboarded partners...</option>
+                  ) : partners.length === 0 ? (
+                    <option value="">No partners available</option>
+                  ) : (
+                    partners.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} {p.domain ? `(${p.domain})` : ''}
+                      </option>
+                    ))
+                  )}
+                </NativeSelect>
                 {errors.partner && (
                   <p className="text-xs font-medium text-rose-500 mt-1">{errors.partner}</p>
                 )}
@@ -379,31 +375,27 @@ export const CreatePartnerProjectPage: React.FC = () => {
                 >
                   Target Framework &amp; Stack <span className="text-rose-500">*</span>
                 </label>
-                <div className="relative">
-                  <select
-                    id="framework-select"
-                    value={targetFramework}
-                    onChange={(e) => setTargetFramework(e.target.value)}
-                    className="w-full h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] appearance-none pr-10 transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
-                  >
-                    {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
-                      <>
-                        <option value="React 19 + Tailwind CSS">React 19 + Tailwind CSS (Strict TypeScript)</option>
-                        <option value="Vue 3 + Tailwind CSS">Vue 3 + Tailwind CSS (Composition API)</option>
-                        <option value="Angular 17">Angular 17 (Signals + Modern Template)</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="Spring Boot 3.3 / Java">Spring Boot 3.3 / Java (Gradle)</option>
-                        <option value="Quarkus 3 / Java">Quarkus 3 / Java (GraalVM Native)</option>
-                        <option value="Micronaut 4 / Java">Micronaut 4 / Java</option>
-                      </>
-                    )}
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#8491A3]">
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
+                <NativeSelect
+                  id="framework-select"
+                  value={targetFramework}
+                  onChange={(e) => setTargetFramework(e.target.value)}
+                  wrapperClassName="block w-full"
+                  className="h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
+                >
+                  {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
+                    <>
+                      <option value="React 19 + Tailwind CSS">React 19 + Tailwind CSS (Strict TypeScript)</option>
+                      <option value="Vue 3 + Tailwind CSS">Vue 3 + Tailwind CSS (Composition API)</option>
+                      <option value="Angular 17">Angular 17 (Signals + Modern Template)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="Spring Boot 3.3 / Java">Spring Boot 3.3 / Java (Gradle)</option>
+                      <option value="Quarkus 3 / Java">Quarkus 3 / Java (GraalVM Native)</option>
+                      <option value="Micronaut 4 / Java">Micronaut 4 / Java</option>
+                    </>
+                  )}
+                </NativeSelect>
               </div>
             </div>
 

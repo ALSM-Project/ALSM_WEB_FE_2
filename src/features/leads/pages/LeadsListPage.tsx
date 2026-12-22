@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import { LEADS_QUERY_KEY, useLeadsList } from '../hooks/useLeads';
 import { LeadRow, LeadMobileCard } from '../components/LeadRow';
@@ -86,10 +87,18 @@ export const LeadsListPage: React.FC = () => {
     setCursor(undefined);
   };
 
+  // Debounce search input to avoid firing an API request on every keystroke
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
+
   // Fetch leads
   const queryParams = useMemo(() => {
     return {
-      search: debouncedSearch || searchTerm || undefined,
+      search: debouncedSearch || undefined,
       status: selectedStatus || undefined,
       priority: selectedPriority || undefined,
       source: selectedSource || undefined,
@@ -98,7 +107,7 @@ export const LeadsListPage: React.FC = () => {
       cursor,
       limit,
     };
-  }, [debouncedSearch, searchTerm, selectedStatus, selectedPriority, selectedSource, sortBy, sortOrder, cursor, limit]);
+  }, [debouncedSearch, selectedStatus, selectedPriority, selectedSource, sortBy, sortOrder, cursor, limit]);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useLeadsList(queryParams);
 
@@ -228,11 +237,12 @@ export const LeadsListPage: React.FC = () => {
 
           {/* Status Filter */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-44">
-            <select
+            <NativeSelect
               id="lead-status-filter"
               value={selectedStatus}
               onChange={(e) => { setSelectedStatus(e.target.value as LeadStatus | ''); setCursor(undefined); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              wrapperClassName="block w-full"
+              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Statuses</option>
               {Object.entries(LEAD_STATUS_LABELS).map(([key, label]) => (
@@ -240,16 +250,17 @@ export const LeadsListPage: React.FC = () => {
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Priority Filter */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-40">
-            <select
+            <NativeSelect
               id="lead-priority-filter"
               value={selectedPriority}
               onChange={(e) => { setSelectedPriority(e.target.value as LeadPriority | ''); setCursor(undefined); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              wrapperClassName="block w-full"
+              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Priorities</option>
               {Object.entries(LEAD_PRIORITY_LABELS).map(([key, label]) => (
@@ -257,16 +268,17 @@ export const LeadsListPage: React.FC = () => {
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Source Filter */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-44">
-            <select
+            <NativeSelect
               id="lead-source-filter"
               value={selectedSource}
               onChange={(e) => { setSelectedSource(e.target.value as LeadSource | ''); setCursor(undefined); }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              wrapperClassName="block w-full"
+              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Sources</option>
               {Object.entries(LEAD_SOURCE_LABELS).map(([key, label]) => (
@@ -274,12 +286,12 @@ export const LeadsListPage: React.FC = () => {
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Sort Control */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-40 xl:w-44">
-            <select
+            <NativeSelect
               id="lead-sort-filter"
               value={`${sortBy}-${sortOrder}`}
               onChange={(e) => {
@@ -288,15 +300,16 @@ export const LeadsListPage: React.FC = () => {
                 setSortOrder(so as 'asc' | 'desc');
                 setCursor(undefined);
               }}
-              className="w-full h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
+              wrapperClassName="block w-full"
+              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
-              <option value="createdAt-desc">Newest First</option>
-              <option value="createdAt-asc">Oldest First</option>
+              <option value="createdAt-desc">Newest to Oldest</option>
+              <option value="createdAt-asc">Oldest to Newest</option>
               <option value="companyName-asc">Company (A-Z)</option>
               <option value="companyName-desc">Company (Z-A)</option>
               <option value="estimatedValue-desc">Highest Value</option>
               <option value="estimatedValue-asc">Lowest Value</option>
-            </select>
+            </NativeSelect>
           </div>
 
           {/* Clear Filters Button */}
@@ -447,7 +460,7 @@ export const LeadsListPage: React.FC = () => {
               <span className="mx-2 text-slate-300">|</span>
 
               <span>Rows per page:</span>
-              <select
+              <NativeSelect
                 value={limit}
                 onChange={(e) => {
                   setLimit(Number(e.target.value));
@@ -458,7 +471,7 @@ export const LeadsListPage: React.FC = () => {
                 <option value={10}>10</option>
                 <option value={20}>20</option>
                 <option value={50}>50</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="flex items-center gap-2">

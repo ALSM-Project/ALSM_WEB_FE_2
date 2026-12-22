@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
@@ -203,9 +204,16 @@ export const AdminProjectsPage: React.FC = () => {
         if (o.id) orgMap.set(o.id, o);
       });
 
-      // Strictly map internal ALSM workforce leads
+      const isTeamLeadCandidate = (emp: { role?: string; roles?: string[] }): boolean => {
+        const candidates = [emp.role, ...(Array.isArray(emp.roles) ? emp.roles : [])]
+          .filter((r): r is string => Boolean(r))
+          .map((r) => String(r).trim().toUpperCase().replace(/[\s-]+/g, '_'));
+        return candidates.some((r) => r === 'TEAM_LEAD');
+      };
+
+      // Strictly map internal ALSM workforce team leads
       const rawLeads: UserRbacDto[] = (internalStaff || [])
-        .filter((emp) => emp.status === 'ACTIVE')
+        .filter((emp) => emp.status === 'ACTIVE' && isTeamLeadCandidate(emp))
         .map((emp) => ({
           id: emp.userId,
           fullName: emp.fullName,
@@ -1226,11 +1234,12 @@ export const AdminProjectsPage: React.FC = () => {
             <label className="block text-xs font-semibold text-[#17263A] mb-1">
               Enterprise Client Organization *
             </label>
-            <select
+            <NativeSelect
               required
               value={createForm.organizationId}
               onChange={(e) => setCreateForm({ ...createForm, organizationId: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
+              wrapperClassName="block w-full"
+              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
             >
               <option value="">-- Select Client Organization --</option>
               {enterpriseOrgs.map((org) => (
@@ -1238,7 +1247,7 @@ export const AdminProjectsPage: React.FC = () => {
                   {org.name} ({org.type || 'ENTERPRISE'})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1246,7 +1255,7 @@ export const AdminProjectsPage: React.FC = () => {
               <label className="block text-xs font-semibold text-[#17263A] mb-1">
                 Conversion Pipeline *
               </label>
-              <select
+              <NativeSelect
                 value={createForm.conversionType}
                 onChange={(e) => {
                   const type = e.target.value as 'BMS_DSPF_TO_FRONTEND' | 'COBOL_TO_JAVA';
@@ -1256,11 +1265,12 @@ export const AdminProjectsPage: React.FC = () => {
                     targetFramework: type === 'COBOL_TO_JAVA' ? 'Spring Boot 3.3 / Java' : 'React 19 + Tailwind CSS',
                   });
                 }}
-                className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
+                wrapperClassName="block w-full"
+                className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
               >
                 <option value="COBOL_TO_JAVA">COBOL → Java</option>
                 <option value="BMS_DSPF_TO_FRONTEND">BMS/DSPF → React 19</option>
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
@@ -1280,10 +1290,11 @@ export const AdminProjectsPage: React.FC = () => {
             <label className="block text-xs font-semibold text-[#17263A] mb-1">
               Assign Initial Team Lead (Optional)
             </label>
-            <select
+            <NativeSelect
               value={createForm.initialLeadId}
               onChange={(e) => setCreateForm({ ...createForm, initialLeadId: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
+              wrapperClassName="block w-full"
+              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
             >
               <option value="">-- Leave Unassigned (Allocate Later) --</option>
               {teamLeads.map((tl) => (
@@ -1291,7 +1302,7 @@ export const AdminProjectsPage: React.FC = () => {
                   {tl.fullName} ({tl.email})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div>
@@ -1358,17 +1369,18 @@ export const AdminProjectsPage: React.FC = () => {
             <label className="block text-xs font-semibold text-[#17263A] mb-1">
               Client / Internal Organization *
             </label>
-            <select
+            <NativeSelect
               value={demoForm.organizationId || organizations[0]?.id || ''}
               onChange={(e) => setDemoForm({ ...demoForm, organizationId: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
+              wrapperClassName="block w-full"
+              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
             >
               {organizations.map((org) => (
                 <option key={org.id} value={org.id}>
                   {org.name} ({org.type || 'ENTERPRISE'})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1497,11 +1509,12 @@ export const AdminProjectsPage: React.FC = () => {
             </div>
 
             {/* Standard Accessible Combobox for Testing & Form Submission */}
-            <select
+            <NativeSelect
               required
               value={selectedLeadId}
               onChange={(e) => setSelectedLeadId(e.target.value)}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
+              wrapperClassName="block w-full"
+              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
             >
               <option value="">-- Choose an Authorized Team Lead --</option>
               {modalFilteredLeads.map((lead) => {
@@ -1512,7 +1525,7 @@ export const AdminProjectsPage: React.FC = () => {
                   </option>
                 );
               })}
-            </select>
+            </NativeSelect>
           </div>
 
           <div>

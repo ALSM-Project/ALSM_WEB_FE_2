@@ -10,7 +10,7 @@ const displayMetric = (metric: SalesMetric) => {
   return <span>{value}{metric.unit === 'PERCENT' ? '%' : metric.unit === 'VND' ? ' VND' : ''}</span>;
 };
 function SalesReport({ team, days, userId }: ReportSelection) {
-  const report = useQuery({ queryKey: ['sales-team-performance', userId, team.organizationId, team.id, days], queryFn: () => teamPerformanceService.sales(team, days), retry: false, staleTime: 0, gcTime: 0, refetchOnMount: 'always' });
+  const report = useQuery({ queryKey: ['sales-team-performance', userId, team.organizationId, team.id, days], queryFn: () => teamPerformanceService.sales(team, days), retry: false, staleTime: 30_000 });
   if (report.isFetching) return <Card><p role="status">Loading sales performance...</p></Card>;
   if (report.isError) return <Card><p role="alert">Unable to load sales performance: {conversionError(report.error)}</p></Card>;
   const data = report.data;
