@@ -672,6 +672,26 @@ export const CreateContractWizardPage: React.FC = () => {
 
   const selectedOrg = orgList.find((o) => o.id === selectedOrgId);
   const hasLockedLegalProfile = Boolean(selectedOrg?.hasSavedLegalProfile);
+
+  // Locked fields must always mirror the organization's saved legal profile, even when a stale browser
+  // draft (or an earlier lead) left different values behind.
+  useEffect(() => {
+    if (resolvingOrganization || !selectedOrg?.hasSavedLegalProfile) return;
+    setCustomer((prev) => {
+      const next = {
+        ...prev,
+        companyName: selectedOrg.legalCompanyName || selectedOrg.name || prev.companyName,
+        taxId: selectedOrg.taxId || prev.taxId,
+        businessAddress: selectedOrg.businessAddress || prev.businessAddress,
+        representativeName: selectedOrg.representativeName || prev.representativeName,
+        representativeTitle: selectedOrg.representativeTitle || prev.representativeTitle,
+        contactEmail: selectedOrg.contactEmail || prev.contactEmail,
+        contactPhone: selectedOrg.contactPhone || prev.contactPhone,
+      };
+      const changed = (Object.keys(next) as Array<keyof typeof next>).some((key) => next[key] !== prev[key]);
+      return changed ? next : prev;
+    });
+  }, [resolvingOrganization, selectedOrg]);
   const isCustomerFieldLocked = (field: RequiredCustomerField | 'contactPhone') => {
     if (!hasLockedLegalProfile) return false;
     if (field === 'contactPhone') return Boolean(selectedOrg?.contactPhone);
