@@ -106,16 +106,19 @@ export function ContractBillingPanel({ contractId, after }: {
     {overview.accessStatus === 'RESTRICTED' && <p className="text-sm text-amber-800">Restricted: {overview.restrictedActions.map(label).join(', ')}</p>}
     {overview.deliveryStages.length > 0 && <p className="text-sm">New deliverable release requires payment of stages {overview.deliveryStages.join(', ')}.</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm">
-      <thead className="border-b border-slate-200 text-slate-600"><tr>{['Stage', 'Amount', 'Paid', 'Balance', 'Condition / due', 'Status', ''].map((name, index) => <th className="p-2" key={index}>{name}</th>)}</tr></thead>
-      <tbody>{overview.stages.map(stage => <tr key={stage.sequence} className="border-b border-slate-100">
-        <td className="p-2">{stage.sequence}. {stage.name}{stage.description && <small className="block text-slate-600">{stage.description}</small>}</td>
-        <td className="p-2">{money(stage.amountVnd)}</td><td className="p-2">{money(stage.paidVnd)}</td><td className="p-2">{money(stage.balanceVnd)}</td>
-        <td className="p-2">{label(stage.trigger)}{(stage.dueAt || stage.paymentDate) && <small className="block">{stage.dueAt ? new Date(stage.dueAt).toLocaleString() : stage.paymentDate}</small>}</td>
-        <td className="p-2">{statusText[stage.status]}</td>
-        <td className="p-2">{stage.invoiceId && <button type="button" className={button} onClick={() => { void loadPayment(stage.invoiceId!); }}>{stage.balanceVnd > 0 ? 'Payment details' : 'View receipt'}</button>}</td>
-      </tr>)}</tbody>
-    </table></div>
+    <ol aria-label="Payment stages" className="space-y-3">{overview.stages.map(stage => <li key={stage.sequence} className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0"><p className="font-semibold text-slate-900">{stage.sequence}. {stage.name}</p>{stage.description && <p className="text-xs text-slate-600">{stage.description}</p>}</div>
+        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{statusText[stage.status]}</span>
+      </div>
+      <dl className="grid grid-cols-3 gap-2 text-xs">
+        <div><dt className="text-slate-600">Amount</dt><dd className="font-semibold text-slate-900">{money(stage.amountVnd)}</dd></div>
+        <div><dt className="text-slate-600">Paid</dt><dd className="font-semibold text-slate-900">{money(stage.paidVnd)}</dd></div>
+        <div><dt className="text-slate-600">Balance</dt><dd className="font-semibold text-slate-900">{money(stage.balanceVnd)}</dd></div>
+      </dl>
+      <p className="text-xs text-slate-600">{label(stage.trigger)}{(stage.dueAt || stage.paymentDate) && <> · {stage.dueAt ? new Date(stage.dueAt).toLocaleString() : stage.paymentDate}</>}</p>
+      {stage.invoiceId && <button type="button" className={`${button} w-full`} onClick={() => { void loadPayment(stage.invoiceId!); }}>{stage.balanceVnd > 0 ? 'Payment details' : 'View receipt'}</button>}
+    </li>)}</ol>
     {payment && <div className="space-y-2 rounded border border-slate-200 p-3 text-sm">
       <p className="font-semibold">{payment.invoiceNumber} · {label(payment.status)}</p>
       <p>Remaining balance {money(payment.remainingVnd)}</p>
