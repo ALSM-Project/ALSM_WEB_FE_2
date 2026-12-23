@@ -424,6 +424,7 @@ function toProject(dto: any): PartnerProject {
     createdAt: dto.createdAt,
     assignedTeamLeadId: dto.assignedTeamLeadId,
     assignedTeamLeadName: dto.assignedTeamLeadName || link?.assignedTeamLeadName,
+    assignedTeamLeadStatus: dto.assignedTeamLeadStatus,
     // The allocation is stored on the server (UC-86), so every Team Lead and the engineer see the same one.
     assignedStaffId: dto.assignedStaffId,
     assignedStaffName: dto.assignedStaffName,

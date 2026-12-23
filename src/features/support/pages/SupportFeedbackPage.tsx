@@ -254,11 +254,10 @@ export const SupportFeedbackPage: React.FC = () => {
           />
         </div>
 
-        <NativeSelect
+        <NativeSelect variant="compact"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
           aria-label="Filter by category"
-          className="py-2 px-3 text-xs rounded-lg border border-[#DCE3EC] bg-white text-slate-800"
         >
           <option value="ALL">All Categories</option>
           {FEEDBACK_CATEGORIES.map((cat) => (
@@ -268,11 +267,10 @@ export const SupportFeedbackPage: React.FC = () => {
           ))}
         </NativeSelect>
 
-        <NativeSelect
+        <NativeSelect variant="compact"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter by status"
-          className="py-2 px-3 text-xs rounded-lg border border-[#DCE3EC] bg-white text-slate-800"
         >
           <option value="ALL">All Statuses</option>
           <option value="SUBMITTED">Submitted</option>
@@ -281,11 +279,10 @@ export const SupportFeedbackPage: React.FC = () => {
           <option value="RESOLVED">Resolved</option>
         </NativeSelect>
 
-        <NativeSelect
+        <NativeSelect variant="compact"
           value={ratingFilter}
           onChange={(e) => setRatingFilter(e.target.value)}
           aria-label="Filter by rating"
-          className="py-2 px-3 text-xs rounded-lg border border-[#DCE3EC] bg-white text-slate-800"
         >
           <option value="ALL">All Ratings</option>
           {[5, 4, 3, 2, 1].map((r) => (
@@ -399,11 +396,10 @@ export const SupportFeedbackPage: React.FC = () => {
                           <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Status
                           </label>
-                          <NativeSelect
+                          <NativeSelect variant="default"
                             value={draftStatus}
                             onChange={(e) => setDraftStatus(e.target.value as FeedbackStatus)}
                             wrapperClassName="block w-full"
-                            className="py-2 px-3 text-xs rounded-lg border border-[#DCE3EC] bg-white"
                           >
                             <option value="SUBMITTED">Submitted</option>
                             <option value="IN_REVIEW">In Review</option>

@@ -116,11 +116,10 @@ export const LogInteractionModal: React.FC<LogInteractionModalProps> = ({
 
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Outcome</label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={outcome}
               onChange={(e) => setOutcome(e.target.value)}
               wrapperClassName="block w-full"
-              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Connected with Decision Maker">Connected with Decision Maker</option>
               <option value="Demo Agreed">Demo Agreed</option>

@@ -307,11 +307,11 @@ export const ConvertConversationToLeadModal: React.FC<ConvertConversationToLeadM
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">
                   Lead Priority
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as any)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-lg outline-none focus:border-focus focus:bg-white transition-all font-semibold text-[#17263A] cursor-pointer"
+                  className="font-semibold"
                 >
                   <option value="LOW">Low Priority</option>
                   <option value="MEDIUM">Medium Priority</option>

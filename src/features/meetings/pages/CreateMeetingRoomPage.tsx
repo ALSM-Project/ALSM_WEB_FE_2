@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -19,8 +20,6 @@ import {
   ArrowLeft,
   UserCheck,
   Search,
-  ChevronLeft,
-  ChevronRight,
   Check,
   FolderKanban,
 } from 'lucide-react';
@@ -276,7 +275,6 @@ export const CreateMeetingRoomPage: React.FC = () => {
     setProjectPage(1);
   }, [projectSearchTerm, frameworkFilter, projectStatusFilter]);
 
-  const totalProjectPages = Math.max(1, Math.ceil(filteredProjects.length / projectPageSize));
   const projectStartIndex = (projectPage - 1) * projectPageSize;
   const projectEndIndex = Math.min(projectStartIndex + projectPageSize, filteredProjects.length);
   const paginatedProjects = filteredProjects.slice(projectStartIndex, projectEndIndex);
@@ -961,41 +959,14 @@ export const CreateMeetingRoomPage: React.FC = () => {
 
                       {/* Pagination Bar */}
                       {filteredProjects.length > 0 && (
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-1 text-xs">
-                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                            <span>
-                              Showing {projectStartIndex + 1} to {projectEndIndex} of {filteredProjects.length} projects
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs text-slate-600 mr-1">
-                              Page {projectPage} of {totalProjectPages}
-                            </span>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={projectPage <= 1}
-                              onClick={() => setProjectPage((p) => Math.max(1, p - 1))}
-                              className="h-7 text-xs px-2 gap-0.5"
-                            >
-                              <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
-                              <span>Prev</span>
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={projectPage >= totalProjectPages}
-                              onClick={() => setProjectPage((p) => Math.min(totalProjectPages, p + 1))}
-                              className="h-7 text-xs px-2 gap-0.5"
-                            >
-                              <span>Next</span>
-                              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                            </Button>
-                          </div>
-                        </div>
+                        <Pagination
+                          page={projectPage}
+                          pageSize={projectPageSize}
+                          total={filteredProjects.length}
+                          onPageChange={setProjectPage}
+                          itemLabel="projects"
+                          className="rounded-b-lg"
+                        />
                       )}
                     </div>
 

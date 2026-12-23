@@ -170,7 +170,7 @@ export const CreatePartnerProjectPage: React.FC = () => {
                 >
                   Target Partner Organization <span className="text-rose-500">*</span>
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="partner-select"
                   value={selectedPartnerId}
                   onChange={(e) => {
@@ -375,12 +375,12 @@ export const CreatePartnerProjectPage: React.FC = () => {
                 >
                   Target Framework &amp; Stack <span className="text-rose-500">*</span>
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="framework-select"
                   value={targetFramework}
                   onChange={(e) => setTargetFramework(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="h-10 px-3.5 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] transition-all outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
+                  className="sm:text-sm"
                 >
                   {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
                     <>

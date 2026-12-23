@@ -605,11 +605,11 @@ export const BankAccountFormModal: React.FC<BankAccountFormModalProps> = ({
                 <label className="block text-xs font-medium text-[#17263A] mb-1">
                   Status <span className="text-rose-500">*</span>
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus"
+                  className="sm:text-sm"
                 >
                   <option value="active">Active (Available for receiving payments)</option>
                   <option value="inactive">Inactive (Deactivated)</option>

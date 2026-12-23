@@ -2,7 +2,7 @@ import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
-  Globe, Mail, Edit3, Cpu, CheckCircle2, Users, Receipt, BarChart3, Eye, AlertCircle, RefreshCw, FolderGit2, Trash2
+  Globe, Mail, Edit3, CheckCircle2, Users, Receipt, BarChart3, Eye, AlertCircle, RefreshCw, FolderGit2, Trash2
 } from 'lucide-react';
 import { adminApi, OrganizationDto } from '../api/admin.api';
 import { Button, Input, Modal, NumericInput, type NumericDraft } from '@/shared/ui';
@@ -17,7 +17,6 @@ export const OrganizationDetailPage: React.FC = () => {
   const { user, hasPermission } = useAuth();
   const canImpersonate = Boolean(user) && hasPermission('organizations.impersonate');
   const canManageOrganizations = Boolean(user) && hasPermission('organizations.manage');
-  const canCreateDemoProjects = Boolean(user) && hasPermission('projects.demo.create');
 
   const [org, setOrg] = useState<OrganizationDto | null>(null);
   useBreadcrumbEntity(org?.name, orgId);
@@ -46,12 +45,6 @@ export const OrganizationDetailPage: React.FC = () => {
   const [aiPrivacyPolicy, setAiPrivacyPolicy] = useState<'RULE_BASED_ONLY' | 'EXTERNAL_AI_ALLOWED'>(
     'RULE_BASED_ONLY'
   );
-
-  // Demo Project Modal
-  const [showDemoModal, setShowDemoModal] = useState<boolean>(false);
-  const [demoProjectName, setDemoProjectName] = useState('BMS Oracle Forms Modernization Demo');
-  const [sourcePlatform, setSourcePlatform] = useState('Oracle Forms 11g');
-  const [targetPlatform, setTargetPlatform] = useState('React + NestJS');
 
   // Delete Organisation State
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
@@ -186,28 +179,6 @@ export const OrganizationDetailPage: React.FC = () => {
     setShowEditModal(true);
   };
 
-  const handleCreateDemo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!org) return;
-    try {
-      setSubmitting(true);
-      setErrorMsg(null);
-      await adminApi.createDemoProject({
-        name: demoProjectName,
-        organizationId: org.id,
-        sourcePlatform,
-        targetPlatform,
-      });
-      setShowDemoModal(false);
-      setSuccessMsg(`Pre-configured demo project "${demoProjectName}" created with sample screens!`);
-      setTimeout(() => setSuccessMsg(null), 4000);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to create demo project');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="py-20 text-center text-[#8491A3]">
@@ -279,18 +250,6 @@ export const OrganizationDetailPage: React.FC = () => {
             >
               <Eye className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
               <span>Support View</span>
-            </Button>
-          )}
-
-          {canCreateDemoProjects && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDemoModal(true)}
-              className="text-xs border-[#DCE3EC] text-[#17263A] hover:bg-[#F8FAFC]"
-            >
-              <Cpu className="w-3.5 h-3.5 mr-1 text-[#244A70]" />
-              Create Demo Project
             </Button>
           )}
 
@@ -698,10 +657,9 @@ export const OrganizationDetailPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="engagement-status" className="block text-xs font-semibold text-[#17263A] mb-1">Status</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 id="engagement-status"
                 wrapperClassName="block w-full"
-                className="text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={editStatus}
                 disabled={submitting}
                 onChange={(e) => setEditStatus(e.target.value as 'ACTIVE' | 'TRIAL' | 'SUSPENDED')}
@@ -713,10 +671,9 @@ export const OrganizationDetailPage: React.FC = () => {
             </div>
             <div>
               <label htmlFor="engagement-type" className="block text-xs font-semibold text-[#17263A] mb-1">Engagement Type</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 id="engagement-type"
                 wrapperClassName="block w-full"
-                className="text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={editEngagement}
                 onChange={(e) => setEditEngagement(e.target.value)}
                 disabled={submitting}
@@ -862,20 +819,18 @@ export const OrganizationDetailPage: React.FC = () => {
                 <label htmlFor="aiPrivacyPolicy" className="block text-[11px] font-semibold text-[#17263A] mb-1">
                   AI Processing Policy
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="aiPrivacyPolicy"
                   value={aiPrivacyPolicy}
                   onChange={(e) => {
                     const next = e.target.value as 'RULE_BASED_ONLY' | 'EXTERNAL_AI_ALLOWED';
                     setAiPrivacyPolicy(next);
-                    if (next === 'RULE_BASED_ONLY') {
-                      setAiEnabled(false);
-                      setAiSuggestedFixEnabled(false);
-                    }
+                    const externalAiAllowed = next === 'EXTERNAL_AI_ALLOWED';
+                    setAiEnabled(externalAiAllowed);
+                    setAiSuggestedFixEnabled(externalAiAllowed);
                   }}
                   disabled={submitting}
                   wrapperClassName="block w-full"
-                  className="text-xs p-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 >
                   <option value="RULE_BASED_ONLY">RULE_BASED_ONLY (Zero external AI transmission)</option>
                   <option value="EXTERNAL_AI_ALLOWED">EXTERNAL_AI_ALLOWED (Sanitized & policy-gated)</option>
@@ -929,56 +884,6 @@ export const OrganizationDetailPage: React.FC = () => {
             >
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
               {submitting ? 'Saving...' : 'Save Engagement Changes'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Create Demo Project Modal */}
-      <Modal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} title="Create Pre-Configured Demo Project">
-        <form noValidate onSubmit={handleCreateDemo} className="space-y-4 text-xs">
-          <p className="text-xs text-[#8491A3]">
-            Initializes an enterprise demonstration project populated with standard BMS Oracle Forms screens and ready-to-test conversions.
-          </p>
-          <div>
-            <label className="block text-xs font-semibold text-[#17263A] mb-1">Project Name *</label>
-            <Input
-              required
-              value={demoProjectName}
-              onChange={(e) => setDemoProjectName(e.target.value)}
-              className="text-xs"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#17263A] mb-1">Source Platform</label>
-              <Input
-                value={sourcePlatform}
-                onChange={(e) => setSourcePlatform(e.target.value)}
-                className="text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#17263A] mb-1">Target Platform</label>
-              <Input
-                value={targetPlatform}
-                onChange={(e) => setTargetPlatform(e.target.value)}
-                className="text-xs"
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#DCE3EC]">
-            <Button type="button" variant="outline" size="sm" onClick={() => setShowDemoModal(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              disabled={submitting}
-              className="bg-primary hover:bg-primary-hover text-white"
-            >
-              {submitting ? 'Creating...' : 'Create Demo Project'}
             </Button>
           </div>
         </form>

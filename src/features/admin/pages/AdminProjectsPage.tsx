@@ -5,13 +5,14 @@ import {
   FolderKanban, UserCheck, Search, RefreshCw, 
   AlertCircle, CheckCircle2, ExternalLink,
   Users, ShieldAlert, ArrowRightLeft, Copy,
-  Plus, X, RotateCcw, Activity, Eye, Sparkles
+  Plus, X, RotateCcw, Activity, Eye
 } from 'lucide-react';
 import { adminApi, OrganizationDto, isManagedModernizationOrg, isManagedModernizationProject } from '../api/admin.api';
 import { UserRbacDto } from '@/features/rbac/api/rbac.api';
 import { workforceApi } from '@/shared/api/workforce.api';
 import { partnersApi } from '@/features/partners/api/partners.api';
 import { Button, Modal, Input, Pagination, TableActions } from '@/shared/ui';
+import type { TableActionItem } from '@/shared/ui/TableActions';
 import { StatusBadge } from '@/shared/ui/Badge';
 import { ResourceTransferModal, CandidateAssignee } from '../components/ResourceTransferModal';
 
@@ -41,6 +42,7 @@ export interface UnifiedProjectItem {
   status: string;
   assignedTeamLeadId?: string;
   assignedTeamLeadName?: string;
+  assignedTeamLeadStatus?: 'ACTIVE' | 'INACTIVE' | 'UNAVAILABLE';
   assignedStaffId?: string;
   assignedStaffName?: string;
   screensTotal?: number;
@@ -143,47 +145,6 @@ export const AdminProjectsPage: React.FC = () => {
     initialLeadId: '',
   });
 
-  // Create Demo Project Modal (UC-65, Screen S42)
-  const [showDemoModal, setShowDemoModal] = useState<boolean>(false);
-  const [creatingDemo, setCreatingDemo] = useState<boolean>(false);
-  const [demoForm, setDemoForm] = useState({
-    name: 'CICS Banking Core Modernization (Demo)',
-    organizationId: '',
-    sourcePlatform: 'IBM z/OS Mainframe (BMS / CICS / COBOL)',
-    targetPlatform: 'React 19 + TypeScript + Spring Boot 3.3',
-  });
-
-  const handleCreateDemoProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!demoForm.name.trim()) {
-      setErrorMsg('Demo project name is required');
-      return;
-    }
-    const targetOrgId = demoForm.organizationId || organizations[0]?.id || '';
-    if (!targetOrgId) {
-      setErrorMsg('Please select an organization for the demo project');
-      return;
-    }
-    try {
-      setCreatingDemo(true);
-      setErrorMsg(null);
-      const res = await adminApi.createDemoProject({
-        name: demoForm.name.trim(),
-        organizationId: targetOrgId,
-        sourcePlatform: demoForm.sourcePlatform,
-        targetPlatform: demoForm.targetPlatform,
-      });
-      setShowDemoModal(false);
-      setSuccessMsg(`Demo Project "${res.name || demoForm.name}" created successfully (UC-65).`);
-      await fetchData();
-    } catch (err: any) {
-      console.error('Failed to create demo project:', err);
-      setErrorMsg(`Failed to create demo project: ${err.message || 'Unknown error'}`);
-    } finally {
-      setCreatingDemo(false);
-    }
-  };
-
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -263,6 +224,7 @@ export const AdminProjectsPage: React.FC = () => {
             status: p.status || 'IN_PROGRESS',
             assignedTeamLeadId: p.assignedTeamLeadId,
             assignedTeamLeadName: p.assignedTeamLeadName,
+            assignedTeamLeadStatus: p.assignedTeamLeadStatus,
             assignedStaffId: p.assignedStaffId,
             assignedStaffName: p.assignedStaffName,
             screensTotal: p.screensTotal,
@@ -572,6 +534,124 @@ export const AdminProjectsPage: React.FC = () => {
     return organizations.filter((o) => isManagedModernizationOrg(o));
   }, [organizations]);
 
+  // Team Lead filter: unique ids with real names (never a shortened first word, which collapsed
+  // "Team Lead 2" and "Team Lead 5" into the same "Team" label).
+  const LEAD_FILTER_UNASSIGNED = '__UNASSIGNED__';
+  const LEAD_FILTER_ASSIGNED = '__ASSIGNED__';
+
+  const leadOptions = useMemo(() => {
+    const byId = new Map<string, { id: string; name: string; inactive: boolean }>();
+    teamLeads.forEach((tl) => {
+      if (!tl.id) return;
+      byId.set(tl.id, { id: tl.id, name: (tl.fullName || tl.email || '').trim(), inactive: false });
+    });
+    projects.forEach((p) => {
+      if (!p.assignedTeamLeadId) return;
+      const existing = byId.get(p.assignedTeamLeadId);
+      const name = (p.assignedTeamLeadName || '').trim();
+      byId.set(p.assignedTeamLeadId, {
+        id: p.assignedTeamLeadId,
+        name: existing?.name || name || 'Unnamed Team Lead',
+        inactive: existing ? false : p.assignedTeamLeadStatus !== undefined && p.assignedTeamLeadStatus !== 'ACTIVE',
+      });
+    });
+    return Array.from(byId.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [teamLeads, projects]);
+
+  const leadFilterValue =
+    allocationFilter === 'UNASSIGNED'
+      ? LEAD_FILTER_UNASSIGNED
+      : selectedLeadFilter !== 'ALL'
+        ? selectedLeadFilter
+        : allocationFilter === 'ASSIGNED'
+          ? LEAD_FILTER_ASSIGNED
+          : 'ALL';
+
+  const handleLeadFilterChange = (value: string) => {
+    setMetricFilter('ALL');
+    if (value === LEAD_FILTER_UNASSIGNED) {
+      setAllocationFilter('UNASSIGNED');
+      setSelectedLeadFilter('ALL');
+    } else if (value === LEAD_FILTER_ASSIGNED || value === 'ALL') {
+      setAllocationFilter(value === LEAD_FILTER_ASSIGNED ? 'ASSIGNED' : 'ALL');
+      setSelectedLeadFilter('ALL');
+    } else {
+      setAllocationFilter('ALL');
+      setSelectedLeadFilter(value);
+    }
+  };
+
+  // Action visibility: exactly one primary action per row, everything else in the overflow menu.
+  const INTAKE_STATUSES = ['SUBMITTED', 'PENDING_REVIEW', 'NEEDS_INFO'];
+  const CLOSED_STATUSES = ['COMPLETED', 'ARCHIVED', 'REJECTED'];
+
+  const buildProjectActions = (p: UnifiedProjectItem): TableActionItem[] => {
+    const hasLead = !!p.assignedTeamLeadId;
+    const isIntake = INTAKE_STATUSES.includes(p.status);
+    const isClosed = CLOSED_STATUSES.includes(p.status);
+
+    const reviewIntake: TableActionItem = {
+      key: 'intake',
+      label: 'Review Intake',
+      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+      variant: 'outline',
+      onClick: () => openIntakeModal(p),
+    };
+    const assignLead: TableActionItem = {
+      key: 'assign',
+      label: 'Assign Lead',
+      icon: <UserCheck className="w-3.5 h-3.5" />,
+      variant: 'primary',
+      onClick: () => openAssignModal(p),
+    };
+    const reassignLead: TableActionItem = {
+      key: 'reassign',
+      label: 'Reassign Lead',
+      icon: <UserCheck className="w-3.5 h-3.5" />,
+      variant: 'outline',
+      onClick: () => openAssignModal(p),
+    };
+    const transferOwnership: TableActionItem = {
+      key: 'transfer',
+      label: 'Transfer Ownership',
+      icon: <ArrowRightLeft className="w-3.5 h-3.5" />,
+      variant: 'outline',
+      onClick: () => navigate(`/admin/projects/${p.id}/transfer`),
+    };
+    const projectDetails: TableActionItem = {
+      key: 'details',
+      label: isClosed ? 'View Details' : 'Project Details',
+      icon: <Eye className="w-3.5 h-3.5" />,
+      variant: 'outline',
+      onClick: () => setDetailsTargetProject(p),
+    };
+    const openWorkspace: TableActionItem = {
+      key: 'workspace',
+      label: 'Open Workspace',
+      icon: <ExternalLink className="w-3.5 h-3.5" />,
+      variant: 'outline',
+      to: `/partners/projects/${p.id}/workspace`,
+      onClick: () => navigate(`/partners/projects/${p.id}/workspace`),
+    };
+
+    // Reassign and transfer only make sense once a Team Lead owns the project.
+    const lifecycle: TableActionItem[] = hasLead ? [reassignLead, transferOwnership] : [assignLead];
+
+    let ordered: TableActionItem[];
+    if (isIntake) {
+      ordered = [reviewIntake, ...lifecycle, projectDetails, openWorkspace];
+    } else if (isClosed) {
+      ordered = [projectDetails, ...(hasLead ? [reassignLead, transferOwnership] : []), openWorkspace];
+    } else if (p.status === 'READY_FOR_ASSIGNMENT') {
+      ordered = [...lifecycle, reviewIntake, projectDetails, openWorkspace];
+    } else {
+      ordered = [...lifecycle, projectDetails, openWorkspace];
+    }
+
+    // The first entry is the single primary action; the rest collapse into the overflow menu.
+    return ordered.map((action, index) => ({ ...action, primary: index === 0 }));
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -590,16 +670,6 @@ export const AdminProjectsPage: React.FC = () => {
           >
             <Plus className="w-3.5 h-3.5" />
             New Enterprise Project
-          </Button>
-
-          <Button
-            type="button"
-            onClick={() => setShowDemoModal(true)}
-            className="inline-flex items-center gap-1.5 bg-white border border-[#244A70] text-link hover:bg-[#EEF1F6] text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition-colors cursor-pointer"
-            title="Create sample demo project with preloaded BMS/COBOL files for presentations (UC-65, Screen S42)"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Create Demo Project
           </Button>
 
           <Link
@@ -768,231 +838,109 @@ export const AdminProjectsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Section V: Advanced Multi-dimensional Filter Toolbar */}
-      <div className="space-y-3 bg-white p-4 rounded-xl border border-[#DCE3EC] shadow-2xs">
-        {/* Row 1: Search + Allocation Segment Tabs + Clear All */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-64 max-w-md">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8491A3] pointer-events-none shrink-0" />
-            <Input
-              placeholder="Search by project name, ID, partner, org, or lead..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-8 py-0 pl-9 pr-8 text-xs"
-            />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8491A3] hover:text-[#17263A] inline-flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Allocation Segment Tabs */}
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-              <button
-                onClick={() => setAllocationFilter('ALL')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  allocationFilter === 'ALL'
-                    ? 'bg-white text-[#17263A] shadow-2xs'
-                    : 'text-slate-600 hover:text-[#17263A]'
-                }`}
-              >
-                All ({totalEnterpriseCount})
-              </button>
-              <button
-                onClick={() => setAllocationFilter('UNASSIGNED')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  allocationFilter === 'UNASSIGNED'
-                    ? 'bg-amber-500 text-white shadow-2xs'
-                    : 'text-amber-800 hover:text-amber-950'
-                }`}
-              >
-                <span>Awaiting Lead</span>
-                <span className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
-                  allocationFilter === 'UNASSIGNED' ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-800'
-                }`}>
-                  {unassignedCount}
-                </span>
-              </button>
-              <button
-                onClick={() => setAllocationFilter('ASSIGNED')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  allocationFilter === 'ASSIGNED'
-                    ? 'bg-white text-[#17263A] shadow-2xs'
-                    : 'text-slate-600 hover:text-[#17263A]'
-                }`}
-              >
-                Assigned ({assignedCount})
-              </button>
-            </div>
-
-            {/* Clear All Filters */}
-            {isAnyFilterActive && (
-              <button
-                onClick={handleClearAllFilters}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                title="Reset all active filters"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Clear All
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Row 2: Secondary Dropdown & Pipeline Filters */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#DCE3EC]">
-          {/* Conversion Pipeline Filter */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Pipeline:</span>
-            <div className="flex items-center gap-1">
-              {[
-                { key: 'ALL', label: 'All Pipelines' },
-                { key: 'BMS_DSPF_TO_FRONTEND', label: 'BMS/DSPF to React' },
-                { key: 'COBOL_TO_JAVA', label: 'COBOL to Java' },
-              ].map((t) => (
-                <button
-                  key={t.key}
-                  onClick={() => setPipelineFilter(t.key as any)}
-                  className={`px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer ${
-                    pipelineFilter === t.key
-                      ? 'bg-[#17263A] text-white font-semibold shadow-2xs'
-                      : 'bg-white border border-[#DCE3EC] text-slate-600 hover:text-[#17263A] font-medium'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Filter by Team Lead Pills */}
-            <div className="flex items-center gap-1">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-0.5">Lead:</span>
-              <button
-                type="button"
-                onClick={() => setSelectedLeadFilter('ALL')}
-                className={`px-2 py-0.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                  selectedLeadFilter === 'ALL'
-                    ? 'bg-[#17263A] text-white font-semibold'
-                    : 'bg-white border border-[#DCE3EC] text-slate-600 hover:text-[#17263A] font-medium'
-                }`}
-              >
-                All
-              </button>
-              {teamLeads.slice(0, 3).map((tl) => (
-                <button
-                  key={tl.id}
-                  type="button"
-                  onClick={() => setSelectedLeadFilter(tl.id)}
-                  className={`px-2 py-0.5 rounded-lg text-xs transition-colors cursor-pointer max-w-[110px] truncate ${
-                    selectedLeadFilter === tl.id
-                      ? 'bg-primary text-white font-semibold shadow-2xs'
-                      : 'bg-white border border-[#DCE3EC] text-slate-600 hover:text-[#17263A] font-medium'
-                  }`}
-                  title={tl.fullName}
-                >
-                  {tl.fullName.split(' ')[0]}
-                </button>
-              ))}
-            </div>
-
-            {/* Filter by Project Status Pills */}
-            <div className="flex items-center gap-1">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-0.5">Status:</span>
-              {[
-                { key: 'ALL', label: 'All' },
-                { key: 'IN_PROGRESS', label: 'In Progress' },
-                { key: 'COMPLETED', label: 'Completed' },
-              ].map((st) => (
-                <button
-                  key={st.key}
-                  type="button"
-                  onClick={() => setStatusFilter(st.key)}
-                  className={`px-2 py-0.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                    statusFilter === st.key
-                      ? 'bg-[#17263A] text-white font-semibold shadow-2xs'
-                      : 'bg-white border border-[#DCE3EC] text-slate-600 hover:text-[#17263A] font-medium'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Results summary bar with active filter chips */}
-        <div className="flex flex-wrap items-center justify-between text-xs text-slate-600 font-medium pt-2 border-t border-slate-100">
-          <div>
-            Showing <strong className="text-[#17263A] font-bold">{filteredProjects.length}</strong> of{' '}
-            <strong className="text-[#17263A] font-bold">{totalEnterpriseCount}</strong> Managed Modernization Projects
-          </div>
-
-          {isAnyFilterActive && (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] text-slate-400">Active filters:</span>
-              {allocationFilter !== 'ALL' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
-                  Allocation: {allocationFilter === 'UNASSIGNED' ? 'Awaiting Lead' : 'Assigned'}
-                  <button onClick={() => setAllocationFilter('ALL')} className="hover:text-amber-950">
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              )}
-              {pipelineFilter !== 'ALL' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-blue-800 border border-blue-200">
-                  {pipelineFilter === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
-                  <button onClick={() => setPipelineFilter('ALL')} className="hover:text-link-hover">
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              )}
-              {statusFilter !== 'ALL' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-800 border border-slate-200">
-                  Status: {statusFilter}
-                  <button onClick={() => setStatusFilter('ALL')} className="hover:text-slate-950">
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              )}
-              {selectedLeadFilter !== 'ALL' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-indigo-50 text-indigo-800 border border-indigo-200">
-                  Lead: {teamLeads.find((l) => l.id === selectedLeadFilter)?.fullName || selectedLeadFilter}
-                  <button onClick={() => setSelectedLeadFilter('ALL')} className="hover:text-link-hover">
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              )}
-            </div>
+      {/* Filter toolbar */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 basis-full md:basis-72 min-w-0">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8491A3] pointer-events-none shrink-0" />
+          <Input
+            aria-label="Search projects"
+            autoComplete="off"
+            placeholder="Search by project, organization, or lead"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="h-9 py-0 pl-9 pr-8 text-sm"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8491A3] hover:text-[#17263A] inline-flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           )}
         </div>
+
+        <NativeSelect variant="compact"
+          aria-label="Filter by pipeline"
+          value={pipelineFilter}
+          onChange={(e) => setPipelineFilter(e.target.value as typeof pipelineFilter)}
+          wrapperClassName="w-full sm:w-44"
+          className="h-9 pl-3"
+        >
+          <option value="ALL">All pipelines</option>
+          <option value="BMS_DSPF_TO_FRONTEND">BMS/DSPF → React</option>
+          <option value="COBOL_TO_JAVA">COBOL → Java</option>
+        </NativeSelect>
+
+        <NativeSelect variant="compact"
+          aria-label="Filter by Team Lead"
+          value={leadFilterValue}
+          onChange={(e) => handleLeadFilterChange(e.target.value)}
+          wrapperClassName="w-full sm:w-52"
+          className="h-9 pl-3"
+        >
+          <option value="ALL">All Team Leads</option>
+          <option value={LEAD_FILTER_UNASSIGNED}>Unassigned ({unassignedCount})</option>
+          {leadOptions.map((lead) => (
+            <option key={lead.id} value={lead.id}>
+              {lead.name}
+              {lead.inactive ? ' (Inactive)' : ''}
+            </option>
+          ))}
+        </NativeSelect>
+
+        <NativeSelect variant="compact"
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          wrapperClassName="w-full sm:w-44"
+          className="h-9 pl-3"
+        >
+          <option value="ALL">All statuses</option>
+          <option value="SUBMITTED">Submitted</option>
+          <option value="READY_FOR_ASSIGNMENT">Ready for Assignment</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="AWAITING_CUSTOMER_REVIEW">Awaiting Review</option>
+          <option value="COMPLETED">Completed</option>
+        </NativeSelect>
+
+        {isAnyFilterActive && (
+          <button
+            type="button"
+            onClick={handleClearAllFilters}
+            className="h-9 px-2 text-sm font-medium text-primary hover:text-primary-hover cursor-pointer"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {/* Section VI: Projects Table */}
-      <div className="rounded-xl border border-[#DCE3EC] bg-white shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
-          <table className="w-full text-xs text-left border-collapse">
+      <div className="rounded-lg border border-[#DCE3EC] bg-white overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[960px] table-fixed text-xs text-left border-collapse">
+            <colgroup>
+              <col style={{ width: '26%' }} />
+              <col style={{ width: '19%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '21%' }} />
+              <col style={{ width: '18%' }} />
+            </colgroup>
             <thead>
               <tr className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Project & Category</th>
-                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Organization</th>
-                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Status & Progress</th>
-                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Team Lead</th>
-                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap hidden @[1280px]:table-cell">Allocated Staff</th>
-                <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
+                <th scope="col" className="h-10 px-3 text-left">Project & Category</th>
+                <th scope="col" className="h-10 px-3 text-left">Organization</th>
+                <th scope="col" className="h-10 px-3 text-left">Status</th>
+                <th scope="col" className="h-10 px-3 text-left">Team Lead</th>
+                <th scope="col" className="h-10 px-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE3EC]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="align-middle py-12 text-center text-slate-600">
+                  <td colSpan={5} className="align-middle py-12 text-center text-slate-600">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-6 h-6 border-2 border-[#244A70] border-t-transparent rounded-full animate-spin" />
                       <span>Loading enterprise modernization projects...</span>
@@ -1001,7 +949,7 @@ export const AdminProjectsPage: React.FC = () => {
                 </tr>
               ) : filteredProjects.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="align-middle py-12 text-center text-slate-600">
+                  <td colSpan={5} className="align-middle py-12 text-center text-slate-600">
                     <FolderKanban className="w-8 h-8 mx-auto text-slate-400 mb-2" />
                     <p className="font-semibold text-slate-700">No Enterprise Projects Found</p>
                     <p className="text-xs text-slate-600 font-medium mt-0.5">
@@ -1023,21 +971,19 @@ export const AdminProjectsPage: React.FC = () => {
               ) : (
                 paginatedProjects.map((p) => {
                   const leadUser = teamLeads.find((l) => l.id === p.assignedTeamLeadId);
-                  const isAssigned = !!p.assignedTeamLeadId;
-                  const totalItems = (p.screensTotal || 0) + (p.programsTotal || 0);
-                  const completedItems = (p.screensCompleted || 0) + (p.programsCompleted || 0);
-                  const progressPct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+                  const hasLead = !!p.assignedTeamLeadId;
+                  const leadName = (p.assignedTeamLeadName || leadUser?.fullName || '').trim();
+                  const organizationLabel = p.organizationName || p.partnerName || 'Enterprise Client';
 
                   return (
                     <tr
                       key={p.id}
                       onClick={() => navigate(`/partners/projects/${p.id}/workspace`)}
-                      className="hover:bg-blue-50/40 cursor-pointer transition-colors group"
+                      className="h-[64px] hover:bg-slate-50 cursor-pointer transition-colors group"
                       title="Click row to open conversion workspace"
                     >
-                      {/* Column 1: Project & Category (Two-Tier Structured Architecture) */}
-                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[170px] @[1120px]:max-w-[195px]">
-                        {/* Tier 1: Project Name */}
+                      {/* Project & Category */}
+                      <td className="px-3 py-2 align-middle">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className="font-semibold text-[#17263A] group-hover:text-[#244A70] transition-colors truncate text-xs"
@@ -1054,134 +1000,73 @@ export const AdminProjectsPage: React.FC = () => {
                             </span>
                           )}
                         </div>
-
-                        {/* Tier 2: Project Metadata (Category Badge) */}
-                        <div className="flex items-center gap-2 mt-1 min-w-0">
+                        <div className="mt-1">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold whitespace-nowrap shrink-0 border ${
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold whitespace-nowrap border ${
                               p.conversionType === 'COBOL_TO_JAVA'
                                 ? 'bg-slate-100 text-slate-700 border-slate-200'
                                 : 'bg-blue-50 text-blue-700 border-blue-200/80'
                             }`}
-                            title={
-                              p.conversionType === 'COBOL_TO_JAVA'
-                                ? 'Category: COBOL to Java Modernization Pipeline'
-                                : 'Category: BMS/DSPF to React Modernization Pipeline'
-                            }
                           >
                             {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                           </span>
                         </div>
                       </td>
 
-                      {/* Column 2: Organization */}
-                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 max-w-[135px] @[1120px]:max-w-[155px]">
-                        <div className="font-semibold text-[#17263A] truncate" title={p.organizationName || p.partnerName}>
-                          {p.organizationName || p.partnerName || 'Enterprise Client'}
+                      {/* Organization */}
+                      <td className="px-3 py-2 align-middle">
+                        <div className="font-semibold text-[#17263A] truncate" title={organizationLabel}>
+                          {organizationLabel}
                         </div>
                       </td>
 
-                      {/* Column 3: Status & Progress */}
-                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
-                        <div className="inline-flex flex-col items-center gap-1">
-                          <StatusBadge status={p.status} />
-                          {totalItems > 0 && (
-                            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium tabular-nums">
-                              <div className="w-14 h-1.5 bg-[#DCE3EC] rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-[#244A70] rounded-full transition-all"
-                                  style={{ width: `${progressPct}%` }}
-                                />
-                              </div>
-                              <span className="font-medium font-mono text-[11px]">{progressPct}%</span>
-                            </div>
-                          )}
-                        </div>
+                      {/* Status */}
+                      <td className="px-3 py-2 align-middle whitespace-nowrap">
+                        <StatusBadge status={p.status} />
                       </td>
 
-                      {/* Column 4: Assigned Team Lead */}
-                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap">
-                        {isAssigned ? (
-                          <div className="flex items-center gap-2" title={leadUser?.email || p.assignedTeamLeadName || 'Engineering Lead'}>
+                      {/* Team Lead */}
+                      <td className="px-3 py-2 align-middle">
+                        {!hasLead ? (
+                          <span className="text-slate-500 text-xs font-medium">Unassigned</span>
+                        ) : leadName ? (
+                          <div className="flex items-center gap-2 min-w-0" title={leadUser?.email || leadName}>
                             <div className="w-6 h-6 rounded-full bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
-                              {(p.assignedTeamLeadName || leadUser?.fullName || 'TL').charAt(0)}
+                              {leadName.charAt(0).toUpperCase()}
                             </div>
-                            <span className="font-semibold text-[#17263A] truncate max-w-[135px]">
-                              {p.assignedTeamLeadName || leadUser?.fullName}
+                            <span className="font-semibold text-[#17263A] truncate min-w-0" title={leadName}>
+                              {leadName}
                             </span>
+                            {p.assignedTeamLeadStatus && p.assignedTeamLeadStatus !== 'ACTIVE' && (
+                              <span
+                                className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0"
+                                title={
+                                  p.assignedTeamLeadStatus === 'INACTIVE'
+                                    ? 'This Team Lead account is deactivated or locked'
+                                    : 'This Team Lead account could not be found'
+                                }
+                              >
+                                {p.assignedTeamLeadStatus === 'INACTIVE' ? 'Inactive' : 'Unavailable'}
+                              </span>
+                            )}
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
-                            <AlertCircle className="w-3 h-3 shrink-0" />
-                            Awaiting Lead
+                          <span
+                            className="text-amber-700 text-xs font-medium"
+                            title="A Team Lead is assigned but the account details could not be resolved"
+                          >
+                            Lead unavailable
                           </span>
                         )}
                       </td>
 
-                      {/* Column 5: Allocated Staff */}
-                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left whitespace-nowrap hidden @[1280px]:table-cell">
-                        {p.assignedStaffName ? (
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
-                            <span className="font-medium text-[#17263A] truncate max-w-[125px]" title={p.assignedStaffName}>
-                              {p.assignedStaffName}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-slate-500 italic text-xs font-medium">Unallocated</span>
-                        )}
-                      </td>
-
-                      {/* Column 6: Allocation Actions */}
-                      <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      {/* Actions */}
+                      <td className="px-3 py-2 align-middle text-center" onClick={(e) => e.stopPropagation()}>
                         <TableActions
                           maxVisible={1}
-                          slotWidths={['128px']}
+                          slotWidths={['136px']}
                           reserveOverflowSlot
-                          actions={[
-                            ...((p.status === 'SUBMITTED' || p.status === 'PENDING_REVIEW' || p.status === 'NEEDS_INFO' || p.status === 'READY_FOR_ASSIGNMENT')
-                              ? [
-                                  {
-                                    key: 'intake',
-                                    label: 'Review Intake',
-                                    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                                    variant: 'outline' as const,
-                                    primary: true,
-                                    onClick: () => openIntakeModal(p),
-                                  },
-                                ]
-                              : []),
-                            {
-                              key: 'assign',
-                              label: isAssigned ? 'Reassign' : 'Assign Lead',
-                              icon: <UserCheck className="w-3.5 h-3.5" />,
-                              variant: isAssigned ? 'outline' : 'primary',
-                              primary: true,
-                              onClick: () => openAssignModal(p),
-                            },
-                            {
-                              key: 'transfer',
-                              label: 'Transfer Ownership',
-                              icon: <ArrowRightLeft className="w-3.5 h-3.5" />,
-                              variant: 'outline',
-                              onClick: () => navigate(`/admin/projects/${p.id}/transfer`),
-                            },
-                            {
-                              key: 'details',
-                              label: 'Project Details',
-                              icon: <Eye className="w-3.5 h-3.5" />,
-                              variant: 'outline',
-                              onClick: () => setDetailsTargetProject(p),
-                            },
-                            {
-                              key: 'workspace',
-                              label: 'Open Workspace',
-                              icon: <ExternalLink className="w-3.5 h-3.5" />,
-                              variant: 'outline',
-                              to: `/partners/projects/${p.id}/workspace`,
-                              onClick: () => navigate(`/partners/projects/${p.id}/workspace`),
-                            },
-                          ]}
+                          actions={buildProjectActions(p)}
                         />
                       </td>
                     </tr>
@@ -1234,12 +1119,11 @@ export const AdminProjectsPage: React.FC = () => {
             <label className="block text-xs font-semibold text-[#17263A] mb-1">
               Enterprise Client Organization *
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               required
               value={createForm.organizationId}
               onChange={(e) => setCreateForm({ ...createForm, organizationId: e.target.value })}
               wrapperClassName="block w-full"
-              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
             >
               <option value="">-- Select Client Organization --</option>
               {enterpriseOrgs.map((org) => (
@@ -1255,7 +1139,7 @@ export const AdminProjectsPage: React.FC = () => {
               <label className="block text-xs font-semibold text-[#17263A] mb-1">
                 Conversion Pipeline *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={createForm.conversionType}
                 onChange={(e) => {
                   const type = e.target.value as 'BMS_DSPF_TO_FRONTEND' | 'COBOL_TO_JAVA';
@@ -1266,7 +1150,6 @@ export const AdminProjectsPage: React.FC = () => {
                   });
                 }}
                 wrapperClassName="block w-full"
-                className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
               >
                 <option value="COBOL_TO_JAVA">COBOL → Java</option>
                 <option value="BMS_DSPF_TO_FRONTEND">BMS/DSPF → React 19</option>
@@ -1290,11 +1173,10 @@ export const AdminProjectsPage: React.FC = () => {
             <label className="block text-xs font-semibold text-[#17263A] mb-1">
               Assign Initial Team Lead (Optional)
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={createForm.initialLeadId}
               onChange={(e) => setCreateForm({ ...createForm, initialLeadId: e.target.value })}
               wrapperClassName="block w-full"
-              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
             >
               <option value="">-- Leave Unassigned (Allocate Later) --</option>
               {teamLeads.map((tl) => (
@@ -1335,107 +1217,6 @@ export const AdminProjectsPage: React.FC = () => {
               className="bg-primary hover:bg-primary-hover text-xs text-white"
             >
               {creating ? 'Creating Project...' : 'Create Enterprise Project'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* UC-65, Screen S42: Create Demo Project Modal */}
-      <Modal
-        isOpen={showDemoModal}
-        onClose={() => setShowDemoModal(false)}
-        title="Create Demo Modernization Project (UC-65, Screen S42)"
-      >
-        <form noValidate onSubmit={handleCreateDemoProject} className="space-y-4">
-          <p className="text-xs text-[#8491A3]">
-            Provisions a pre-configured demo modernization project with sample BMS screen maps and COBOL programs for prospective client presentations and technical evaluations.
-          </p>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#17263A] mb-1">
-              Demo Project Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={demoForm.name}
-              onChange={(e) => setDemoForm({ ...demoForm, name: e.target.value })}
-              className="w-full text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
-              placeholder="e.g. CICS Banking Core Modernization (Demo)"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#17263A] mb-1">
-              Client / Internal Organization *
-            </label>
-            <NativeSelect
-              value={demoForm.organizationId || organizations[0]?.id || ''}
-              onChange={(e) => setDemoForm({ ...demoForm, organizationId: e.target.value })}
-              wrapperClassName="block w-full"
-              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus"
-            >
-              {organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name} ({org.type || 'ENTERPRISE'})
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#17263A] mb-1">
-                Source Legacy Stack
-              </label>
-              <input
-                type="text"
-                readOnly
-                value={demoForm.sourcePlatform}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#17263A] mb-1">
-                Target Architecture
-              </label>
-              <input
-                type="text"
-                readOnly
-                value={demoForm.targetPlatform}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium"
-              />
-            </div>
-          </div>
-
-          <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-900 space-y-1">
-            <span className="font-bold flex items-center gap-1.5 text-[#244A70]">
-              <Sparkles className="w-3.5 h-3.5" /> Demo Workspace Highlights:
-            </span>
-            <ul className="list-disc list-inside text-[11px] text-slate-600 pl-1 space-y-0.5">
-              <li>Includes sample IBM BMS screen definitions &amp; COBOL procedural code.</li>
-              <li>Visible only to authorized Internal Staff for demonstration purposes (BR-63).</li>
-              <li>Ready to demonstrate one-click transpilation and UI preview.</li>
-            </ul>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE3EC]">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDemoModal(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              disabled={creatingDemo || !demoForm.name.trim()}
-              className="bg-primary hover:bg-primary-hover text-xs text-white"
-            >
-              {creatingDemo ? 'Provisioning Demo...' : 'Create Demo Project'}
             </Button>
           </div>
         </form>
@@ -1509,12 +1290,11 @@ export const AdminProjectsPage: React.FC = () => {
             </div>
 
             {/* Standard Accessible Combobox for Testing & Form Submission */}
-            <NativeSelect
+            <NativeSelect variant="default"
               required
               value={selectedLeadId}
               onChange={(e) => setSelectedLeadId(e.target.value)}
               wrapperClassName="block w-full"
-              className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
             >
               <option value="">-- Choose an Authorized Team Lead --</option>
               {modalFilteredLeads.map((lead) => {

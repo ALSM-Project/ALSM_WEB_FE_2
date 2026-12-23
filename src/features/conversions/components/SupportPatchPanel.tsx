@@ -184,7 +184,7 @@ export function SupportPatchPanel({ job, onApplied }: SupportPatchPanelProps) {
                       />
                     </td>
                     <td className="px-2 py-1.5">
-                      <NativeSelect
+                      <NativeSelect variant="default"
                         aria-label={`Data type for ${rule.sourceField}`}
                         wrapperClassName="block w-full"
                         className={inputClass}
@@ -236,7 +236,7 @@ export function SupportPatchPanel({ job, onApplied }: SupportPatchPanelProps) {
               </label>
               <label className="space-y-1">
                 <span className="text-[11px] text-[#8491A3]">Data type</span>
-                <NativeSelect wrapperClassName="block w-full" className={inputClass} value={draft.dataType}
+                <NativeSelect variant="default" wrapperClassName="block w-full" className={inputClass} value={draft.dataType}
                   onChange={(e) => setDraft({ ...draft, dataType: e.target.value as SupportPatchDataType })}>
                   {SUPPORT_PATCH_DATA_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </NativeSelect>

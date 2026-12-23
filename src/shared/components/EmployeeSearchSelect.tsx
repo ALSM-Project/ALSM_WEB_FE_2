@@ -1,11 +1,10 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Search,
   Clock,
   X,
   UserMinus,
-  ChevronLeft,
-  ChevronRight,
   AlertCircle,
   Building2,
   Users,
@@ -338,29 +337,21 @@ export const EmployeeSearchSelect: React.FC<EmployeeSearchSelectProps> = ({
 
                   {/* Pagination Footer */}
                   {(pagination.hasPreviousPage || pagination.hasNextPage) && (
-                    <div className="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                      <span>
-                        Showing {results.length} result{results.length === 1 ? '' : 's'}
-                      </span>
-                      <div className="flex items-center space-x-1">
-                        <button
-                          type="button"
-                          onClick={() => handlePageChange(pagination.previousCursor)}
-                          disabled={!pagination.hasPreviousPage || isLoading}
-                          className="p-1 rounded hover:bg-white border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handlePageChange(pagination.nextCursor)}
-                          disabled={!pagination.hasNextPage || isLoading}
-                          className="p-1 rounded hover:bg-white border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+                    <Pagination
+                      page={1}
+                      pageSize={10}
+                      total={results.length}
+                      onPageChange={() => {}}
+                      loading={isLoading}
+                      itemLabel="results"
+                      cursor={{
+                        hasPrevious: pagination.hasPreviousPage,
+                        hasNext: pagination.hasNextPage,
+                        onPrevious: () => handlePageChange(pagination.previousCursor),
+                        onNext: () => handlePageChange(pagination.nextCursor),
+                      }}
+                      className="rounded-b-lg"
+                    />
                   )}
                 </div>
               )}

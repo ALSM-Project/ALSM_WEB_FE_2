@@ -241,12 +241,12 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
           <label className="block text-sm font-medium text-slate-800">
             Lead source
-            <NativeSelect
+            <NativeSelect variant="default"
               value={form.source}
               onChange={(event) => updateField('source', event.target.value as LeadSource)}
               disabled={submitting}
               wrapperClassName="block mt-1 w-full"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
+              className="disabled:bg-slate-100"
             >
               {Object.entries(LEAD_SOURCE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -256,12 +256,12 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({ isOpen, onClose, onS
 
           <label className="block text-sm font-medium text-slate-800">
             Priority
-            <NativeSelect
+            <NativeSelect variant="default"
               value={form.priority}
               onChange={(event) => updateField('priority', event.target.value as LeadPriority)}
               disabled={submitting}
               wrapperClassName="block mt-1 w-full"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20 disabled:bg-slate-100"
+              className="disabled:bg-slate-100"
             >
               {Object.entries(LEAD_PRIORITY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>

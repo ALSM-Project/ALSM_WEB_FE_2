@@ -247,10 +247,10 @@ export const MenuBuilderPage: React.FC = () => {
           <div className="flex items-center space-x-2 bg-white border border-[#DCE3EC] rounded-xl px-3 py-1.5 shadow-xs">
             <Globe className="w-4 h-4 text-[#244A70]" />
             <span className="text-xs font-semibold text-[#17263A]">App Target:</span>
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={selectedApp}
               onChange={(e) => setSelectedApp(e.target.value as 'WEB_1' | 'WEB_2' | 'WEB_3')}
-              className="text-xs font-bold text-[#244A70] bg-transparent outline-none cursor-pointer"
+              className="font-bold"
             >
               <option value="WEB_1">WEB_1 (Customer PoC Portal)</option>
               <option value="WEB_2">WEB_2 (Internal Staff & Admin)</option>

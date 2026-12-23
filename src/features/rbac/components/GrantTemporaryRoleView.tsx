@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -6,8 +7,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   ShieldAlert,
-  ChevronRight,
-  ChevronLeft,
   RefreshCw,
   KeyRound,
   UserCheck,
@@ -478,7 +477,7 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
             >
               Target Internal Staff User *
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               id="target-staff-combobox"
               required
               value={targetUserId}
@@ -506,7 +505,6 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
                 }
               }}
               wrapperClassName="block w-full"
-              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
             >
               <option value="">Select an eligible staff member...</option>
               {(staffList.length > 0 ? staffList : existingUsers).map((u) => (
@@ -541,14 +539,13 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={departmentFilter}
                   onChange={(e) => {
                     setDepartmentFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -560,14 +557,13 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={roleFilter}
                   onChange={(e) => {
                     setRoleFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Roles</option>
                   {roleOptions.map((r) => (
@@ -579,14 +575,13 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={accountStatusFilter}
                   onChange={(e) => {
                     setAccountStatusFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
@@ -596,14 +591,13 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={eligibilityFilter}
                   onChange={(e) => {
                     setEligibilityFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Eligibility</option>
                   <option value="ELIGIBLE">Eligible Only</option>
@@ -746,33 +740,20 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
 
               {/* Pagination */}
               {(pagination.hasPreviousPage || pagination.hasNextPage) && (
-                <div className="flex items-center justify-between px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC]">
-                  <span className="text-xs text-slate-600">
-                    Showing {staffList.length} staff member{staffList.length === 1 ? '' : 's'}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
-                      onClick={() => pagination.previousCursor && setCursor(pagination.previousCursor)}
-                    >
-                      <ChevronLeft className="w-3 h-3 shrink-0" />
-                      <span>Prev</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!pagination.hasNextPage || !pagination.nextCursor}
-                      onClick={() => pagination.nextCursor && setCursor(pagination.nextCursor)}
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="w-3 h-3 shrink-0" />
-                    </Button>
-                  </div>
-                </div>
+                <Pagination
+                  page={1}
+                  pageSize={10}
+                  total={staffList.length}
+                  onPageChange={() => {}}
+                  itemLabel="staff members"
+                  cursor={{
+                    hasPrevious: Boolean(pagination.hasPreviousPage && pagination.previousCursor),
+                    hasNext: Boolean(pagination.hasNextPage && pagination.nextCursor),
+                    onPrevious: () => pagination.previousCursor && setCursor(pagination.previousCursor),
+                    onNext: () => pagination.nextCursor && setCursor(pagination.nextCursor),
+                  }}
+                  className="rounded-b-lg"
+                />
               )}
             </div>
 
@@ -849,11 +830,10 @@ export const GrantTemporaryRoleView: React.FC<GrantTemporaryRoleViewProps> = ({
             </label>
 
             {/* Standard Accessible Select with Options */}
-            <NativeSelect
+            <NativeSelect variant="default"
               value={selectedRoleCode}
               onChange={(e) => setSelectedRoleCode(e.target.value.toLowerCase())}
               wrapperClassName="block w-full"
-              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             >
               {safeCatalog.map((r) => (
                 <option key={r.id} value={r.code.toLowerCase()}>

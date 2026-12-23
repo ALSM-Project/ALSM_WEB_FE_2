@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -8,7 +9,6 @@ import {
   ShieldAlert,
   User,
   ChevronRight,
-  ChevronLeft,
   RefreshCw,
 } from 'lucide-react';
 import { Button, Modal, Badge } from '@/shared/ui';
@@ -477,10 +477,9 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
           <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
             Target Internal Staff User *
           </label>
-          <NativeSelect
+          <NativeSelect variant="default"
             required
             wrapperClassName="block w-full"
-            className="px-3.5 py-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             value={targetUserId}
             onChange={(e) => {
               const uId = e.target.value;
@@ -541,14 +540,13 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={departmentFilter}
                   onChange={(e) => {
                     setDepartmentFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -560,14 +558,13 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={roleFilter}
                   onChange={(e) => {
                     setRoleFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Roles</option>
                   {roleOptions.map((r) => (
@@ -579,14 +576,13 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={accountStatusFilter}
                   onChange={(e) => {
                     setAccountStatusFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active</option>
@@ -596,14 +592,13 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               </div>
 
               <div>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={eligibilityFilter}
                   onChange={(e) => {
                     setEligibilityFilter(e.target.value);
                     setCursor(undefined);
                   }}
                   wrapperClassName="block w-full"
-                  className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus"
                 >
                   <option value="ALL">All Eligibility</option>
                   <option value="ELIGIBLE">Eligible Only</option>
@@ -759,29 +754,20 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
 
               {/* Table Pagination */}
               {(pagination.hasPreviousPage || pagination.hasNextPage) && (
-                <div className="flex items-center justify-between px-3 py-2 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-600">
-                  <span>
-                    Showing {staffList.length} internal staff member{staffList.length === 1 ? '' : 's'}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => pagination.previousCursor && setCursor(pagination.previousCursor)}
-                      disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => pagination.nextCursor && setCursor(pagination.nextCursor)}
-                      disabled={!pagination.hasNextPage || !pagination.nextCursor}
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </div>
+                <Pagination
+                  page={1}
+                  pageSize={10}
+                  total={staffList.length}
+                  onPageChange={() => {}}
+                  itemLabel="internal staff members"
+                  cursor={{
+                    hasPrevious: Boolean(pagination.hasPreviousPage && pagination.previousCursor),
+                    hasNext: Boolean(pagination.hasNextPage && pagination.nextCursor),
+                    onPrevious: () => pagination.previousCursor && setCursor(pagination.previousCursor),
+                    onNext: () => pagination.nextCursor && setCursor(pagination.nextCursor),
+                  }}
+                  className="rounded-b-lg"
+                />
               )}
             </div>
 
@@ -841,9 +827,8 @@ export const GrantTemporaryRoleWizardModal: React.FC<GrantTemporaryRoleWizardMod
               <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                 Elevation Role *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 wrapperClassName="block w-full"
-                className="px-3.5 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
                 value={selectedRoleCode}
                 onChange={(e) => setSelectedRoleCode(e.target.value)}
               >

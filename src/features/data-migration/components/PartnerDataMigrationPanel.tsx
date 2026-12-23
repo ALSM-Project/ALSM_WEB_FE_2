@@ -196,11 +196,10 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <label className="space-y-1">
                 <span className="block font-semibold">Record format</span>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={formatMode}
                   onChange={(e) => setFormatMode(e.target.value as RecordFormatMode)}
                   wrapperClassName="block w-full"
-                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5"
                 >
                   {formatMode === 'AUTO' && <option value="AUTO">{recordFormatLabels.AUTO}</option>}
                   <option value="FIXED_WIDTH_LINE">{recordFormatLabels.FIXED_WIDTH_LINE}</option>
@@ -210,7 +209,7 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
                 </label>
                 <div className="space-y-1">
                 <label htmlFor="partner-copybook" className="block font-semibold">Copybook</label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="partner-copybook"
                   value={blockers.copybook || formatMode === 'CSV' ? '' : copybookId}
                   disabled={formatMode === 'CSV'}
@@ -218,7 +217,7 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
                   aria-describedby={blockers.copybook ? 'partner-copybook-error' : undefined}
                   onChange={(e) => setCopybookId(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5 disabled:bg-slate-100"
+                  className="disabled:bg-slate-100"
                 >
                   <option value="" disabled>{formatMode === 'CSV' ? 'Uses CSV headers' : 'Select a copybook'}</option>
                   {overview?.copybooks.map((c) => (
@@ -233,14 +232,13 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
                 </div>
                 <div className="space-y-1">
                 <label htmlFor="partner-target-table" className="block font-semibold">Target table</label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="partner-target-table"
                   value={blockers.targetTable ? '' : targetTableName}
                   aria-invalid={blockers.targetTable}
                   aria-describedby={blockers.targetTable ? 'partner-target-error' : undefined}
                   onChange={(e) => setTargetTableName(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5"
                 >
                   <option value="" disabled>Select a target table</option>
                   {overview?.targetTables.map((t) => (
@@ -255,11 +253,10 @@ export const PartnerDataMigrationPanel: React.FC<{ projectId: string; uploadCopy
                 </div>
                 <label className="space-y-1">
                 <span className="block font-semibold">Duplicate policy</span>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={duplicatePolicy}
                   onChange={(e) => setDuplicatePolicy(e.target.value as DuplicatePolicy)}
                   wrapperClassName="block w-full"
-                  className="rounded-lg border border-[#DCE3EC] px-2 py-1.5"
                 >
                   {Object.entries(duplicatePolicyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </NativeSelect>

@@ -193,12 +193,13 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
     }
   };
 
-  const fetchContracts = async () => {
+  const fetchContracts = async (force = false) => {
     try {
       setContractsLoading(true);
       const res = await contractsApi.listContracts({
         search: searchTerm || undefined,
         limit: 100,
+        force,
       });
       setContracts(res.items || []);
     } catch (err: any) {
@@ -488,7 +489,7 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
             size="sm"
             onClick={() => {
               fetchQuotesAndLeads();
-              fetchContracts();
+              fetchContracts(true);
             }}
             disabled={loading || contractsLoading}
             className="inline-flex items-center gap-1.5 text-xs bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
@@ -684,13 +685,13 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
               <label htmlFor="enterprise-quotes-tab-select" className="sr-only">
                 Select Quotes &amp; Contracts view
               </label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 id="enterprise-quotes-tab-select"
                 aria-label="Select Quotes & Contracts view"
                 value={activeTab}
                 onChange={(e) => handleTabSelect(e.target.value as MainTab)}
                 wrapperClassName="block w-full"
-                className="h-9 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus cursor-pointer"
+                className="h-9 font-semibold"
               >
                 {tabItems.map((tab) => (
                   <option key={tab.id} value={tab.id}>
@@ -1275,11 +1276,10 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
             </form>
 
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={serviceTypeFilter}
                 onChange={(e) => setServiceTypeFilter(e.target.value)}
                 wrapperClassName="block w-full sm:w-auto sm:inline-grid"
-                className="h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Service Plans</option>
                 <option value="SELF_SERVICE">Platform-Based Modernization</option>
@@ -1287,11 +1287,10 @@ export const EnterpriseQuotesPage: React.FC<{ initialTab?: MainTab }> = ({ initi
                 <option value="HYBRID">Enterprise Hybrid</option>
               </NativeSelect>
 
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 wrapperClassName="block w-full sm:w-auto sm:inline-grid"
-                className="h-8 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="DRAFT">Draft</option>

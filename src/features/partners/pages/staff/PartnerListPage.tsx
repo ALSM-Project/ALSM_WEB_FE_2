@@ -280,10 +280,10 @@ export const PartnerListPage: React.FC<PartnerListPageProps> = ({
           <span className="text-xs text-slate-500 flex items-center gap-1 font-medium">
             <Filter className="w-3.5 h-3.5 text-slate-400" /> Status:
           </span>
-          <NativeSelect
+          <NativeSelect variant="compact"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 text-xs bg-slate-50/60 focus:bg-white border border-slate-200 focus:border-focus rounded-md px-2.5 text-slate-700 outline-none focus:ring-1 focus:ring-focus font-medium transition-colors"
+            className="font-medium transition-colors"
           >
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE">Active</option>

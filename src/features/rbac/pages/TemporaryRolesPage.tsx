@@ -1052,13 +1052,12 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#DCE3EC] text-xs">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-[#8491A3]">Role Filter:</span>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   value={historyRoleFilter}
                   onChange={(e) => {
                     setHistoryRoleFilter(e.target.value);
                     setHistoryPage(1);
                   }}
-                  className="px-2.5 py-1 rounded-lg border border-[#DCE3EC] bg-white text-xs text-[#17263A]"
                 >
                   <option value="ALL">All Roles</option>
                   <option value="CONVERSION_STAFF">Conversion Staff</option>
@@ -1240,9 +1239,8 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
               <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                 Requested Role *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 wrapperClassName="block w-full"
-                className="px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
                 value={requestRole}
                 onChange={(e) => setRequestRole(e.target.value)}
                 disabled={!!myActiveRole || userHasPendingRequest}
@@ -1268,9 +1266,8 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
               <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                 Requested Duration (Max 24h) *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 wrapperClassName="block w-full"
-                className="px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
                 value={requestDuration}
                 onChange={(e) => setRequestDuration(parseInt(e.target.value))}
                 disabled={!!myActiveRole || userHasPendingRequest}
@@ -1467,11 +1464,10 @@ export const TemporaryRolesPage: React.FC<TemporaryRolesPageProps> = ({ initialV
             <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
               Approve Duration (Hours, Max 24h) *
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={approveDuration}
               onChange={(e) => setApproveDuration(parseInt(e.target.value))}
               wrapperClassName="block w-full"
-              className="px-3 py-2 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A]"
             >
               {PREDEFINED_DURATIONS.map((h) => (
                 <option key={h} value={h}>{h} hours</option>

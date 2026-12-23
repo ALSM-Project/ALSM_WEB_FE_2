@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -210,7 +211,6 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
   const monitoringData = jobsQuery.data;
   const items = monitoringData?.items ?? [];
   const total = monitoringData?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
   const metrics = monitoringData?.metrics ?? {
     total: 0,
     queued: 0,
@@ -615,7 +615,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
               <div className="space-y-2.5 text-xs">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Service Model</label>
-                  <NativeSelect
+                  <NativeSelect variant="compact"
                     aria-label="Service Model"
                     value={serviceModeFilter}
                     onChange={(e) => {
@@ -625,7 +625,6 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                       setPage(1);
                     }}
                     wrapperClassName="block w-full"
-                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All Service Models</option>
                     <option value="PLATFORM_BASED">Platform-Based Modernization</option>
@@ -635,7 +634,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Organization</label>
-                  <NativeSelect
+                  <NativeSelect variant="compact"
                     aria-label="Organization"
                     value={organizationFilter}
                     onChange={(e) => {
@@ -644,7 +643,6 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                       setPage(1);
                     }}
                     wrapperClassName="block w-full"
-                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All Organizations</option>
                     {availableOrganizations.map((org) => (
@@ -657,7 +655,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Project</label>
-                  <NativeSelect
+                  <NativeSelect variant="compact"
                     aria-label="Project"
                     value={projectFilter}
                     onChange={(e) => {
@@ -665,7 +663,6 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                       setPage(1);
                     }}
                     wrapperClassName="block w-full"
-                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All Projects</option>
                     {availableProjects.map((proj) => (
@@ -678,7 +675,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">Conversion Type</label>
-                  <NativeSelect
+                  <NativeSelect variant="compact"
                     aria-label="Job Type"
                     value={typeFilter}
                     onChange={(e) => {
@@ -686,7 +683,6 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                       setPage(1);
                     }}
                     wrapperClassName="block w-full"
-                    className="h-8 px-2.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-lg outline-none focus:border-focus"
                   >
                     <option value="">All types</option>
                     <option value="BMS_DSPF_TO_FRONTEND">{CONVERSION_TYPES.BMS_DSPF_TO_FRONTEND}</option>
@@ -740,7 +736,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
               />
             </div>
 
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Status"
               value={statusFilter}
               onChange={(e) => {
@@ -748,7 +744,7 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                 setPage(1);
               }}
               wrapperClassName="shrink-0"
-              className="h-8 px-3 text-xs font-semibold bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus text-[#17263A] cursor-pointer"
+              className="font-semibold"
             >
               <option value="">All statuses</option>
               {STATUS_OPTIONS.map((st) => (
@@ -1048,32 +1044,14 @@ function ScopedConversionQueue({ identity, reviewOnly }: { identity: string; rev
                   )}
 
                   {/* Pagination */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-slate-200 bg-slate-50 text-xs text-slate-600">
-                    <span>
-                      Showing {(page - 1) * limit + 1} – {Math.min(page * limit, total)} of {total} jobs
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">
-                        Page {page} of {totalPages}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      >
-                        Previous
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  </div>
+                  <Pagination
+                    page={page}
+                    pageSize={limit}
+                    total={total}
+                    onPageChange={setPage}
+                    itemLabel="jobs"
+                    className="rounded-b-lg"
+                  />
                 </div>
               )}
             </>

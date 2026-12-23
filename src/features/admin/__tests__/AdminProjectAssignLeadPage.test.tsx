@@ -98,7 +98,7 @@ describe('AdminProjectAssignLeadPage - Dedicated Allocation Details Page', () =>
     });
 
     // Select candidate from dropdown
-    const select = screen.getByRole('combobox');
+    const select = screen.getAllByRole('combobox').find((s) => s.querySelector('option[value="lead-01"]'))!;
     fireEvent.change(select, { target: { value: 'lead-01' } });
 
     // Fill briefing notes

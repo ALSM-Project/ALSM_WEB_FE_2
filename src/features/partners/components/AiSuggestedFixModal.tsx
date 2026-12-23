@@ -210,7 +210,7 @@ export const AiSuggestedFixModal: React.FC<AiSuggestedFixModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={`AI Suggested Fix — ${finding?.title ?? ''}`}
-      maxWidth="6xl"
+      maxWidth={activeSuggestion ? '6xl' : '3xl'}
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">

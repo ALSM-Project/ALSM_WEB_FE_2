@@ -141,14 +141,13 @@ export const LogPhoneCallModal: React.FC<LogPhoneCallModalProps> = ({ lead, onCl
           <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-[#17263A]">
               Call outcome <span className="text-rose-600" aria-hidden="true">*</span>
-              <NativeSelect
+              <NativeSelect variant="default"
                 autoFocus
                 required
                 value={outcome}
                 onChange={(event) => setOutcome(event.target.value as LogPhoneCallPayload['outcome'] | '')}
                 disabled={!canManage || isSubmitting}
                 wrapperClassName="mt-1.5 block w-full"
-                className="rounded-lg border border-[#DCE3EC] bg-white px-3 py-2.5 text-sm"
               >
                 <option value="">Select an outcome</option>
                 {Object.entries(LEAD_PHONE_CALL_OUTCOME_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

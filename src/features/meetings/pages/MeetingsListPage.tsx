@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -363,33 +364,20 @@ export const MeetingsListPage: React.FC = () => {
 
           {/* Pagination */}
           {(pagination?.hasPreviousPage || pagination?.hasNextPage) && (
-            <div className="flex items-center justify-between border-t border-[#DCE3EC] pt-4 mt-6">
-              <p className="text-xs text-slate-600">
-                Showing <span className="font-semibold text-slate-900">{meetings.length}</span> meeting(s)
-              </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  id="prev-page-btn"
-                  variant="outline"
-                  size="sm"
-                  disabled={!pagination?.hasPreviousPage || !pagination?.previousCursor}
-                  onClick={() => pagination?.previousCursor && setCursor(pagination.previousCursor)}
-                  className="text-xs h-8 px-3 rounded-lg"
-                >
-                  Previous
-                </Button>
-                <Button
-                  id="next-page-btn"
-                  variant="outline"
-                  size="sm"
-                  disabled={!pagination?.hasNextPage || !pagination?.nextCursor}
-                  onClick={() => pagination?.nextCursor && setCursor(pagination.nextCursor)}
-                  className="text-xs h-8 px-3 rounded-lg"
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+            <Pagination
+              page={1}
+              pageSize={10}
+              total={meetings.length}
+              onPageChange={() => {}}
+              itemLabel="meetings"
+              cursor={{
+                hasPrevious: Boolean(pagination?.hasPreviousPage && pagination?.previousCursor),
+                hasNext: Boolean(pagination?.hasNextPage && pagination?.nextCursor),
+                onPrevious: () => pagination?.previousCursor && setCursor(pagination.previousCursor),
+                onNext: () => pagination?.nextCursor && setCursor(pagination.nextCursor),
+              }}
+              className="mt-6 rounded-lg border border-[#DCE3EC]"
+            />
           )}
         </>
       )}

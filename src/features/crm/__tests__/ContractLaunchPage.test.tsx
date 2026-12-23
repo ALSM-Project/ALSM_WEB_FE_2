@@ -100,11 +100,11 @@ describe('ContractLaunchPage', () => {
     // Default pageSize = 10 -> Company 1 to 10 are visible, Company 11 is not
     expect(screen.getByText('Company 10')).toBeInTheDocument();
     expect(screen.queryByText('Company 11')).not.toBeInTheDocument();
-    expect(screen.getByText(/Showing 1 to 10 of 15 leads/i)).toBeInTheDocument();
-    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    expect(screen.getByTestId('pagination-summary')).toHaveTextContent('Showing 1–10 of 15 leads');
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('1');
 
     // Click Next
-    const nextBtn = screen.getByRole('button', { name: /Next/i });
+    const nextBtn = screen.getByRole('button', { name: 'Next page' });
     nextBtn.click();
 
     // Page 2 shows Company 11 to 15
@@ -113,7 +113,7 @@ describe('ContractLaunchPage', () => {
     });
     expect(screen.getByText('Company 15')).toBeInTheDocument();
     expect(screen.queryByText('Company 1')).not.toBeInTheDocument();
-    expect(screen.getByText(/Showing 11 to 15 of 15 leads/i)).toBeInTheDocument();
-    expect(screen.getByText('2 / 2')).toBeInTheDocument();
+    expect(screen.getByTestId('pagination-summary')).toHaveTextContent('Showing 11–15 of 15 leads');
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('2');
   });
 });

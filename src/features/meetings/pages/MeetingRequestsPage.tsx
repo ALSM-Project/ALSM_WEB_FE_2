@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -14,8 +15,6 @@ import {
   Search,
   UserCheck,
   RotateCcw,
-  ChevronLeft,
-  ChevronRight,
   Building2,
 } from 'lucide-react';
 import { Badge, Button, Card, PageHeader, toast, promptDialog, formatBadgeLabel } from '@/shared/ui';
@@ -667,11 +666,10 @@ export const MeetingRequestsPage: React.FC = () => {
 
           {/* 2. Meeting Type */}
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={consultationType}
               onChange={(e) => { setConsultationType(e.target.value); setCursor(undefined); }}
               wrapperClassName="block w-full"
-              className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Meeting Types</option>
               {Array.isArray(consultationTypes) && consultationTypes.map((t) => (
@@ -695,11 +693,10 @@ export const MeetingRequestsPage: React.FC = () => {
 
           {/* 4. Priority */}
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={priority}
               onChange={(e) => { setPriority(e.target.value as MeetingPriority | ''); setCursor(undefined); }}
               wrapperClassName="block w-full"
-              className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="">All Priorities</option>
               <option value="URGENT">Urgent</option>
@@ -711,7 +708,7 @@ export const MeetingRequestsPage: React.FC = () => {
 
           {/* 5. Sort By */}
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={`${sortBy}-${sortOrder}`}
               onChange={(e) => {
                 const [sb, so] = e.target.value.split('-');
@@ -720,7 +717,6 @@ export const MeetingRequestsPage: React.FC = () => {
                 setCursor(undefined);
               }}
               wrapperClassName="block w-full"
-              className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="createdAt-desc">Newest to Oldest</option>
               <option value="createdAt-asc">Oldest to Newest</option>
@@ -929,68 +925,36 @@ export const MeetingRequestsPage: React.FC = () => {
           </div>
 
           {/* Real Pagination Controls */}
-          <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                <span>Rows per page:</span>
-                <NativeSelect
-                  value={limit}
-                  onChange={(e) => {
-                    setLimit(Number(e.target.value));
-                    setCursor(undefined);
-                    setPageNumber(1);
-                  }}
-                  aria-label="Rows per page"
-                  className="px-2 py-1 text-xs bg-white border border-slate-200 rounded-md font-semibold text-slate-700"
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </NativeSelect>
-              </div>
-              <span className="text-slate-300">|</span>
-              <span>
-                Showing <strong className="text-slate-800">{rangeStart}–{rangeEnd}</strong> of <strong className="text-slate-800">{effectiveTotal}</strong> requests
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 self-end sm:self-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  if (pagination?.previousCursor) {
-                    setCursor(pagination.previousCursor);
-                    setPageNumber((prev) => Math.max(1, prev - 1));
-                  }
-                }}
-                disabled={!pagination?.hasPreviousPage || !pagination?.previousCursor}
-                title="Previous page"
-                aria-label="Previous page"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <span className="px-2 text-xs font-medium text-slate-700">
-                Page {pageNumber} of {Math.max(1, Math.ceil(effectiveTotal / limit))}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (pagination?.nextCursor) {
-                    setCursor(pagination.nextCursor);
-                    setPageNumber((prev) => prev + 1);
-                  }
-                }}
-                disabled={!pagination?.hasNextPage || !pagination?.nextCursor}
-                title="Next page"
-                aria-label="Next page"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={1}
+            pageSize={limit}
+            total={Math.max(0, rangeEnd - rangeStart + 1)}
+            onPageChange={() => {}}
+            onPageSizeChange={(size) => {
+              setLimit(size);
+              setCursor(undefined);
+              setPageNumber(1);
+            }}
+            pageSizeOptions={[10, 25, 50, 100]}
+            itemLabel="requests"
+            cursor={{
+              hasPrevious: Boolean(pagination?.hasPreviousPage && pagination?.previousCursor),
+              hasNext: Boolean(pagination?.hasNextPage && pagination?.nextCursor),
+              onPrevious: () => {
+              if (pagination?.previousCursor) {
+                setCursor(pagination.previousCursor);
+                setPageNumber((prev) => Math.max(1, prev - 1));
+              }
+            },
+              onNext: () => {
+              if (pagination?.nextCursor) {
+                setCursor(pagination.nextCursor);
+                setPageNumber((prev) => prev + 1);
+              }
+            },
+            }}
+            className="rounded-b-lg"
+          />
         </div>
       )}
 

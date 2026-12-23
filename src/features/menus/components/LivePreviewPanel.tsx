@@ -837,11 +837,11 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
                 Contract Type
               </label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={previewContractType}
                 onChange={(e) => setPreviewContractType(e.target.value)}
                 wrapperClassName="block w-full"
-                className="text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-1 focus:ring-focus font-medium"
+                className="font-medium"
               >
                 <option value="ALL">All Contracts</option>
                 <option value="SELF_SERVICE">Platform-Based Modernization</option>
@@ -854,11 +854,11 @@ export const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
                 Preview Role
               </label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={previewRole}
                 onChange={(e) => handleRoleChange(e.target.value)}
                 wrapperClassName="block w-full"
-                className="text-xs h-8 px-2 rounded-lg border border-[#DCE3EC] bg-white text-[#244A70] font-bold focus:outline-none focus:ring-1 focus:ring-focus"
+                className="font-bold"
               >
                 {(APP_ROLES[selectedApp] || []).map((r) => (
                   <option key={r.value} value={r.value}>

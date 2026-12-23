@@ -102,7 +102,7 @@ function SupportPortal({
                 >
                   Search by
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="support-search-field"
                   value={field}
                   disabled={disabled}
@@ -111,7 +111,6 @@ function SupportPortal({
                     session.clearSearch();
                   }}
                   wrapperClassName="block w-full"
-                  className="border border-slate-300 rounded-lg p-2 text-sm"
                 >
                   <option value="name">Organisation name</option>
                   <option value="email">Contact email</option>

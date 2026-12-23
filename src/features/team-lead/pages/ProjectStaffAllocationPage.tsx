@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -15,8 +16,6 @@ import {
   Layers,
   Code2,
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
   X,
 } from 'lucide-react';
 import { partnersApi } from '@/features/partners/api/partners.api';
@@ -194,7 +193,6 @@ export const ProjectStaffAllocationPage: React.FC = () => {
   }, [staffRoster]);
 
   // Pagination calculations
-  const totalPages = Math.max(1, Math.ceil(filteredStaff.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, filteredStaff.length);
   const paginatedStaff = filteredStaff.slice(startIndex, endIndex);
@@ -418,12 +416,11 @@ export const ProjectStaffAllocationPage: React.FC = () => {
             >
               Target Internal Staff User *
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               id="target-staff-combobox"
               value={selectedStaffId}
               onChange={(e) => setSelectedStaffId(e.target.value)}
               wrapperClassName="block w-full"
-              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
             >
               <option value="">Select an eligible staff member...</option>
               {staffRoster.map((u) => (
@@ -460,11 +457,10 @@ export const ProjectStaffAllocationPage: React.FC = () => {
 
               {/* Department Filter */}
               <div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   <option value="Modernization Engineering">Modernization Engineering</option>
@@ -474,11 +470,10 @@ export const ProjectStaffAllocationPage: React.FC = () => {
 
               {/* Specialization Filter */}
               <div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   <option value="BMS">BMS / DSPF → React</option>
@@ -489,13 +484,12 @@ export const ProjectStaffAllocationPage: React.FC = () => {
 
               {/* Workload Capacity Filter */}
               <div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="workload-filter-select"
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e: any) => setWorkloadFilter(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Available ({workloadStats.light})</option>
@@ -657,53 +651,16 @@ export const ProjectStaffAllocationPage: React.FC = () => {
 
                 {/* Pagination Bar */}
                 {filteredStaff.length > 0 && (
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC] text-xs">
-                    <div className="flex items-center gap-2 text-[11px] text-[#8491A3]">
-                      <span>Rows per page:</span>
-                      <NativeSelect
-                        value={pageSize}
-                        onChange={(e) => setPageSize(Number(e.target.value))}
-                        className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 outline-none"
-                      >
-                        <option value={5}>5</option>
-                        <option value={6}>6</option>
-                        <option value={10}>10</option>
-                        <option value={20}>20</option>
-                      </NativeSelect>
-                      <span>|</span>
-                      <span>
-                        Showing {startIndex + 1} to {endIndex} of {filteredStaff.length} engineers
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-[#8491A3] mr-2">
-                        Page {currentPage} of {totalPages}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentPage <= 1}
-                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                        className="h-7 text-xs px-2"
-                      >
-                        <ChevronLeft className="w-3 h-3 shrink-0" />
-                        <span>Prev</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentPage >= totalPages}
-                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                        className="h-7 text-xs px-2"
-                      >
-                        <span>Next</span>
-                        <ChevronRight className="w-3 h-3 shrink-0" />
-                      </Button>
-                    </div>
-                  </div>
+                  <Pagination
+                    page={currentPage}
+                    pageSize={pageSize}
+                    total={filteredStaff.length}
+                    onPageChange={setCurrentPage}
+                    onPageSizeChange={setPageSize}
+                    pageSizeOptions={[5, 6, 10, 20]}
+                    itemLabel="engineers"
+                    className="rounded-b-lg"
+                  />
                 )}
               </div>
             )}
@@ -854,11 +811,10 @@ export const ProjectStaffAllocationPage: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Assignment Role
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={assignmentRole}
                 onChange={(e: any) => setAssignmentRole(e.target.value)}
                 wrapperClassName="block w-full"
-                className="text-xs p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
               >
                 <option value="LEAD_ENGINEER">Lead Conversion Engineer [Primary Ownership]</option>
                 <option value="SECONDARY_ENGINEER">Secondary Modernization Specialist [Pair / Co-Worker]</option>

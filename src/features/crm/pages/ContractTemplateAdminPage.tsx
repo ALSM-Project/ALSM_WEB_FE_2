@@ -152,7 +152,7 @@ export const ContractTemplateAdminPage: React.FC = () => {
           </div>
           {selectedTemplateId && (
             <label className="block text-xs font-medium text-slate-700">Template to version
-              <NativeSelect value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)} wrapperClassName="block mt-1 w-full" className="rounded-lg border px-3 py-2 text-sm">
+              <NativeSelect variant="default" value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)} wrapperClassName="block mt-1 w-full">
                 {latestVersions.map((row) => <option key={row.templateId} value={row.templateId}>{row.title} · latest v{row.versionNumber} ({row.status})</option>)}
               </NativeSelect>
             </label>
@@ -163,7 +163,7 @@ export const ContractTemplateAdminPage: React.FC = () => {
               <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" />
             </label>
             <label className="text-xs font-medium text-slate-700">Language
-              <NativeSelect value={locale} onChange={(event) => setLocale(event.target.value as typeof locale)} wrapperClassName="block mt-1 w-full" className="rounded-lg border px-3 py-2 text-sm">
+              <NativeSelect variant="default" value={locale} onChange={(event) => setLocale(event.target.value as typeof locale)} wrapperClassName="block mt-1 w-full">
                 <option value="vi">Vietnamese</option><option value="en">English</option><option value="vi-en">Bilingual</option>
               </NativeSelect>
             </label>

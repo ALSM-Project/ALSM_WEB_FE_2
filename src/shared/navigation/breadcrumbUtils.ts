@@ -729,6 +729,21 @@ export function resolveNavigationContext(
       currentItem: null,
     };
   }
+  // User detail: /admin/users/:userId
+  const adminUserDetailMatch = cleanPath.match(/^\/admin\/users\/([^/]+)$/);
+  if (adminUserDetailMatch && !['onboard', 'new'].includes(adminUserDetailMatch[1])) {
+    const userId = adminUserDetailMatch[1];
+    const userName = getDynamic(userId, dynamicLabels['user'] || 'User Details');
+    return {
+      sectionTitle: 'Administration',
+      pageTitle: userName,
+      breadcrumbs: [
+        { label: 'User Management', path: '/admin/users' },
+        { label: userName },
+      ],
+      currentItem: null,
+    };
+  }
   const adminUserOffboardMatch = cleanPath.match(/^\/admin\/users\/([^/]+)\/offboard$/);
   if (adminUserOffboardMatch) {
     const userId = adminUserOffboardMatch[1];

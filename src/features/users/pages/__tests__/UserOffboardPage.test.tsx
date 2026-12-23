@@ -92,6 +92,11 @@ describe('UserOffboardPage', () => {
       expect(screen.getAllByText('Phong Dang').length).toBeGreaterThan(0);
     });
 
+    // No successor is preselected: the picker starts empty and the user must choose one
+    expect(screen.getByText(/No successor selected/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Select Van Tien' }));
+    expect(screen.queryByText(/No successor selected/i)).not.toBeInTheDocument();
+
     // Fill justification reason
     const reasonInput = screen.getByPlaceholderText(/End of 12-month engineering assignment/i);
     fireEvent.change(reasonInput, { target: { value: 'Contract term completed, handing over BMS to Van Tien' } });

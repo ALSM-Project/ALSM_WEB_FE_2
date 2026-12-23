@@ -185,7 +185,7 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({ lead, onCl
             </label>
             <label className="block text-sm font-medium text-[#17263A]">
               Duration <span className="text-rose-600" aria-hidden="true">*</span>
-              <NativeSelect required value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} disabled={!canManage || isClosedLead || isSubmitting} wrapperClassName="mt-1.5 block w-full" className="rounded-lg border border-[#DCE3EC] bg-white px-3 py-2.5 text-sm">
+              <NativeSelect variant="default" required value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} disabled={!canManage || isClosedLead || isSubmitting} wrapperClassName="mt-1.5 block w-full">
                 <option value="30">30 minutes</option>
                 <option value="45">45 minutes</option>
                 <option value="60">60 minutes</option>

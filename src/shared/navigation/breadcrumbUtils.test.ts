@@ -181,6 +181,14 @@ describe('breadcrumbUtils & Enterprise Navigation Hierarchy', () => {
       expect(resolveNavigationContext(mockMenu, '/admin/users').breadcrumbs).toEqual([
         { label: 'User Management' },
       ]);
+      expect(
+        resolveNavigationContext(mockMenu, '/admin/users/6afd4d7432dd4c65b29e2cb3', '', {
+          '6afd4d7432dd4c65b29e2cb3': 'Nguyễn Đức Huy Hoàng',
+        }).breadcrumbs,
+      ).toEqual([
+        { label: 'User Management', path: '/admin/users' },
+        { label: 'Nguyễn Đức Huy Hoàng' },
+      ]);
       expect(resolveNavigationContext(mockMenu, '/admin/roles').breadcrumbs).toEqual([
         { label: 'Roles & Permissions' },
       ]);

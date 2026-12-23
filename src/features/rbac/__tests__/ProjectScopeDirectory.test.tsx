@@ -109,7 +109,7 @@ describe('ProjectScopeDirectory', () => {
 
     expect(screen.getByText('Global / Not tied to a specific project')).toBeInTheDocument();
     expect(screen.getByText('Target Project Directory (6)')).toBeInTheDocument();
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('1');
     // Duplicate project names are distinguishable by ID and partner
     expect(screen.getByText('Alpha Bank')).toBeInTheDocument();
     expect(screen.getByText('Beta Credit')).toBeInTheDocument();
@@ -117,8 +117,8 @@ describe('ProjectScopeDirectory', () => {
     expect(screen.getByText(/3cc57cf9/)).toBeInTheDocument();
 
     // Navigate to page 2
-    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
-    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('2');
     expect(screen.getByText('Legacy Ledger')).toBeInTheDocument();
 
     // Filter by search resets page to 1 and finds Beta Credit's cobo project

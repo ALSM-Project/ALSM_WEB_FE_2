@@ -134,7 +134,7 @@ export function ContractBillingPanel({ contractId, after }: {
     {overview.milestones.length > 0 && <div className="space-y-2">
       <h4 className="font-semibold">Project milestones</h4>
       {(overview.canManage || overview.canApproveMilestone) && overview.projects.length > 0 && <label className="block text-sm">Project
-        <NativeSelect wrapperClassName="ml-2" className="rounded border border-slate-300 p-1" value={selectedProject || overview.projects[0]._id} onChange={event => setSelectedProject(event.target.value)}>
+        <NativeSelect variant="compact" wrapperClassName="ml-2" value={selectedProject || overview.projects[0]._id} onChange={event => setSelectedProject(event.target.value)}>
           {overview.projects.map(project => <option key={project._id} value={project._id}>{project.name}</option>)}
         </NativeSelect></label>}
       {overview.milestones.map(milestone => {

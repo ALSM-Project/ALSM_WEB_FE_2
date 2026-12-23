@@ -888,11 +888,11 @@ export const CompanyDigitalSignatureSection: React.FC<CompanyDigitalSignaturePro
               <label className="block text-xs font-bold text-[#526071]">
                 Signing connection method:
               </label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={signingMethod}
                 onChange={(e) => setSigningMethod(e.target.value as any)}
                 wrapperClassName="block w-full"
-                className="h-9 px-2.5 text-xs rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] focus:border-focus outline-none"
+                className="h-9"
               >
                 <option value="cloud_ca">Cloud CA / SmartCA Remote Signing (Automated API - Recommended)</option>
                 <option value="hsm">HSM Dedicated Hardware Server (High Volume)</option>

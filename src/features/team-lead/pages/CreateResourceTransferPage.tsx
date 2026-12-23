@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -15,8 +16,6 @@ import {
   Search,
   Users,
   Check,
-  ChevronLeft,
-  ChevronRight,
   X,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
@@ -581,12 +580,11 @@ export const CreateResourceTransferPage: React.FC = () => {
 
               {/* Department Filter */}
               <div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   aria-label="Filter by department"
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Departments</option>
                   {departmentOptions.map((dept) => (
@@ -599,12 +597,11 @@ export const CreateResourceTransferPage: React.FC = () => {
 
               {/* Specialization Filter */}
               <div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   aria-label="Filter by specialization"
                   value={specializationFilter}
                   onChange={(e) => setSpecializationFilter(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Specializations</option>
                   <option value="BMS">BMS / DSPF → React</option>
@@ -615,12 +612,11 @@ export const CreateResourceTransferPage: React.FC = () => {
 
               {/* Workload Capacity Filter */}
               <div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   aria-label="Filter by workload capacity"
                   value={workloadFilter}
                   onChange={(e) => setWorkloadFilter(e.target.value as any)}
                   wrapperClassName="block w-full"
-                  className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
                 >
                   <option value="ALL">All Workloads ({workloadStats.total})</option>
                   <option value="LIGHT">Light load ({workloadStats.light})</option>
@@ -770,51 +766,16 @@ export const CreateResourceTransferPage: React.FC = () => {
               )}
 
               {/* Pagination Footer */}
-              <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
-                <div className="flex items-center gap-2">
-                  <span>Rows per page:</span>
-                  <NativeSelect
-                    aria-label="Staff rows per page"
-                    value={staffPageSize}
-                    onChange={(e) => setStaffPageSize(Number(e.target.value))}
-                    className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] text-[#17263A] outline-none"
-                  >
-                    <option value={6}>6</option>
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                  </NativeSelect>
-                  <span className="text-slate-300">|</span>
-                  <span>
-                    Showing {filteredStaffRoster.length > 0 ? (safeStaffPage - 1) * staffPageSize + 1 : 0} to{' '}
-                    {Math.min(safeStaffPage * staffPageSize, filteredStaffRoster.length)} of{' '}
-                    {filteredStaffRoster.length} engineers
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="mr-1">
-                    Page {safeStaffPage} of {totalStaffPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={safeStaffPage <= 1}
-                    onClick={() => setStaffCurrentPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-slate-200 rounded text-[11px] font-medium text-[#17263A] hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <ChevronLeft className="w-3 h-3" />
-                    Prev
-                  </button>
-                  <button
-                    type="button"
-                    disabled={safeStaffPage >= totalStaffPages}
-                    onClick={() => setStaffCurrentPage((p) => Math.min(totalStaffPages, p + 1))}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-slate-200 rounded text-[11px] font-medium text-[#17263A] hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    Next
-                    <ChevronRight className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
+              <Pagination
+                page={safeStaffPage}
+                pageSize={staffPageSize}
+                total={filteredStaffRoster.length}
+                onPageChange={setStaffCurrentPage}
+                onPageSizeChange={setStaffPageSize}
+                pageSizeOptions={[6, 10, 20]}
+                itemLabel="engineers"
+                className="rounded-b-lg"
+              />
             </div>
           </div>
 
@@ -861,13 +822,12 @@ export const CreateResourceTransferPage: React.FC = () => {
               <label htmlFor="reason-select" className="text-xs font-bold text-[#17263A] block mb-1.5">
                 Transfer Reason *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 id="reason-select"
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 wrapperClassName="block w-full"
-                className="px-3.5 py-2.5 bg-white border border-[#DCE3EC] rounded-xl text-sm text-[#17263A] outline-none focus:ring-2 focus:ring-focus/15"
               >
                 <option value="Workload Balancing">Workload Balancing</option>
                 <option value="Offboarding">Offboarding</option>

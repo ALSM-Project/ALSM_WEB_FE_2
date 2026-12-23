@@ -176,9 +176,7 @@ export const OnboardUserPage: React.FC = () => {
               INTERNAL WORKFORCE
             </span>
           </div>
-          <p className="text-sm text-[#526071] mt-1 max-w-[68ch]">
-            Provision a new enterprise staff profile, assign role credentials, and establish platform security governance.
-          </p>
+   
         </div>
 
         <div className="flex items-center space-x-2.5">
@@ -285,11 +283,11 @@ export const OnboardUserPage: React.FC = () => {
                 </label>
                 <div className="relative">
                   <Building2 className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none shrink-0" />
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     wrapperClassName="block w-full"
-                    className="pl-9 py-2 text-xs bg-white border border-[#DCE3EC] rounded-xl outline-none focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A]"
+                    className="pl-9"
                   >
                     {DEPARTMENTS.map((dept) => (
                       <option key={dept} value={dept}>
@@ -404,11 +402,10 @@ export const OnboardUserPage: React.FC = () => {
               <label className="text-xs font-bold text-[#526071] uppercase tracking-wider block mb-1">
                 Account Status *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={accountStatus}
                 onChange={(e) => setAccountStatus(e.target.value as 'ACTIVE' | 'PENDING_ACTIVATION')}
                 wrapperClassName="block w-full"
-                className="px-3.5 py-2 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-1 focus:ring-focus focus:border-focus outline-none text-[#17263A]"
               >
                 <option value="ACTIVE">Active (Immediate platform access)</option>
                 <option value="PENDING_ACTIVATION">Pending Activation (Awaiting invitation verification)</option>

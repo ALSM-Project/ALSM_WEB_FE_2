@@ -993,7 +993,7 @@ export const CreateContractWizardPage: React.FC = () => {
                   </label>
                   <span className="text-xs text-[#244A70] font-medium">Required Link</span>
                 </div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   {...customerValidationProps('organizationId')}
                   value={selectedOrgId}
                   disabled={resolvingOrganization}
@@ -1022,13 +1022,12 @@ export const CreateContractWizardPage: React.FC = () => {
                   </label>
                   <span className="text-xs text-[#244A70] font-bold">New Customer (Recommended)</span>
                 </div>
-                <NativeSelect
+                <NativeSelect variant="default"
                   aria-label="Prefill from CRM Sales Lead"
                   value={selectedLeadId}
                   disabled={resolvingOrganization}
                   onChange={(e) => { void handleSelectLead(e.target.value); }}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="">-- Choose CRM Lead --</option>
                   {leadList.map((lead) => (
@@ -1281,12 +1280,11 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label htmlFor="wizard-contract-type" className="block font-semibold text-slate-700 mb-1">
                   Contract Type
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   id="wizard-contract-type"
                   value={serviceMode}
                   onChange={(event) => handleServiceModeChange(event.currentTarget.value as WizardServiceMode)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   {Object.entries(contractTypes).map(([mode, option]) => <option key={mode} value={mode}>{option.label}</option>)}
                 </NativeSelect>
@@ -1322,11 +1320,10 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Subscription Plan Tier
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={planTier}
                   onChange={(e) => setPlanTier(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Starter">Starter Conversion Tier</option>
                   <option value="Professional">Professional Tier</option>
@@ -1413,11 +1410,10 @@ export const CreateContractWizardPage: React.FC = () => {
                     <label className="block font-semibold text-slate-700 mb-1">
                       Support Level SLA
                     </label>
-                    <NativeSelect
+                    <NativeSelect variant="default"
                       value={scope.supportTier}
                       onChange={(e) => setScope({ ...scope, supportTier: e.target.value })}
                       wrapperClassName="block w-full"
-                      className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="Standard Developer SLA (8x5 response)">Standard Developer SLA (8x5 response)</option>
                       <option value="Dedicated Enterprise SLA (2h response)">Dedicated Enterprise SLA (2h response)</option>
@@ -1528,11 +1524,10 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Currency
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="VND">VND (Vietnam Dong)</option>
                   <option value="USD">USD (US Dollar)</option>
@@ -1573,11 +1568,10 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Payment Method
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Bank Wire Transfer">Bank Wire Transfer</option>
                   <option value="Escrow Account">Escrow Account</option>
@@ -1705,11 +1699,10 @@ export const CreateContractWizardPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Internal Commercial Approver *
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={internalApprover}
                   onChange={(e) => setInternalApprover(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="Commercial Director">Commercial Director (Alice Commercial)</option>
                   <option value="Managing Director">Managing Director (David Pham)</option>

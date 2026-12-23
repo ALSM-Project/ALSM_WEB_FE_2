@@ -1,9 +1,9 @@
-import { NativeSelect } from '@/shared/ui/NativeSelect';
+﻿import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, Check, UserCheck, RefreshCw, UserPlus, 
-  Lock
+  Lock, CheckCircle2, MinusCircle
 } from 'lucide-react';
 import { rbacApi, UserRbacDto, RoleDto } from '../api/rbac.api';
 import { usersApi } from '../../users/api/users.api';
@@ -17,6 +17,8 @@ export const UserRolesPage: React.FC = () => {
   const [users, setUsers] = useState<UserRbacDto[]>([]);
   const [roles, setRoles] = useState<RoleDto[]>([]);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'LOCKED' | 'DEACTIVATED'>('ALL');
+  const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [selectedUser, setSelectedUser] = useState<UserRbacDto | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -54,17 +56,25 @@ export const UserRolesPage: React.FC = () => {
     loadData();
   }, []);
 
+  const userStatus = (u: UserRbacDto): 'ACTIVE' | 'LOCKED' | 'DEACTIVATED' =>
+    u.isLocked ? 'LOCKED' : (u.isActive ?? true) ? 'ACTIVE' : 'DEACTIVATED';
+
   const filteredUsers = useMemo(() => {
-    return users.filter(
-      (u) =>
-        u.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        u.email.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [users, search]);
+    const q = search.trim().toLowerCase();
+    return users.filter((u) => {
+      if (q && !u.fullName.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return false;
+      if (statusFilter !== 'ALL' && userStatus(u) !== statusFilter) return false;
+      if (roleFilter === 'UNASSIGNED') return u.roles.length === 0;
+      if (roleFilter !== 'ALL' && !u.roles.includes(roleFilter)) return false;
+      return true;
+    });
+  }, [users, search, statusFilter, roleFilter]);
+
+  const hasActiveFilters = search.trim() !== '' || statusFilter !== 'ALL' || roleFilter !== 'ALL';
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search]);
+  }, [search, statusFilter, roleFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -179,117 +189,161 @@ export const UserRolesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Search Bar */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 basis-full sm:basis-64 min-w-0">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
           <input
             type="text"
-            placeholder="Search staff users by name or email..."
+            name="user-directory-search"
+            autoComplete="off"
+            aria-label="Search staff users"
+            placeholder="Search by name or email"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-            className="w-full h-8 pl-10 pr-4 bg-white border border-[#DCE3EC] rounded-xl text-xs focus:ring-2 focus:ring-focus outline-none"
+            className="w-full h-9 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-focus outline-none"
           />
         </div>
+        <NativeSelect variant="compact"
+          aria-label="Filter by account status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          wrapperClassName="w-full sm:w-36"
+          className="h-9 pl-3"
+        >
+          <option value="ALL">All statuses</option>
+          <option value="ACTIVE">Active</option>
+          <option value="LOCKED">Locked</option>
+          <option value="DEACTIVATED">Deactivated</option>
+        </NativeSelect>
+        <NativeSelect variant="compact"
+          aria-label="Filter by role"
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          wrapperClassName="w-full sm:w-40"
+          className="h-9 pl-3"
+        >
+          <option value="ALL">All roles</option>
+          <option value="UNASSIGNED">Unassigned</option>
+          {roles.map((r) => (
+            <option key={r.id} value={r.id}>{r.name}</option>
+          ))}
+        </NativeSelect>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => { setSearch(''); setStatusFilter('ALL'); setRoleFilter('ALL'); }}
+            className="h-9 px-2 text-sm font-medium text-primary hover:text-primary-hover cursor-pointer"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {/* Users Table */}
-      <div className="bg-white rounded-2xl border border-[#DCE3EC] overflow-hidden shadow-xs">
-        <div className="overflow-x-auto" style={{ containerType: 'inline-size' }}>
-        <table className="w-full text-left text-xs">
-          <thead className="bg-[#F8FAFC] border-b border-[#DCE3EC] text-[#526071] uppercase font-semibold text-[11px] tracking-wider">
-            <tr>
-              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">User</th>
-              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Status & Security</th>
-              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-left whitespace-nowrap">Assigned Roles</th>
-              <th className="py-3 px-2.5 @[1120px]:px-3.5 text-center whitespace-nowrap">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#DCE3EC]">
-            {filteredUsers.length === 0 ? (
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[880px] table-fixed text-left text-sm">
+            <colgroup>
+              <col style={{ width: '38%' }} />
+              <col style={{ width: '23%' }} />
+              <col style={{ width: '27%' }} />
+              <col style={{ width: '12%' }} />
+            </colgroup>
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold text-xs tracking-wider">
               <tr>
-                <td colSpan={4} className="align-middle py-8 text-center text-sm text-[#526071]">
-                  No registered users match your search query in MongoDB.
-                </td>
+                <th scope="col" className="h-10 px-4 text-left">User</th>
+                <th scope="col" className="h-10 px-4 text-left">Account Status</th>
+                <th scope="col" className="h-10 px-4 text-left">Assigned Roles</th>
+                <th scope="col" className="h-10 px-4 text-center">Actions</th>
               </tr>
-            ) : (
-              paginatedUsers.map((user) => (
-                <tr
-                  key={user.id}
-                  onClick={() => navigate(`/admin/users/${user.id}`)}
-                  className="hover:bg-blue-50/40 cursor-pointer transition-colors group"
-                  title="Click to open member details and assign roles"
-                >
-                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle max-w-[230px]">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-[#EEF1F6] text-[#244A70] font-bold flex items-center justify-center text-xs shrink-0 group-hover:bg-[#244A70] group-hover:text-white transition-colors">
-                        {user.fullName.split(' ').map((n) => n[0]).join('')}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-semibold text-sm text-[#17263A] group-hover:text-[#244A70] transition-colors truncate" title={user.fullName}>
-                          {user.fullName}
-                        </div>
-                        <div className="text-xs text-[#526071] truncate" title={user.email}>{user.email}</div>
-                      </div>
-                    </div>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-10 text-center text-sm text-slate-500">
+                    No users match your search.
                   </td>
-                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap">
-                    <div className="inline-flex flex-col gap-1 items-center">
+                </tr>
+              ) : (
+                paginatedUsers.map((user) => (
+                  <tr
+                    key={user.id}
+                    onClick={() => navigate(`/admin/users/${user.id}`)}
+                    className="h-[60px] hover:bg-slate-50 cursor-pointer transition-colors"
+                  >
+                    <td className="px-4 py-2 align-middle">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-semibold flex items-center justify-center text-xs shrink-0">
+                          {user.fullName.split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-slate-900 truncate" title={user.fullName}>
+                            {user.fullName}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate" title={user.email}>{user.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2 align-middle">
                       {user.isLocked ? (
-                        <div className="space-y-1">
-                          <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center gap-1 whitespace-nowrap">
-                            <Lock className="w-3 h-3 text-rose-700 shrink-0" />
-                            Account Locked
+                        <div className="flex flex-col items-start gap-0.5 min-w-0">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md bg-rose-50 text-rose-700 border border-rose-200">
+                            <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            Locked
                           </span>
                           {user.lockReason && (
-                            <span className="text-xs text-rose-800 italic block line-clamp-1 max-w-[180px]" title={user.lockReason}>
-                              "{user.lockReason}"
+                            <span className="text-xs text-slate-500 truncate max-w-full" title={user.lockReason}>
+                              {user.lockReason}
                             </span>
                           )}
                         </div>
                       ) : (user.isActive ?? true) ? (
-                        <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
-                          Active User
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          Active
                         </span>
                       ) : (
-                        <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-gray-100 text-gray-800 border border-gray-300 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                          <MinusCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
                           Deactivated
                         </span>
                       )}
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-left">
-                    <div className="flex flex-wrap gap-1.5">
-                      {user.roles.map((rId) => {
-                        const matchedRole = roles.find((r) => r.id === rId);
-                        return (
-                          <span
-                            key={rId}
-                            className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-[#EEF1F6] text-[#244A70] border border-[#244A70]/20 whitespace-nowrap"
-                          >
-                            {matchedRole ? matchedRole.name : rId}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-2.5 @[1120px]:px-3.5 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate(`/admin/users/${user.id}`)}
-                      className="w-[116px] h-8 justify-center text-xs font-medium"
-                      title="View user profile, roles, and lifecycle controls"
-                    >
-                      View Details
-                    </Button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+                    </td>
+                    <td className="px-4 py-2 align-middle">
+                      {user.roles.length === 0 ? (
+                        <span className="text-xs text-slate-400">Unassigned</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {user.roles.map((rId) => {
+                            const matchedRole = roles.find((r) => r.id === rId);
+                            return (
+                              <span
+                                key={rId}
+                                className="px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 border border-slate-200"
+                              >
+                                {matchedRole ? matchedRole.name : rId}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 align-middle text-center" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/admin/users/${user.id}`)}
+                        className="h-8 px-2 rounded-md text-sm font-medium text-primary hover:bg-slate-100 hover:text-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+                        aria-label={`View details for ${user.fullName}`}
+                      >
+                        Details
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
 
         {/* Pagination Bar */}
@@ -304,7 +358,7 @@ export const UserRolesPage: React.FC = () => {
             setCurrentPage(1);
           }}
           itemLabel="staff users"
-          className="border-[#DCE3EC]"
+          className="border-slate-200"
         />
       </div>
 
@@ -336,11 +390,10 @@ export const UserRolesPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-[#17263A] mb-1">Lock Duration *</label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={lockDuration}
               onChange={(e) => setLockDuration(e.target.value)}
               wrapperClassName="block w-full"
-              className="px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             >
               <option value="24_HOURS">24 Hours (Temporary Hold)</option>
               <option value="7_DAYS">7 Days (Security Audit)</option>

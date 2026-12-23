@@ -1,9 +1,10 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   DollarSign, TrendingUp, Building, ArrowUpRight, 
   RefreshCw, Landmark, CreditCard, Calendar, CheckCircle2, AlertCircle, FileText,
-  ChevronLeft, ChevronRight
+
 } from 'lucide-react';
 import { adminApi, RevenueSummaryDto, RevenueTransactionDto } from '../api/admin.api';
 import { Card } from '@/shared/ui';
@@ -121,10 +122,10 @@ export const RevenueDashboardPage: React.FC = () => {
           {/* Date Filter */}
           <div className="flex items-center gap-1.5 bg-white border border-[#DCE3EC] rounded-xl pl-3 py-1.5 shadow-xs min-w-0">
             <Calendar className="w-3.5 h-3.5 text-[#244A70]" />
-            <NativeSelect
+            <NativeSelect variant="compact"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value as any)}
-              className="text-xs font-semibold text-[#17263A] bg-transparent outline-none cursor-pointer"
+              className="font-semibold"
             >
               <option value="ALL_TIME">All Time (Audited)</option>
               <option value="YTD">Year to Date (2026)</option>
@@ -423,55 +424,19 @@ export const RevenueDashboardPage: React.FC = () => {
 
       {/* Pagination Bar */}
       {!loading && transactions.length > 0 && (
-        <div className="px-1 py-1 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-            <div className="flex items-center gap-2">
-              <span>
-                Showing <strong>{(currentPage - 1) * pageSize + 1}</strong> to{' '}
-                <strong>{Math.min(currentPage * pageSize, transactions.length)}</strong> of{' '}
-                <strong>{transactions.length}</strong> transactions
-              </span>
-              <span className="text-slate-300">|</span>
-              <div className="flex items-center gap-1">
-                <span>Per page:</span>
-                <NativeSelect
-                  aria-label="Per page"
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(parseInt(e.target.value) || 5);
-                    setCurrentPage(1);
-                  }}
-                  className="px-2 py-1 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] text-xs outline-none cursor-pointer"
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                </NativeSelect>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] transition-colors cursor-pointer"
-                title="Previous Page"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="font-semibold text-[#17263A]">
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg border border-[#DCE3EC] bg-white text-[#17263A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F8FAFC] transition-colors cursor-pointer"
-                title="Next Page"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        <Pagination
+          page={currentPage}
+          pageSize={pageSize}
+          total={transactions.length}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[5, 10, 25, 50]}
+          itemLabel="transactions"
+          className="rounded-lg border border-[#DCE3EC]"
+        />
         )}
     </div>
   );

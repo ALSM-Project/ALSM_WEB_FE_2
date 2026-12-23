@@ -159,11 +159,10 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
               </span>
             </div>
           ) : (
-            <NativeSelect
+            <NativeSelect variant="default"
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
               wrapperClassName="block w-full"
-              className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
             >
               {availablePartners.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -287,11 +286,10 @@ export const CreatePartnerProjectModal: React.FC<CreatePartnerProjectModalProps>
           <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
             Target Framework &amp; Stack <span className="text-rose-500">*</span>
           </label>
-          <NativeSelect
+          <NativeSelect variant="default"
             value={targetFramework}
             onChange={(e) => setTargetFramework(e.target.value)}
             wrapperClassName="block w-full"
-            className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
           >
             {conversionType === 'BMS_DSPF_TO_FRONTEND' ? (
               <>

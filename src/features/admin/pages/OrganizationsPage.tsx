@@ -329,9 +329,10 @@ export const OrganizationsPage: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#8491A3]">Type:</span>
               <NativeSelect
+                aria-label="Filter by organisation type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+                variant="compact"
               >
                 <option value="ALL">All Types</option>
                 <option value="ENTERPRISE">Enterprise</option>
@@ -345,12 +346,13 @@ export const OrganizationsPage: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#8491A3]">Sort:</span>
               <NativeSelect
+                aria-label="Sort organisations"
                 value={sortBy}
                 onChange={(e) => {
                   setSortBy(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+                variant="compact"
               >
                 <option value="date_desc">Newest to Oldest</option>
                 <option value="date_asc">Oldest to Newest</option>
@@ -597,11 +599,10 @@ export const OrganizationsPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Engagement Type *</label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={newOrg.engagementType}
                   onChange={(e) => setNewOrg({ ...newOrg, engagementType: e.target.value })}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   {(engagementTypes.filter((type) => type.isActive).length
                     ? engagementTypes.filter((type) => type.isActive).map((type) => type.name)

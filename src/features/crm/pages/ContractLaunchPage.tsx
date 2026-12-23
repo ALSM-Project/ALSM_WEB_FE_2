@@ -1,7 +1,7 @@
-import { NativeSelect } from '@/shared/ui/NativeSelect';
+import { Pagination } from '@/shared/ui/Pagination';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { leadsApi } from '@/features/leads/api/leads.api';
 import type { Lead } from '@/features/leads/types/lead';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -139,52 +139,19 @@ export const ContractLaunchPage: React.FC = () => {
 
       {/* Pagination Controls */}
       {!loading && !(error && leads.length === 0) && filteredLeads.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-slate-600">Rows per page:</span>
-            <NativeSelect
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setCurrentPage(1);
-              }}
-              className="bg-white border border-[#DCE3EC] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none focus:border-focus cursor-pointer"
-            >
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-            </NativeSelect>
-            <span className="mx-1 text-slate-300">|</span>
-            <span>
-              Showing {startIndex + 1} to {endIndex} of {filteredLeads.length} leads
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-700 mr-2">
-              {safeCurrentPage} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={safeCurrentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center justify-center rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 mr-0.5" />
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={safeCurrentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center justify-center rounded-lg border border-[#DCE3EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={safeCurrentPage}
+          pageSize={pageSize}
+          total={filteredLeads.length}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[5, 10, 20, 50]}
+          itemLabel="leads"
+          className="rounded-lg border border-[#DCE3EC]"
+        />
       )}
     </div>
   );

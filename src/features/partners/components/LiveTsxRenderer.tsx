@@ -17,6 +17,7 @@ interface TerminalLabel {
   name?: string;
   color?: string;
   isBright?: boolean;
+  record?: string;
 }
 
 interface TerminalInput {
@@ -28,6 +29,7 @@ interface TerminalInput {
   color?: string;
   isDark?: boolean;
   readOnly?: boolean;
+  record?: string;
 }
 
 interface TerminalData {
@@ -73,6 +75,9 @@ function formatLabelDisplayText(rawText: string, maxSpace: number): string {
   return rawText.slice(0, targetLen);
 }
 
+const TERMINAL_ROWS = 24;
+const TERMINAL_COLS = 80;
+
 /**
  * Extracts grid layout (rows, columns, spans), labels, input controls,
  * attributes (readonly, password, length), and function keys directly
@@ -85,10 +90,8 @@ function parseTerminalFromTsx(
   const inputs: TerminalInput[] = [];
   const functionKeys: string[] = [];
 
-  const gridRowsMatch = tsxCode.match(/gridTemplateRows\s*:\s*['"`]repeat\((\d+)/);
-  const gridColsMatch = tsxCode.match(/gridTemplateColumns\s*:\s*['"`]repeat\((\d+)/);
-  let gridRows = gridRowsMatch ? parseInt(gridRowsMatch[1], 10) : 24;
-  let gridCols = gridColsMatch ? parseInt(gridColsMatch[1], 10) : 80;
+  let gridRows = TERMINAL_ROWS;
+  let gridCols = TERMINAL_COLS;
 
   const parseStyle = (styleStr: string): { row?: number; col?: number; length?: number } => {
     let row: number | undefined;
@@ -223,6 +226,7 @@ function parseTerminalFromTsx(
       const col = parseInt(colMatch[1], 10);
       const row = parseInt(rowMatch[1], 10);
       if (row <= 0 || col <= 0) continue;
+      const record = giAttrs.match(/\brecord="([^"]+)"/)?.[1];
 
       const inputMatchDspf = giBody.match(/<(?:Input|input)\s+([^>]*?)\/?>/);
       if (inputMatchDspf) {
@@ -241,6 +245,7 @@ function parseTerminalFromTsx(
           isDark: isPassword,
           readOnly: isReadOnly,
           color: 'GREEN',
+          record,
         });
         continue;
       }
@@ -256,19 +261,24 @@ function parseTerminalFromTsx(
           length: Math.max(initial.length, 1),
           initial,
           color: 'GREEN',
+          record,
         });
       }
     }
   }
 
-  for (const l of labels) {
-    if (l.row > gridRows) gridRows = l.row;
-    if (l.col + (l.length || 1) - 1 > gridCols) gridCols = Math.min(132, l.col + (l.length || 1) - 1);
-  }
-  for (const inp of inputs) {
-    if (inp.row > gridRows) gridRows = inp.row;
-    if (inp.col + (inp.length || 1) - 1 > gridCols) gridCols = Math.min(132, inp.col + (inp.length || 1) - 1);
-  }
+  // The preview is always a 24 x 80 terminal (3270 model 2), the same frame for BMS and DSPF. It does not
+  // stretch to the content or to DSPSIZ: an item outside the frame is not on the screen (the converter used
+  // to turn a tool comment such as "A*%%TS  SD  20161201  100328" into row 20161201 and the grid claimed to
+  // be "132x20161201").
+  gridRows = TERMINAL_ROWS;
+  gridCols = TERMINAL_COLS;
+  const onScreen = (item: { row: number; col: number }) =>
+    item.row >= 1 && item.row <= TERMINAL_ROWS && item.col >= 1 && item.col <= TERMINAL_COLS;
+  for (let i = labels.length - 1; i >= 0; i--) if (!onScreen(labels[i])) labels.splice(i, 1);
+  for (let i = inputs.length - 1; i >= 0; i--) if (!onScreen(inputs[i])) inputs.splice(i, 1);
+  for (const l of labels) l.length = Math.min(l.length || 1, TERMINAL_COLS - l.col + 1);
+  for (const inp of inputs) inp.length = Math.min(inp.length || 1, TERMINAL_COLS - inp.col + 1);
 
   return {
     gridRows,
@@ -288,7 +298,7 @@ export const LiveTsxRenderer: React.FC<LiveTsxRendererProps> = ({
   
   const bundle = useMemo(() => parseConvertedTsx(tsxCode, screenName), [tsxCode, screenName]);
 
-  const terminalData = useMemo<TerminalData>(() => {
+  const fullTerminalData = useMemo<TerminalData>(() => {
     // 1. Parse directly from tsxCode (so user modifications reflect immediately)
     const parsed = parseTerminalFromTsx(tsxCode);
 
@@ -383,6 +393,33 @@ export const LiveTsxRenderer: React.FC<LiveTsxRendererProps> = ({
     return parsed;
   }, [tsxCode, bundle, metadata]);
 
+  // A DSPF has several record formats (a list with its subfile, a detail form, a prompt...). The program shows
+  // one of them at a time, so drawing all of them in the same 24 x 80 frame only produces overlapping text.
+  // The preview shows one record format and offers the others as tabs. BMS and flat files have none.
+  const recordFormats = useMemo(() => {
+    const names: string[] = [];
+    // A record with nothing to show (a one-character dummy field that only keeps the file valid) is no screen.
+    fullTerminalData.inputs.forEach((item) => {
+      if (item.record && !names.includes(item.record)) names.push(item.record);
+    });
+    fullTerminalData.labels.forEach((item) => {
+      if (item.record && item.initial?.trim() && !names.includes(item.record)) names.push(item.record);
+    });
+    const order = [...fullTerminalData.labels, ...fullTerminalData.inputs].map((item) => item.record);
+    return names.sort((x, y) => order.indexOf(x) - order.indexOf(y));
+  }, [fullTerminalData]);
+  const [selectedRecord, setSelectedRecord] = useState<string | null>(null);
+  const activeRecord =
+    selectedRecord && recordFormats.includes(selectedRecord) ? selectedRecord : recordFormats[0];
+  const terminalData = useMemo<TerminalData>(() => {
+    if (!activeRecord) return fullTerminalData;
+    return {
+      ...fullTerminalData,
+      labels: fullTerminalData.labels.filter((l) => !l.record || l.record === activeRecord),
+      inputs: fullTerminalData.inputs.filter((i) => !i.record || i.record === activeRecord),
+    };
+  }, [fullTerminalData, activeRecord]);
+
   const [formData, setFormData] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     terminalData.inputs.forEach((i) => {
@@ -423,13 +460,19 @@ export const LiveTsxRenderer: React.FC<LiveTsxRendererProps> = ({
     return minCol;
   };
 
+  // The preview renders the converted React component, so show the .tsx it was generated as
+  // rather than the legacy source name (.bms/.dspf/.cbl). Opaque ids are left as they are.
+  const displayName = /^[a-f\d]{24}$/i.test(screenName)
+    ? screenName
+    : `${screenName.replace(/\.(bms|dspf|cob|cbl)$/i, '')}.tsx`;
+
   return (
     <div className="w-full rounded-xl shadow-xl overflow-hidden font-mono bg-[#030d05] border border-green-800/60 ring-1 ring-green-900/30">
       {/* Clean Control Bar */}
       <div className="px-4 py-2.5 border-b bg-[#07170a] border-green-900/60 flex items-center justify-between gap-4 text-xs select-none">
         <div className="flex items-center space-x-2.5">
           <Terminal className="w-4 h-4 text-green-400" />
-          <span className="font-bold text-slate-200">{screenName}</span>
+          <span className="font-bold text-slate-200">{displayName}</span>
           <span className="text-[11px] font-mono text-green-500/80">
             {terminalData.gridCols}x{terminalData.gridRows} Terminal Grid
           </span>
@@ -458,6 +501,32 @@ export const LiveTsxRenderer: React.FC<LiveTsxRendererProps> = ({
           </button>
         </div>
       </div>
+
+      {recordFormats.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="Record formats"
+          className="px-4 py-1.5 border-b bg-[#050f07] border-green-900/60 flex flex-wrap items-center gap-1.5 text-[11px] select-none"
+        >
+          <span className="text-green-500/70 mr-1">Record format</span>
+          {recordFormats.map((name) => (
+            <button
+              key={name}
+              role="tab"
+              type="button"
+              aria-selected={name === activeRecord}
+              onClick={() => setSelectedRecord(name)}
+              className={`px-2 py-0.5 rounded border font-mono transition-colors ${
+                name === activeRecord
+                  ? 'bg-green-900/70 border-green-500 text-green-200'
+                  : 'bg-transparent border-green-900/70 text-green-500/80 hover:text-green-300'
+              }`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 3270 Character Grid Canvas */}
       <div className="p-4 sm:p-6 overflow-x-auto flex justify-center bg-black shadow-[inset_0_0_100px_rgba(0,35,0,0.35)]">

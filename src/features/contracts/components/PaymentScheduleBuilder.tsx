@@ -221,13 +221,13 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones: 
   return <section className="space-y-4 rounded-lg border border-slate-200 p-4">
     <h3 className="font-semibold text-slate-900">Payment Terms &amp; Schedule</h3>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label>Payment mode<NativeSelect wrapperClassName="block w-full" className={inputClass} value={draft.mode === 'MILESTONE' ? 'INSTALLMENT' : draft.mode} onChange={event => {
+      <label>Payment mode<NativeSelect variant="default" wrapperClassName="block w-full" className={inputClass} value={draft.mode === 'MILESTONE' ? 'INSTALLMENT' : draft.mode} onChange={event => {
         const mode = event.target.value as Mode;
         if (mode === 'ONE_TIME') onChange({ ...initialSchedule(), graceDays: draft.graceDays, reminders: draft.reminders, restrictions: draft.restrictions });
         else if (draft.mode === 'ONE_TIME') onChange({ ...draft, mode, stages: [{ ...draft.stages[0], value: '' }, emptyStage()] });
         else onChange({ ...draft, mode });
       }}><option value="ONE_TIME">One-time payment</option><option value="INSTALLMENT">Installment payment</option></NativeSelect></label>
-      <label>Allocation method<NativeSelect wrapperClassName="block w-full" className={inputClass} value={draft.basis} disabled={draft.mode === 'ONE_TIME'} onChange={event => onChange({
+      <label>Allocation method<NativeSelect variant="default" wrapperClassName="block w-full" className={inputClass} value={draft.basis} disabled={draft.mode === 'ONE_TIME'} onChange={event => onChange({
         ...draft, basis: event.target.value as ScheduleDraft['basis'], stages: draft.stages.map(stage => ({ ...stage, value: '' })),
       })}><option value="PERCENT">Percentage</option><option value="AMOUNT">VND amount</option></NativeSelect></label>
     </div>
@@ -255,7 +255,7 @@ export function PaymentScheduleBuilder({ draft, onChange, totalVnd, milestones: 
         {nameError && <p id={nameErrorId} className="mt-1 text-xs text-rose-700">{nameError}</p>}
       </div>
       <label>{draft.basis === 'PERCENT' ? 'Percentage (%)' : 'Amount (VND)'}<input className={inputClass} inputMode="decimal" disabled={draft.mode === 'ONE_TIME'} value={stage.value} onChange={event => patch(index, { value: event.target.value })} /></label>
-      <label>Payment condition<NativeSelect wrapperClassName="block w-full" className={inputClass} value={stage.trigger} onChange={event => {
+      <label>Payment condition<NativeSelect variant="default" wrapperClassName="block w-full" className={inputClass} value={stage.trigger} onChange={event => {
         const trigger = event.target.value as Trigger;
         patch(index, { trigger, activation: trigger === 'SIGNED' });
       }}>

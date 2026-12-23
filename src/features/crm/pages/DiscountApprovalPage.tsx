@@ -768,11 +768,10 @@ export const DiscountApprovalPage: React.FC = () => {
               <label className="block text-xs font-semibold text-[#17263A] mb-1">
                 Account / Client Lead *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={selectedLeadId}
                 onChange={(e) => setSelectedLeadId(e.target.value)}
                 wrapperClassName="block w-full"
-                className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
               >
                 {availableLeads.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -813,11 +812,10 @@ export const DiscountApprovalPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">Modernization Tier</label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={createPlan}
                   onChange={(e) => handlePlanSelection(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="text-xs p-2.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   <option value="Enterprise Tier 1">Enterprise Tier 1 (120 COBOL/BMS)</option>
                   <option value="Enterprise Tier 2">Enterprise Tier 2 (350 COBOL/Batch)</option>

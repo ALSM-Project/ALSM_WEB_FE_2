@@ -1,4 +1,4 @@
-import { NativeSelect } from '@/shared/ui/NativeSelect';
+import { Pagination } from '@/shared/ui/Pagination';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -12,8 +12,6 @@ import {
   Users,
   FolderDown,
   Search,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { partnersApi, withItemCounts } from '../../api/partners.api';
 import { PartnerProject, PartnerConversionItem, ExportBundleInfo } from '../../types/partner.types';
@@ -122,7 +120,6 @@ export const PartnerProjectOverviewPage: React.FC = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const totalItemPages = Math.ceil(filteredItems.length / itemPageSize) || 1;
   const itemStartIndex = (itemPage - 1) * itemPageSize;
   const itemEndIndex = Math.min(itemStartIndex + itemPageSize, filteredItems.length);
   const paginatedItems = filteredItems.slice(itemStartIndex, itemEndIndex);
@@ -415,53 +412,16 @@ export const PartnerProjectOverviewPage: React.FC = () => {
                 </div>
 
                 {/* Pagination Controls */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-xs text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <span>Rows:</span>
-                    <NativeSelect
-                      value={itemPageSize}
-                      onChange={(e) => setItemPageSize(Number(e.target.value))}
-                      className="bg-white border border-slate-200 rounded px-2 py-0.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-focus"
-                    >
-                      <option value={5}>5</option>
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                    </NativeSelect>
-                    <span className="text-slate-400">|</span>
-                    <span>
-                      Showing <strong className="font-semibold text-slate-900">{itemStartIndex + 1}</strong> to{' '}
-                      <strong className="font-semibold text-slate-900">{itemEndIndex}</strong> of{' '}
-                      <strong className="font-semibold text-slate-900">{filteredItems.length}</strong> files
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => setItemPage((p) => Math.max(p - 1, 1))}
-                      disabled={itemPage <= 1}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                      Prev
-                    </button>
-
-                    <div className="flex items-center gap-1 px-1.5">
-                      <span className="font-semibold text-slate-900">{itemPage}</span>
-                      <span className="text-slate-400">/</span>
-                      <span>{totalItemPages}</span>
-                    </div>
-
-                    <button
-                      onClick={() => setItemPage((p) => Math.min(p + 1, totalItemPages))}
-                      disabled={itemPage >= totalItemPages}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      Next
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
+                <Pagination
+                  page={itemPage}
+                  pageSize={itemPageSize}
+                  total={filteredItems.length}
+                  onPageChange={setItemPage}
+                  onPageSizeChange={setItemPageSize}
+                  pageSizeOptions={[5, 10, 20, 50]}
+                  itemLabel="files"
+                  className="rounded-lg border border-slate-200"
+                />
               </div>
             )}
           </div>
