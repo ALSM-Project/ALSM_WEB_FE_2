@@ -1,3 +1,4 @@
+import { formatBadgeLabel } from '@/shared/ui/Badge';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -388,13 +389,13 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
           </div>
 
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Filter projects by organization"
               value={organizationFilter}
               disabled={disabled}
               onChange={(e) => setOrganizationFilter(e.target.value)}
               wrapperClassName="block w-full"
-              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
+              className="disabled:bg-slate-100"
             >
               <option value="ALL">All Organizations</option>
               {organizationOptions.map((org) => (
@@ -406,13 +407,13 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
           </div>
 
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Filter projects by pipeline"
               value={pipelineFilter}
               disabled={disabled}
               onChange={(e) => setPipelineFilter(e.target.value)}
               wrapperClassName="block w-full"
-              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
+              className="disabled:bg-slate-100"
             >
               <option value="ALL">All Pipelines</option>
               <option value="COBOL_TO_JAVA">COBOL → Java / Spring Boot</option>
@@ -421,31 +422,31 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
           </div>
 
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Filter projects by status"
               value={statusFilter}
               disabled={disabled}
               onChange={(e) => setStatusFilter(e.target.value)}
               wrapperClassName="block w-full"
-              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100"
+              className="disabled:bg-slate-100"
             >
               <option value="ALL">All Statuses</option>
               {statusOptions.map((st) => (
                 <option key={st} value={st}>
-                  {st}
+                  {formatBadgeLabel(st)}
                 </option>
               ))}
             </NativeSelect>
           </div>
 
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Filter projects by assignment"
               value={assignmentFilter}
               disabled={disabled || !highlightUserId}
               onChange={(e) => setAssignmentFilter(e.target.value as 'ALL' | 'ASSIGNED')}
               wrapperClassName="block w-full"
-              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100 disabled:text-slate-400"
+              className="disabled:bg-slate-100 disabled:text-slate-400"
             >
               <option value="ALL">All Scopes</option>
               <option value="ASSIGNED">Assigned Projects Only</option>
@@ -465,12 +466,12 @@ export const TargetProjectSelector: React.FC<TargetProjectSelectorProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-1.5">
                 <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <NativeSelect
+                <NativeSelect variant="compact"
                   aria-label="Sort target projects"
                   value={sortBy}
                   disabled={disabled}
                   onChange={(e) => setSortBy(e.target.value as ProjectSortOption)}
-                  className="h-7 px-2 text-[11px] font-medium bg-white border border-slate-200 rounded-md outline-none focus:border-focus text-[#17263A] disabled:bg-slate-100 cursor-pointer"
+                  className="text-[11px] font-medium disabled:bg-slate-100"
                 >
                   <option value="newest">Newest to Oldest</option>
                   <option value="oldest">Oldest to Newest</option>

@@ -207,12 +207,11 @@ export const RegisterPartnerModal: React.FC<RegisterPartnerModalProps> = ({
               <label htmlFor="modal-engagement-tier-select" className="block text-xs font-semibold text-[#17263A] mb-1">
                 Engagement Model / SLA Tier
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 id="modal-engagement-tier-select"
                 value={engagementType}
                 onChange={(e) => setEngagementType(e.target.value)}
                 wrapperClassName="block w-full"
-                className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="Dedicated Modernization">Dedicated Modernization (4h SLA)</option>
                 <option value="Enterprise SLA">Enterprise SLA (2h SLA, 24/7 Priority)</option>
@@ -225,12 +224,11 @@ export const RegisterPartnerModal: React.FC<RegisterPartnerModalProps> = ({
               <label htmlFor="modal-assigned-specialist-select" className="block text-xs font-semibold text-[#17263A] mb-1">
                 Assign Lead Conversion Specialist
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 id="modal-assigned-specialist-select"
                 value={assignedStaff}
                 onChange={(e) => setAssignedStaff(e.target.value)}
                 wrapperClassName="block w-full"
-                className="text-xs p-2.5 bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">Not assigned</option>
                 {staffOptions.map((m) => (

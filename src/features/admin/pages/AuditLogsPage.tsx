@@ -259,13 +259,12 @@ export const AuditLogsPage: React.FC = () => {
             {/* Date Range Filter */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Date:</span>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={dateRangeFilter}
                 onChange={(e) => {
                   setDateRangeFilter(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
               >
                 <option value="ALL">All Time</option>
                 <option value="TODAY">Today (24h)</option>
@@ -277,8 +276,7 @@ export const AuditLogsPage: React.FC = () => {
             {/* Action Type Filter */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Action:</span>
-              <NativeSelect
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+              <NativeSelect variant="compact"
                 value={actionFilter}
                 onChange={(e) => {
                   setActionFilter(e.target.value);
@@ -302,8 +300,7 @@ export const AuditLogsPage: React.FC = () => {
             {/* Target Resource Filter */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Target:</span>
-              <NativeSelect
-                className="h-8 px-2.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
+              <NativeSelect variant="compact"
                 value={resourceFilter}
                 onChange={(e) => {
                   setResourceFilter(e.target.value);
@@ -324,13 +321,12 @@ export const AuditLogsPage: React.FC = () => {
             {/* Sort Order */}
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-[#526071]">Sort:</span>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={sortBy}
                 onChange={(e) => {
                   setSortBy(e.target.value as any);
                   setCurrentPage(1);
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-[#DCE3EC] text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
               >
                 <option value="date_desc">Newest to Oldest</option>
                 <option value="date_asc">Oldest to Newest</option>

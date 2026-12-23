@@ -1,3 +1,5 @@
+import { Pagination } from '@/shared/ui/Pagination';
+import { formatBadgeLabel } from '@/shared/ui/Badge';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -6,8 +8,6 @@ import {
   Globe,
   FolderGit2,
   Check,
-  ChevronLeft,
-  ChevronRight,
   RotateCcw,
 } from 'lucide-react';
 import { Badge, Button, BadgeProps } from '@/shared/ui';
@@ -240,13 +240,13 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
         </div>
 
         <div>
-          <NativeSelect
+          <NativeSelect variant="compact"
             aria-label="Filter projects by target stack"
             disabled={disabled}
             value={frameworkFilter}
             onChange={(e) => setFrameworkFilter(e.target.value)}
             wrapperClassName="block w-full"
-            className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
+            className="disabled:bg-slate-50"
           >
             <option value="ALL">All Target Stacks</option>
             {frameworkOptions.map((fw) => (
@@ -258,18 +258,18 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
         </div>
 
         <div>
-          <NativeSelect
+          <NativeSelect variant="compact"
             aria-label="Filter projects by status"
             disabled={disabled}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             wrapperClassName="block w-full"
-            className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
+            className="disabled:bg-slate-50"
           >
             <option value="ALL">All Statuses</option>
             {statusOptions.map((st) => (
               <option key={st} value={st}>
-                {st}
+                {formatBadgeLabel(st)}
               </option>
             ))}
           </NativeSelect>
@@ -277,13 +277,13 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
 
         {hasAssignedScope && (
           <div>
-            <NativeSelect
+            <NativeSelect variant="compact"
               aria-label="Filter projects by assignment"
               disabled={disabled}
               value={assignmentFilter}
               onChange={(e) => setAssignmentFilter(e.target.value as 'ALL' | 'ASSIGNED')}
               wrapperClassName="block w-full"
-              className="h-8 px-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A] disabled:bg-slate-50"
+              className="disabled:bg-slate-50"
             >
               <option value="ALL">All Projects</option>
               <option value="ASSIGNED">Assigned to Me</option>
@@ -450,33 +450,13 @@ export const ProjectScopeDirectory: React.FC<ProjectScopeDirectoryProps> = ({
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between py-2.5 px-1 border-t border-[#DCE3EC]">
-            <span className="text-xs text-slate-600">
-              Page {currentPage} of {totalPages}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft className="w-3 h-3 shrink-0" />
-                <span>Prev</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentPage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3 h-3 shrink-0" />
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={currentPage}
+            pageSize={rowsPerPage}
+            total={filteredProjects.length}
+            onPageChange={setPage}
+            itemLabel="projects"
+          />
         )}
       </div>
     </div>

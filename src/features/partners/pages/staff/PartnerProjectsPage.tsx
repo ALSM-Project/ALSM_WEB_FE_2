@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   FolderKanban,
@@ -13,7 +13,6 @@ import {
   Users,
   AlertCircle,
   PackageCheck,
-  Sparkles,
   ShieldAlert,
   FolderDown,
 } from 'lucide-react';
@@ -22,7 +21,6 @@ import { Partner, PartnerProject, ConversionType } from '../../types/partner.typ
 import { PartnerStatusBadge } from '../../components/PartnerStatusBadge';
 import { ProgressBar } from '../../components/ProgressBar';
 import { CreatePartnerProjectModal } from '../../components/CreatePartnerProjectModal';
-import { CreateDemoProjectModal } from '../../components/CreateDemoProjectModal';
 import { Button, Input, Pagination } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useSupportView } from '@/features/admin/context/SupportViewContext';
@@ -33,7 +31,6 @@ export const PartnerProjectsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, hasPermission } = useAuth();
-  const canCreateDemo = user ? hasPermission('projects.demo.create') : true;
   const canViewDemo = user ? hasPermission('projects.demo.view') : true;
   const { isSupportReadOnly, supportOrg } = useSupportView();
 
@@ -48,7 +45,6 @@ export const PartnerProjectsPage: React.FC = () => {
     searchParams.get('scope') === 'demo' ? 'DEMO' : 'ALL'
   );
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
-  const [isDemoModalOpen, setIsDemoModalOpen] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
@@ -355,21 +351,6 @@ export const PartnerProjectsPage: React.FC = () => {
             Refresh
           </button>
 
-          {/* Create Demo Project Sandbox Action */}
-          {canCreateDemo && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsDemoModalOpen(true)}
-              disabled={isSupportReadOnly}
-              title={isSupportReadOnly ? 'Disabled in Read-Only Support View' : 'Create internal demo project'}
-              className="text-xs flex items-center gap-1.5 border-purple-200 text-purple-900 bg-purple-50/70 hover:bg-purple-100 shadow-2xs disabled:opacity-50"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-purple-700" />
-              Create Demo Project
-            </Button>
-          )}
-
           {hasPermission('partner_project.create') && (
             <Button
               variant="primary"
@@ -598,13 +579,13 @@ export const PartnerProjectsPage: React.FC = () => {
           <table className="alsm-table w-full text-xs text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                <th className="py-3 px-4 text-left whitespace-nowrap">Project & Stack</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Associated Partner</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Supervising Lead</th>
-                <th className="py-3 px-4 text-left whitespace-nowrap">Allocated Staff</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Conversion Progress</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Status & Delivery</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
+                <th className="py-3 !px-2 text-left">Project & Stack</th>
+                <th className="py-3 !px-2 text-left">Associated Partner</th>
+                <th className="py-3 !px-2 text-left">Supervising Lead</th>
+                <th className="py-3 !px-2 text-left">Allocated Staff</th>
+                <th className="py-3 !px-2 text-left">Conversion Progress</th>
+                <th className="py-3 !px-2 text-left">Status & Delivery</th>
+                <th className="py-3 !px-2 text-left">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -636,7 +617,7 @@ export const PartnerProjectsPage: React.FC = () => {
                       title="Click to open Conversion Workspace"
                     >
                       {/* Project Name & Target Framework */}
-                      <td className="py-3 px-4 align-middle">
+                      <td className="py-3 !px-2 align-middle">
                         <div className="font-semibold text-[#17263A] group-hover:text-[#244A70] transition-colors flex items-center gap-1.5 flex-wrap">
                           <span>{p.name}</span>
                           {p.isDemo && (
@@ -650,30 +631,24 @@ export const PartnerProjectsPage: React.FC = () => {
                             {p.conversionType === 'COBOL_TO_JAVA' ? 'COBOL → Java' : 'BMS/DSPF → React'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-600 font-medium mt-0.5 truncate max-w-xs">
-                          {p.targetFramework}
-                        </p>
                       </td>
 
                       {/* Associated Partner */}
-                      <td className="py-3 px-4 align-middle text-left" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 !px-2 align-middle text-left" onClick={(e) => e.stopPropagation()}>
                         <Link
                           to={`/partners/${p.partnerId}`}
-                          className="font-semibold text-[#17263A] hover:text-link-hover inline-flex items-center gap-1 whitespace-nowrap"
+                          className="font-semibold text-[#17263A] hover:text-link-hover inline-flex items-center gap-1 max-w-[170px]"
                         >
-                          <Building2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                          <Building2 className="w-3.5 h-3.5 text-primary shrink-0" />
                           <span>{p.partnerName}</span>
                         </Link>
-                        <span className="text-xs font-mono text-slate-600 font-medium block mt-0.5 whitespace-nowrap">
-                          {p.partnerId}
-                        </span>
                       </td>
 
                       {/* Supervising Team Lead */}
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      <td className="py-3 !px-2 align-middle text-left">
                         {p.assignedTeamLeadName ? (
                           <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-blue-100 text-[#244A70] flex items-center justify-center text-xs font-bold shrink-0">
+                            <div className="w-6 h-6 rounded-full bg-blue-100 text-primary flex items-center justify-center text-xs font-bold shrink-0">
                               {p.assignedTeamLeadName.charAt(0)}
                             </div>
                             <span className="font-semibold text-[#17263A] truncate max-w-[120px]">
@@ -689,10 +664,10 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Allocated Conversion Staff */}
-                      <td className="py-3 px-4 align-middle text-left whitespace-nowrap">
+                      <td className="py-3 !px-2 align-middle text-left">
                         {p.assignedStaffName ? (
                           <div className="flex items-center gap-1.5">
-                            <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+                            <Users className="w-3.5 h-3.5 text-primary shrink-0" />
                             <span className="font-medium text-[#17263A] truncate max-w-[130px]">
                               {p.assignedStaffName}
                             </span>
@@ -703,11 +678,11 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Conversion Progress */}
-                      <td className="py-3 px-4 align-middle text-right tabular-nums">
-                        <div className="space-y-1 min-w-[140px] max-w-[180px] ml-auto">
+                      <td className="py-3 !px-2 align-middle text-left tabular-nums">
+                        <div className="space-y-1 min-w-[90px] max-w-[140px]">
                           {(p.screensTotal > 0 || p.programsTotal > 0) ? (
                             <>
-                              <div className="flex items-center justify-end text-xs text-slate-600 font-medium mb-0.5 tabular-nums whitespace-nowrap">
+                              <div className="flex items-center justify-start text-xs text-slate-600 font-medium mb-0.5 tabular-nums whitespace-nowrap">
                                 <span>
                                   {p.screensTotal > 0 && `${p.screensCompleted}/${p.screensTotal} screens`}
                                   {p.screensTotal > 0 && p.programsTotal > 0 && ' · '}
@@ -729,51 +704,47 @@ export const PartnerProjectsPage: React.FC = () => {
                       </td>
 
                       {/* Status & Delivery */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap">
-                        <div className="inline-flex flex-col items-center gap-1">
+                      <td className="py-3 !px-2 align-middle text-left whitespace-nowrap">
+                        <div className="inline-flex flex-col items-start gap-1">
                           <PartnerStatusBadge status={p.status} />
-                          {p.isExported && (
-                            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-700 whitespace-nowrap">
-                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                              Export Delivered
-                            </div>
-                          )}
                           <div className="text-[11px] text-slate-500 font-medium tabular-nums whitespace-nowrap">
-                            Updated: {new Date(p.lastUpdated).toLocaleDateString()}
+                            {new Date(p.lastUpdated).toLocaleDateString()}
                           </div>
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 align-middle text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                      <td className="py-3 !px-2 align-middle text-left" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex flex-col items-stretch gap-1.5 w-[168px]">
                           <Link
                             to={`/partners/projects/${p.id}/workspace?tab=files`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition-colors shadow-2xs"
+                            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition-colors shadow-2xs"
                             title="View & download all original source files submitted by customer"
                           >
                             <FolderDown className="w-3.5 h-3.5 text-amber-700" />
                             <span>Customer Files ({p.screensTotal || p.programsTotal || 0})</span>
                           </Link>
 
-                          <Link
-                            to={`/partners/projects/${p.id}/workspace`}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-primary text-white text-xs font-medium hover:bg-primary-hover transition-colors shadow-xs"
-                            title="Open Full Conversion Workspace"
-                          >
-                            <Play className="w-3 h-3" />
-                            Workspace
-                          </Link>
-
-                          {!isSupportReadOnly && (
+                          <div className="flex items-center gap-1.5">
                             <Link
-                              to={`/partners/projects/${p.id}/upload`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-xs"
-                              title="Upload source files"
+                              to={`/partners/projects/${p.id}/workspace`}
+                              className="inline-flex flex-1 items-center justify-center gap-1 px-3 py-1 rounded-md bg-primary text-white text-xs font-medium hover:bg-primary-hover transition-colors shadow-xs"
+                              title="Open Full Conversion Workspace"
                             >
-                              <UploadCloud className="w-3.5 h-3.5 text-[#8491A3]" />
+                              <Play className="w-3 h-3" />
+                              Workspace
                             </Link>
-                          )}
+
+                            {!isSupportReadOnly && (
+                              <Link
+                                to={`/partners/projects/${p.id}/upload`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-xs"
+                                title="Upload source files"
+                              >
+                                <UploadCloud className="w-3.5 h-3.5 text-[#8491A3]" />
+                              </Link>
+                            )}
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -809,14 +780,6 @@ export const PartnerProjectsPage: React.FC = () => {
         }}
       />
 
-      {/* Create Demo Project Sandbox Modal */}
-      <CreateDemoProjectModal
-        isOpen={isDemoModalOpen}
-        onClose={() => setIsDemoModalOpen(false)}
-        onSuccess={(newDemo) => {
-          setProjects((prev) => [newDemo, ...prev]);
-        }}
-      />
     </div>
   );
 };

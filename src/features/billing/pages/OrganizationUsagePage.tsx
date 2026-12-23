@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -16,8 +17,6 @@ import {
   Search,
   ShieldAlert,
   Sliders,
-  ChevronLeft,
-  ChevronRight,
   ArrowRight,
   FileText,
   Ban,
@@ -747,7 +746,7 @@ export const OrganizationUsagePage: React.FC = () => {
           </div>
 
           {/* 2. Sort */}
-          <NativeSelect
+          <NativeSelect variant="compact"
             aria-label="Sort organizations"
             value={`${sortBy}-${sortOrder}`}
             onChange={(e) => {
@@ -756,7 +755,7 @@ export const OrganizationUsagePage: React.FC = () => {
               setSortOrder(so as 'asc' | 'desc');
               setCursor(undefined);
             }}
-            className="h-9 px-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-focus cursor-pointer"
+            className="h-9 font-medium"
           >
             <option value="screenUsagePct-desc">Sort: Highest Usage</option>
             <option value="screenUsagePct-asc">Sort: Lowest Usage</option>
@@ -801,14 +800,13 @@ export const OrganizationUsagePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Service Mode</label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={serviceMode}
                 onChange={(e) => {
                   setServiceMode(e.target.value);
                   setCursor(undefined);
                 }}
                 wrapperClassName="block w-full"
-                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Service Modes</option>
                 <option value="CUSTOMER_SELF_SERVICE">Self-Service</option>
@@ -819,14 +817,13 @@ export const OrganizationUsagePage: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Subscription Plan</label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={subscriptionPlanFilter}
                 onChange={(e) => {
                   setSubscriptionPlanFilter(e.target.value);
                   setCursor(undefined);
                 }}
                 wrapperClassName="block w-full"
-                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Plans</option>
                 <option value="Trial">Trial / Evaluation</option>
@@ -838,14 +835,13 @@ export const OrganizationUsagePage: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Contract Status</label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={contractStatus}
                 onChange={(e) => {
                   setContractStatus(e.target.value);
                   setCursor(undefined);
                 }}
                 wrapperClassName="block w-full"
-                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Contract States</option>
                 <option value="ACTIVE">Active</option>
@@ -857,14 +853,13 @@ export const OrganizationUsagePage: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">Usage Health</label>
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={health}
                 onChange={(e) => {
                   setHealth(e.target.value as any);
                   setCursor(undefined);
                 }}
                 wrapperClassName="block w-full"
-                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="">All Usage Health</option>
                 <option value="HEALTHY">Normal (&lt;80%)</option>
@@ -1108,50 +1103,25 @@ export const OrganizationUsagePage: React.FC = () => {
           </div>
 
           {/* Pagination Controls */}
-          <div className="px-5 py-3.5 border-t border-[#DCE3EC] bg-white flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-            <div className="flex items-center gap-2">
-              <span>
-                Showing <strong className="font-semibold text-slate-900">{items.length}</strong> organization(s)
-              </span>
-              <span className="text-slate-300 mx-1">|</span>
-              <span className="font-medium text-slate-500">Rows per page:</span>
-              <NativeSelect
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setCursor(undefined);
-                }}
-                className="px-2.5 py-1 text-xs bg-white border border-[#DCE3EC] rounded-lg font-semibold text-slate-700 shadow-2xs outline-none focus:border-focus cursor-pointer"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </NativeSelect>
-            </div>
-
-            <div className="flex items-center gap-1.5 self-end sm:self-auto">
-              <button
-                type="button"
-                onClick={() => data?.pagination?.previousCursor && setCursor(data.pagination.previousCursor)}
-                disabled={!data?.pagination?.hasPreviousPage || !data?.pagination?.previousCursor}
-                title="Previous page"
-                aria-label="Previous page"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => data?.pagination?.nextCursor && setCursor(data.pagination.nextCursor)}
-                disabled={!data?.pagination?.hasNextPage || !data?.pagination?.nextCursor}
-                title="Next page"
-                aria-label="Next page"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={1}
+            pageSize={limit}
+            total={items.length}
+            onPageChange={() => {}}
+            onPageSizeChange={(size) => {
+              setLimit(size);
+              setCursor(undefined);
+            }}
+            pageSizeOptions={[10, 20, 50]}
+            itemLabel="organizations"
+            cursor={{
+              hasPrevious: Boolean(data?.pagination?.hasPreviousPage && data?.pagination?.previousCursor),
+              hasNext: Boolean(data?.pagination?.hasNextPage && data?.pagination?.nextCursor),
+              onPrevious: () => data?.pagination?.previousCursor && setCursor(data.pagination.previousCursor),
+              onNext: () => data?.pagination?.nextCursor && setCursor(data.pagination.nextCursor),
+            }}
+            className="rounded-b-lg"
+          />
         </div>
       )}
     </div>

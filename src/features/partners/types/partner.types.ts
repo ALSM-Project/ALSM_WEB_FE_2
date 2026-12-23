@@ -42,6 +42,8 @@ export interface PartnerProject {
   createdAt: string;
   assignedTeamLeadId?: string;
   assignedTeamLeadName?: string;
+  /** Resolved server-side from the live user record. */
+  assignedTeamLeadStatus?: 'ACTIVE' | 'INACTIVE' | 'UNAVAILABLE';
   assignedStaffId?: string;
   assignedStaffName?: string;
   /** The Team Lead's briefing written when the project was allocated. */

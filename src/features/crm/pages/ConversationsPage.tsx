@@ -609,11 +609,11 @@ export const ConversationsPage: React.FC = () => {
               {/* Status Selector & Dossier Drawer Trigger */}
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-xs font-medium text-slate-600 hidden sm:inline">Status:</span>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   aria-label="Conversation status"
                   value={activeConversation.status}
                   onChange={(e) => handleStatusChange(e.target.value)}
-                  className="py-1 px-2.5 text-xs bg-white border border-[#DCE3EC] rounded-md font-semibold text-[#17263A] outline-none cursor-pointer"
+                  className="font-semibold"
                 >
                   <option value="OPEN">Open</option>
                   <option value="IN_PROGRESS">In Progress</option>

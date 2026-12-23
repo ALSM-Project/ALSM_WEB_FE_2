@@ -1,11 +1,10 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search,
   X,
   FolderKanban,
   User,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { PartnerProject } from '@/features/partners/types/partner.types';
 import { Button } from '../ui/Button';
@@ -56,7 +55,6 @@ export const ProjectSearchSelect: React.FC<ProjectSearchSelectProps> = ({
     setCurrentPage(1);
   }, [query]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, filteredProjects.length);
   const paginatedProjects = filteredProjects.slice(startIndex, endIndex);
@@ -196,52 +194,14 @@ export const ProjectSearchSelect: React.FC<ProjectSearchSelectProps> = ({
 
             {/* Pagination footer */}
             {filteredProjects.length > 0 && (
-              <div className="pt-2.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-                <div>
-                  Showing <strong className="text-[#17263A]">{startIndex + 1}</strong> to{' '}
-                  <strong className="text-[#17263A]">{endIndex}</strong> of{' '}
-                  <strong className="text-[#17263A]">{filteredProjects.length}</strong> projects
-                </div>
-
-                {totalPages > 1 && (
-                  <div className="flex items-center space-x-1">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="px-2.5 py-1 rounded-lg border border-[#DCE3EC] bg-white text-[#42526E] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer flex items-center space-x-1"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                      <span>Previous</span>
-                    </button>
-
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => setCurrentPage(pageNum)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                          currentPage === pageNum
-                            ? 'bg-primary text-white'
-                            : 'bg-white border border-[#DCE3EC] text-[#42526E] hover:bg-slate-50'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    ))}
-
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={currentPage === totalPages}
-                      className="px-2.5 py-1 rounded-lg border border-[#DCE3EC] bg-white text-[#42526E] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer flex items-center space-x-1"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
+              <Pagination
+                page={currentPage}
+                pageSize={pageSize}
+                total={filteredProjects.length}
+                onPageChange={setCurrentPage}
+                itemLabel="projects"
+                className="rounded-lg border border-[#DCE3EC]"
+              />
             )}
           </div>
 

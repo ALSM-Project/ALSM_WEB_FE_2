@@ -179,11 +179,11 @@ export const SalesReportsPage: React.FC<{ initialTab?: 'overview' | 'team' }> = 
               {/* Date Range Filter */}
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-slate-500 font-medium">Date Range:</span>
-                <NativeSelect
+                <NativeSelect variant="compact"
                   aria-label="Date Range Filter"
                   value={dateRange}
                   onChange={(e) => setDateRange(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-semibold text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus cursor-pointer shadow-2xs"
+                  className="font-semibold shadow-2xs"
                 >
                   <option value="ALL">All Time</option>
                   <option value="30D">Last 30 Days</option>

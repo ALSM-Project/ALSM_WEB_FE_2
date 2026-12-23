@@ -120,7 +120,8 @@ describe('RevenueDashboardPage Pagination', () => {
 
     // Check pagination summary
     expect(screen.getByText(/Showing/)).toBeInTheDocument();
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('1');
+    expect(screen.getByText('2')).toBeInTheDocument();
 
     // First page should contain first 5 items
     expect(screen.getByText('Client Alpha')).toBeInTheDocument();
@@ -143,13 +144,13 @@ describe('RevenueDashboardPage Pagination', () => {
 
     expect(await screen.findByText('Confirmed Contracts & Realised Payment Ledger')).toBeInTheDocument();
 
-    const nextBtn = screen.getByTitle('Next Page');
+    const nextBtn = screen.getByRole('button', { name: 'Next page' });
     expect(nextBtn).toBeEnabled();
 
     fireEvent.click(nextBtn);
 
     // Now on page 2
-    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('2');
     expect(screen.getByText('Client Zeta')).toBeInTheDocument();
     expect(screen.getByText('Client Eta')).toBeInTheDocument();
 
@@ -157,13 +158,13 @@ describe('RevenueDashboardPage Pagination', () => {
     expect(screen.queryByText('Client Alpha')).not.toBeInTheDocument();
 
     // Previous button should now be enabled, next button disabled
-    const prevBtn = screen.getByTitle('Previous Page');
+    const prevBtn = screen.getByRole('button', { name: 'Previous page' });
     expect(prevBtn).toBeEnabled();
     expect(nextBtn).toBeDisabled();
 
     // Click previous
     fireEvent.click(prevBtn);
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('1');
     expect(screen.getByText('Client Alpha')).toBeInTheDocument();
   });
 
@@ -177,11 +178,12 @@ describe('RevenueDashboardPage Pagination', () => {
     expect(await screen.findByText('Confirmed Contracts & Realised Payment Ledger')).toBeInTheDocument();
 
     // Change per page to 10
-    const perPageSelect = screen.getByRole('combobox', { name: 'Per page' });
+    const perPageSelect = screen.getByRole('combobox', { name: 'Rows per page:' });
     fireEvent.change(perPageSelect, { target: { value: '10' } });
 
     // Now all 7 items should be displayed on Page 1 of 1
-    expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Current page number' })).toHaveValue('1');
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
     expect(screen.getByText('Client Alpha')).toBeInTheDocument();
     expect(screen.getByText('Client Zeta')).toBeInTheDocument();
     expect(screen.getByText('Client Eta')).toBeInTheDocument();

@@ -870,11 +870,10 @@ export const OffboardingRequestDetailPage: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Primary Handover Successor
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={selectedSuccessorId}
               onChange={(e) => setSelectedSuccessorId(e.target.value)}
               wrapperClassName="block w-full"
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-focus focus:outline-none"
             >
               <option value="">-- Retain Current Proposed Successor ({req.transferToUserName || 'None'}) --</option>
               {(liveSummary?.eligibleSuccessors || liveSummary?.eligibleStaff || []).map((cand) => (

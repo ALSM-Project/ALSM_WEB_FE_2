@@ -119,9 +119,7 @@ describe('UserDetailPage Suite', () => {
       expect(screen.getByText(/Roles successfully updated for Van Tien/i)).toBeInTheDocument();
     });
 
-    // Test back button
-    const backBtn = screen.getByRole('button', { name: /Back to User Directory/i });
-    fireEvent.click(backBtn);
-    expect(screen.getByText('User Directory')).toBeInTheDocument();
+    // Navigation back to the directory is handled by the header breadcrumb, not an in-page link
+    expect(screen.queryByRole('button', { name: /Back to User Directory/i })).not.toBeInTheDocument();
   });
 });

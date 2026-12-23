@@ -211,15 +211,8 @@ export const UserDetailPage: React.FC = () => {
     <div className="space-y-6 w-full animate-fade-in">
       {/* ── Top Navigation & Actions Bar ──────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCE3EC] pb-4">
-        <div className="space-y-1">
-          <button
-            onClick={() => navigate('/admin/users')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to User Directory</span>
-          </button>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold text-[#17263A] tracking-tight">
               {targetUser.fullName}
             </h1>
@@ -538,11 +531,10 @@ export const UserDetailPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-[#17263A] mb-1">Lock Duration *</label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={lockDuration}
               onChange={(e) => setLockDuration(e.target.value)}
               wrapperClassName="block w-full"
-              className="px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white text-[#17263A] focus:ring-2 focus:ring-focus outline-none"
             >
               <option value="24_HOURS">24 Hours (Temporary Hold)</option>
               <option value="7_DAYS">7 Days (Security Audit)</option>

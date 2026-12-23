@@ -441,11 +441,10 @@ export const AmendQuotaPage: React.FC = () => {
               <label className="block font-semibold text-[#17263A] mb-1.5">
                 Amendment Type *
               </label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={amendmentType}
                 onChange={(e) => setAmendmentType(e.target.value as any)}
                 wrapperClassName="block w-full"
-                className="px-3 py-2 bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
               >
                 <option value="CAPACITY_UPGRADE">Capacity Increase (Upgrade Plan/Quota)</option>
                 <option value="ADDITIONAL_SCREENS">Additional Screens Only</option>

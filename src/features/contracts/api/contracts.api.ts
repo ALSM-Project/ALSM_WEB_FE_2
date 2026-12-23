@@ -1,5 +1,29 @@
-import { apiClient } from '@/services/api/apiClient';
-import { contractPdf } from '@/shared/utils/documentBlob';
+﻿import { apiClient } from '@/services/api/apiClient';
+
+// ─── Contract list cache ─────────────────────────────────────────────────────
+// Several staff pages (quotes, partner projects, resource transfer, team-lead projects) request the
+// same `/enterprise-contracts?limit=100` list on every navigation. Contract documents are large, so
+// each call is expensive; share one in-flight request and reuse the result for a short time.
+const CONTRACT_LIST_TTL_MS = 15_000;
+const contractListCache = new Map<string, { at: number; data: any }>();
+const contractListInflight = new Map<string, Promise<any>>();
+
+export const invalidateContractListCache = () => {
+  contractListCache.clear();
+  contractListInflight.clear();
+};
+
+// Every write through contractsApi drops the cached lists so the next read is fresh.
+const mutate = {
+  post: <T,>(url: string, body?: any, config?: any): Promise<T> =>
+    apiClient.post<T>(url, body, config).finally(invalidateContractListCache),
+  put: <T,>(url: string, body?: any, config?: any): Promise<T> =>
+    apiClient.put<T>(url, body, config).finally(invalidateContractListCache),
+  patch: <T,>(url: string, body?: any, config?: any): Promise<T> =>
+    apiClient.patch<T>(url, body, config).finally(invalidateContractListCache),
+  delete: <T,>(url: string, config?: any): Promise<T> =>
+    apiClient.delete<T>(url, config).finally(invalidateContractListCache),
+};import { contractPdf } from '@/shared/utils/documentBlob';
 
 export type ServiceMode = 'SELF_SERVICE_CONVERSION' | 'SELF_SERVICE' | 'WE_CONVERT_FOR_YOU' | 'HYBRID';
 
@@ -243,6 +267,8 @@ export const contractsApi = {
     search?: string;
     cursor?: string;
     limit?: number;
+    /** Skip the short-lived cache (e.g. explicit Refresh button). */
+    force?: boolean;
   }): Promise<{ items: EnterpriseContract[]; pagination: any }> => {
     try {
       const query = new URLSearchParams();
@@ -253,7 +279,28 @@ export const contractsApi = {
       if (params?.limit) query.set('limit', params.limit.toString());
       const qs = query.toString();
       const url = `/enterprise-contracts${qs ? `?${qs}` : ''}`;
-      const res = await apiClient.get<any>(url);
+      const hit = !params?.force ? contractListCache.get(url) : undefined;
+      const fresh = hit && Date.now() - hit.at < CONTRACT_LIST_TTL_MS;
+      // The raw response is cached and normalised below, so cache hits and misses return the same shape.
+      let pending: Promise<any> | undefined = fresh
+        ? Promise.resolve(hit.data)
+        : !params?.force
+          ? contractListInflight.get(url)
+          : undefined;
+      if (!pending) {
+        pending = apiClient.get<any>(url);
+        contractListInflight.set(url, pending);
+        // Only successful responses are cached; failures fall through to the catch below.
+        pending
+          .then((value) => {
+            if (contractListInflight.get(url) === pending) contractListCache.set(url, { at: Date.now(), data: value });
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (contractListInflight.get(url) === pending) contractListInflight.delete(url);
+          });
+      }
+      const res = await pending;
       if (res && Array.isArray(res.items)) return res;
       if (Array.isArray(res)) {
         return {
@@ -299,27 +346,27 @@ export const contractsApi = {
   },
 
   createContract: async (payload: CreateContractPayload): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>('/enterprise-contracts', payload);
+    return mutate.post<EnterpriseContract>('/enterprise-contracts', payload);
   },
 
   updateContract: async (contractId: string, updates: Partial<CreateContractPayload>): Promise<EnterpriseContract> => {
-    return apiClient.put<EnterpriseContract>(`/enterprise-contracts/${contractId}`, updates);
+    return mutate.put<EnterpriseContract>(`/enterprise-contracts/${contractId}`, updates);
   },
 
   submitForReview: async (contractId: string): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/submit-review`, {});
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/submit-review`, {});
   },
 
   reviewContract: async (contractId: string, action: 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT', reason?: string): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/review`, { action, reason });
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/review`, { action, reason });
   },
 
   sendToCustomer: async (contractId: string): Promise<{ success: boolean; signingLink: string }> => {
-    return apiClient.post<{ success: boolean; signingLink: string }>(`/enterprise-contracts/${contractId}/send`, {});
+    return mutate.post<{ success: boolean; signingLink: string }>(`/enterprise-contracts/${contractId}/send`, {});
   },
 
   customerDecision: async (contractId: string, action: 'ACCEPT' | 'REQUEST_CHANGES' | 'DECLINE', comments?: string): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/decision`, { action, comments });
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/decision`, { action, comments });
   },
 
   signContract: async (contractId: string, payload: {
@@ -329,11 +376,11 @@ export const contractsApi = {
     signerEmail: string;
     authMethod?: string;
   }): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/sign`, payload);
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/sign`, payload);
   },
 
   retryProvisioning: async (contractId: string): Promise<any> => {
-    return apiClient.post(`/enterprise-contracts/${contractId}/retry-provisioning`, {});
+    return mutate.post(`/enterprise-contracts/${contractId}/retry-provisioning`, {});
   },
 
   getContractInvoice: async (contractId: string): Promise<any> => {
@@ -341,7 +388,7 @@ export const contractsApi = {
   },
 
   activateContract: async (contractId: string): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/activate`, {});
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/activate`, {});
   },
 
   amendContract: async (contractId: string, payload: {
@@ -351,18 +398,18 @@ export const contractsApi = {
     additionalValue?: number;
     additionalScreensQuota?: number;
   }): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/amend`, payload);
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/amend`, payload);
   },
 
   renewContract: async (contractId: string, renewalMonths: number = 12): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/renew`, { renewalMonths });
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/renew`, { renewalMonths });
   },
 
   terminateContract: async (contractId: string, payload: {
     reason: string;
     effectiveTerminationDate: string;
   }): Promise<EnterpriseContract> => {
-    return apiClient.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/terminate`, payload);
+    return mutate.post<EnterpriseContract>(`/enterprise-contracts/${contractId}/terminate`, payload);
   },
 
   getTemplatesAndClauses: async (): Promise<{ templates: any[]; clauses: ContractClause[] }> => {
@@ -384,3 +431,4 @@ export const contractsApi = {
     return contractPdf(apiClient.get<Blob>(download ? `${path}?download=true` : path, { responseType: 'blob' }));
   },
 };
+

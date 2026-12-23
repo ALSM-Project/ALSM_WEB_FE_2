@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { DropdownChevron } from '@/shared/ui/DropdownChevron';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -12,8 +13,6 @@ import {
   CheckCircle2,
   Building2,
   Code2,
-  ChevronLeft,
-  ChevronRight,
   X,
   Check,
 } from 'lucide-react';
@@ -396,7 +395,6 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
   }, [teamLeads, searchQuery, departmentFilter, workloadFilter]);
 
   // Pagination calculations
-  const totalLeadPages = Math.max(1, Math.ceil(filteredLeads.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, filteredLeads.length);
   const paginatedLeads = filteredLeads.slice(startIndex, endIndex);
@@ -628,14 +626,14 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
               <span>Quick Dropdown Selection</span>
               <span className="text-rose-500 ml-1">*</span>
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               id="primary-team-lead-select"
               aria-label="Select Primary Team Lead"
               required
               value={selectedLeadId}
               onChange={(e) => setSelectedLeadId(e.target.value)}
               wrapperClassName="block w-full"
-              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
+              className="font-medium"
             >
               <option value="">-- Choose an Authorized Team Lead --</option>
               {teamLeads.map((lead) => (
@@ -882,57 +880,16 @@ export const AdminProjectAssignLeadPage: React.FC = () => {
 
                 {/* Pagination Bar */}
                 {filteredLeads.length > 0 && (
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-1 pt-3 border-t border-[#DCE3EC] bg-white text-xs">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                      <span>Rows:</span>
-                      {[5, 10, 20].map((sz) => (
-                        <button
-                          key={sz}
-                          type="button"
-                          onClick={() => setPageSize(sz)}
-                          className={`px-2 py-0.5 rounded text-xs font-semibold cursor-pointer ${
-                            pageSize === sz
-                              ? 'bg-primary text-white'
-                              : 'bg-white border border-slate-200 text-slate-700 hover:border-brand-accent'
-                          }`}
-                        >
-                          {sz}
-                        </button>
-                      ))}
-                      <span className="mx-0.5">|</span>
-                      <span>
-                        Showing {startIndex + 1} to {endIndex} of {filteredLeads.length} team leads
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <span className="text-xs text-slate-600 mr-1.5">
-                        Page {currentPage} of {totalLeadPages}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentPage <= 1}
-                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                        className="h-7 text-xs px-2 gap-0.5"
-                      >
-                        <ChevronLeft className="w-3 h-3 shrink-0" />
-                        <span>Prev</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={currentPage >= totalLeadPages}
-                        onClick={() => setCurrentPage((p) => Math.min(totalLeadPages, p + 1))}
-                        className="h-7 text-xs px-2 gap-0.5"
-                      >
-                        <span>Next</span>
-                        <ChevronRight className="w-3 h-3 shrink-0" />
-                      </Button>
-                    </div>
-                  </div>
+                  <Pagination
+                    page={currentPage}
+                    pageSize={pageSize}
+                    total={filteredLeads.length}
+                    onPageChange={setCurrentPage}
+                    onPageSizeChange={setPageSize}
+                    pageSizeOptions={[5, 10, 20]}
+                    itemLabel="team leads"
+                    className="rounded-b-lg"
+                  />
                 )}
               </div>
             )}

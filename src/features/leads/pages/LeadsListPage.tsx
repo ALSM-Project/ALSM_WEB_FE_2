@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useMemo, useEffect } from 'react';
 import { LEADS_QUERY_KEY, useLeadsList } from '../hooks/useLeads';
@@ -24,8 +25,6 @@ import {
   Award,
   AlertCircle,
   XCircle,
-  ChevronLeft,
-  ChevronRight,
   Sparkles,
   FileQuestion,
 } from 'lucide-react';
@@ -237,12 +236,11 @@ export const LeadsListPage: React.FC = () => {
 
           {/* Status Filter */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-44">
-            <NativeSelect
+            <NativeSelect variant="compact"
               id="lead-status-filter"
               value={selectedStatus}
               onChange={(e) => { setSelectedStatus(e.target.value as LeadStatus | ''); setCursor(undefined); }}
               wrapperClassName="block w-full"
-              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Statuses</option>
               {Object.entries(LEAD_STATUS_LABELS).map(([key, label]) => (
@@ -255,12 +253,11 @@ export const LeadsListPage: React.FC = () => {
 
           {/* Priority Filter */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-40">
-            <NativeSelect
+            <NativeSelect variant="compact"
               id="lead-priority-filter"
               value={selectedPriority}
               onChange={(e) => { setSelectedPriority(e.target.value as LeadPriority | ''); setCursor(undefined); }}
               wrapperClassName="block w-full"
-              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Priorities</option>
               {Object.entries(LEAD_PRIORITY_LABELS).map(([key, label]) => (
@@ -273,12 +270,11 @@ export const LeadsListPage: React.FC = () => {
 
           {/* Source Filter */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-36 xl:w-44">
-            <NativeSelect
+            <NativeSelect variant="compact"
               id="lead-source-filter"
               value={selectedSource}
               onChange={(e) => { setSelectedSource(e.target.value as LeadSource | ''); setCursor(undefined); }}
               wrapperClassName="block w-full"
-              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="">All Sources</option>
               {Object.entries(LEAD_SOURCE_LABELS).map(([key, label]) => (
@@ -291,7 +287,7 @@ export const LeadsListPage: React.FC = () => {
 
           {/* Sort Control */}
           <div className="w-full sm:w-[calc(50%-0.3125rem)] md:w-[calc(25%-0.5625rem)] lg:w-40 xl:w-44">
-            <NativeSelect
+            <NativeSelect variant="compact"
               id="lead-sort-filter"
               value={`${sortBy}-${sortOrder}`}
               onChange={(e) => {
@@ -301,7 +297,6 @@ export const LeadsListPage: React.FC = () => {
                 setCursor(undefined);
               }}
               wrapperClassName="block w-full"
-              className="h-8 px-3 py-0 text-xs bg-[#F8FAFC] focus:bg-white border border-[#DCE3EC] focus:border-focus rounded-lg text-[#17263A] outline-none transition-all cursor-pointer"
             >
               <option value="createdAt-desc">Newest to Oldest</option>
               <option value="createdAt-asc">Oldest to Newest</option>
@@ -451,50 +446,25 @@ export const LeadsListPage: React.FC = () => {
 
         {/* Pagination Toolbar */}
         {!isLoading && !isError && leads.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between px-4 sm:px-5 py-3 border-t border-[#DCE3EC] bg-[#F8FAFC] gap-3">
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-[#64748B]">
-              <span>Showing</span>
-              <span className="font-semibold text-[#17263A]">{leads.length}</span>
-              <span>lead(s)</span>
-
-              <span className="mx-2 text-slate-300">|</span>
-
-              <span>Rows per page:</span>
-              <NativeSelect
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setCursor(undefined);
-                }}
-                className="py-1 px-2 text-xs bg-white border border-[#DCE3EC] rounded text-[#17263A] outline-none cursor-pointer"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </NativeSelect>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => pagination?.previousCursor && setCursor(pagination.previousCursor)}
-                disabled={!pagination?.hasPreviousPage || !pagination?.previousCursor}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE3EC] text-[#17263A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => pagination?.nextCursor && setCursor(pagination.nextCursor)}
-                disabled={!pagination?.hasNextPage || !pagination?.nextCursor}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-white border border-[#DCE3EC] text-[#17263A] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={1}
+            pageSize={limit}
+            total={leads.length}
+            onPageChange={() => {}}
+            onPageSizeChange={(size) => {
+              setLimit(size);
+              setCursor(undefined);
+            }}
+            pageSizeOptions={[10, 20, 50]}
+            itemLabel="leads"
+            cursor={{
+              hasPrevious: Boolean(pagination?.hasPreviousPage && pagination?.previousCursor),
+              hasNext: Boolean(pagination?.hasNextPage && pagination?.nextCursor),
+              onPrevious: () => pagination?.previousCursor && setCursor(pagination.previousCursor),
+              onNext: () => pagination?.nextCursor && setCursor(pagination.nextCursor),
+            }}
+            className="rounded-b-lg"
+          />
         )}
       </div>
 

@@ -16,10 +16,12 @@ import {
   FileText,
   Check,
   AlertCircle,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useNavigation } from '@/hooks/useNavigation';
+import { workloadLevel } from '@/features/team-lead/utils/workload';
 import {
   usersApi,
   UserOffboardingSummaryDto,
@@ -36,6 +38,12 @@ const OFFBOARDING_TYPES: Array<{ value: OffboardingType; label: string; desc: st
   { value: 'Termination', label: 'Performance / Involuntary', desc: 'Managed operational offboarding' },
   { value: 'Other', label: 'Department Restructuring', desc: 'Internal reorganization and capacity shift' },
 ];
+
+const formatRole = (role: string): string =>
+  role
+    .replace(/[_-]+/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 
 export const UserOffboardPage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -55,6 +63,10 @@ export const UserOffboardPage: React.FC = () => {
   const [selectedSuccessorId, setSelectedSuccessorId] = useState<string>('');
   const [projectSuccessors, setProjectSuccessors] = useState<Record<string, string>>({});
   const [successorSearch, setSuccessorSearch] = useState<string>('');
+  const [successorRoleFilter, setSuccessorRoleFilter] = useState<string>('ALL');
+  const [successorWorkloadFilter, setSuccessorWorkloadFilter] = useState<'ALL' | 'LIGHT' | 'MODERATE' | 'OVERLOADED'>('ALL');
+  const [successorPage, setSuccessorPage] = useState<number>(1);
+  const successorPageSize = 5;
 
   // Handover & Governance Details
   const [offboardingType, setOffboardingType] = useState<OffboardingType>('Resignation');
@@ -86,10 +98,6 @@ export const UserOffboardPage: React.FC = () => {
       const data = await usersApi.getOffboardingSummary(userId);
       setSummary(data);
 
-      // Auto-select first eligible successor if available
-      if (data.eligibleStaff && data.eligibleStaff.length > 0) {
-        setSelectedSuccessorId(data.eligibleStaff[0].id);
-      }
     } catch (err: any) {
       console.error('Failed to load offboarding summary:', err);
       const msg = err.response?.data?.message || err.message || 'Failed to load user offboarding dossier.';
@@ -126,17 +134,50 @@ export const UserOffboardPage: React.FC = () => {
   const activeSessions: OffboardingActiveSessionDto[] = summary?.activeSessions || [];
   const eligibleStaff: OffboardingEligibleSuccessorDto[] = summary?.eligibleStaff || [];
 
-  // Filter eligible successors by search term
+  // Filter eligible successors by search term, role and workload
+  const successorRoleOptions = useMemo(
+    () => Array.from(new Set(eligibleStaff.flatMap((s) => s.roles || []))).sort(),
+    [eligibleStaff],
+  );
+
+  const successorWorkloadStats = useMemo(() => {
+    const stats = { light: 0, moderate: 0, overloaded: 0 };
+    eligibleStaff.forEach((s) => {
+      if (s.activeWorkload <= 1) stats.light += 1;
+      else if (s.activeWorkload <= 3) stats.moderate += 1;
+      else stats.overloaded += 1;
+    });
+    return stats;
+  }, [eligibleStaff]);
+
   const filteredSuccessors = useMemo(() => {
-    if (!successorSearch.trim()) return eligibleStaff;
-    const q = successorSearch.toLowerCase();
-    return eligibleStaff.filter(
-      (s) =>
-        s.fullName.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q) ||
-        (s.roles || []).some((r) => r.toLowerCase().includes(q)),
-    );
-  }, [eligibleStaff, successorSearch]);
+    const q = successorSearch.trim().toLowerCase();
+    return eligibleStaff.filter((s) => {
+      if (
+        q &&
+        !s.fullName.toLowerCase().includes(q) &&
+        !s.email.toLowerCase().includes(q) &&
+        !(s.roles || []).some((r) => r.toLowerCase().includes(q))
+      ) {
+        return false;
+      }
+      if (successorRoleFilter !== 'ALL' && !(s.roles || []).includes(successorRoleFilter)) return false;
+      if (successorWorkloadFilter === 'LIGHT' && s.activeWorkload > 1) return false;
+      if (successorWorkloadFilter === 'MODERATE' && (s.activeWorkload <= 1 || s.activeWorkload > 3)) return false;
+      if (successorWorkloadFilter === 'OVERLOADED' && s.activeWorkload <= 3) return false;
+      return true;
+    });
+  }, [eligibleStaff, successorSearch, successorRoleFilter, successorWorkloadFilter]);
+
+  useEffect(() => {
+    setSuccessorPage(1);
+  }, [successorSearch, successorRoleFilter, successorWorkloadFilter]);
+
+  const successorTotalPages = Math.max(1, Math.ceil(filteredSuccessors.length / successorPageSize));
+  const safeSuccessorPage = Math.min(successorPage, successorTotalPages);
+  const successorStart = (safeSuccessorPage - 1) * successorPageSize;
+  const successorEnd = Math.min(successorStart + successorPageSize, filteredSuccessors.length);
+  const pagedSuccessors = filteredSuccessors.slice(successorStart, successorEnd);
 
   const designatedSuccessor = useMemo(() => {
     return eligibleStaff.find((s) => s.id === selectedSuccessorId) || null;
@@ -592,11 +633,11 @@ export const UserOffboardPage: React.FC = () => {
                       {/* Successor selector per project */}
                       <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <span className="text-slate-500 font-medium">Reassign Project To:</span>
-                        <NativeSelect
+                        <NativeSelect variant="compact"
                           value={effectiveSuccessorId}
                           onChange={(e) => handleProjectSuccessorChange(proj.id, e.target.value)}
                           wrapperClassName="max-w-xs"
-                          className="px-3 py-1.5 bg-white border border-[#DCE3EC] rounded-xl text-xs font-semibold text-[#17263A] outline-none focus:border-focus cursor-pointer shadow-2xs"
+                          className="font-semibold shadow-2xs"
                         >
                           <option value="">Choose successor for this project...</option>
                           {eligibleStaff.map((staff) => (
@@ -622,60 +663,219 @@ export const UserOffboardPage: React.FC = () => {
 
           {/* Card 4: Primary Successor Allocation & Workload Meter */}
           <div className="bg-white border border-[#DCE3EC] rounded-2xl p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#DCE3EC]">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DCE3EC]">
               <div className="flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-[#244A70]" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#17263A]">
-                  Designated Primary Successor
+                  Designated Primary Successor *
                 </h2>
+              </div>
+              {designatedSuccessor && (
+                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1 max-w-[60%]">
+                  <Check className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{designatedSuccessor.fullName}</span>
+                </span>
+              )}
+            </div>
+
+            {/* Filters */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full min-w-0">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
+                <input
+                  type="text"
+                  aria-label="Search successor candidates"
+                  autoComplete="off"
+                  placeholder="Search by name, email, or role..."
+                  value={successorSearch}
+                  onChange={(e) => setSuccessorSearch(e.target.value)}
+                  className="w-full h-8 pl-9 pr-3 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-focus text-[#17263A]"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" aria-label="Successor filters">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by role">
+                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mr-0.5">Role</span>
+                {['ALL', ...successorRoleOptions].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={successorRoleFilter === r}
+                    onClick={() => setSuccessorRoleFilter(r)}
+                    className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      successorRoleFilter === r
+                        ? 'bg-primary text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {r === 'ALL' ? 'All' : formatRole(r)}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by workload">
+                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mr-0.5">Workload</span>
+                {([
+                  ['ALL', 'All', eligibleStaff.length],
+                  ['LIGHT', 'Light', successorWorkloadStats.light],
+                  ['MODERATE', 'Moderate', successorWorkloadStats.moderate],
+                  ['OVERLOADED', 'Overloaded', successorWorkloadStats.overloaded],
+                ] as const).map(([value, label, count]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={successorWorkloadFilter === value}
+                    onClick={() => setSuccessorWorkloadFilter(value)}
+                    className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      successorWorkloadFilter === value
+                        ? 'bg-primary text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {label} ({count})
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1.5">
-                  Select Lead Successor Staff *
-                </label>
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Search candidate by name, email, or role..."
-                    value={successorSearch}
-                    onChange={(e) => setSuccessorSearch(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] mb-2"
-                  />
-                </div>
-
-                <NativeSelect
-                  value={selectedSuccessorId}
-                  onChange={(e) => setSelectedSuccessorId(e.target.value)}
-                  wrapperClassName="block w-full"
-                  className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold cursor-pointer"
-                >
-                  <option value="">Select internal engineer to inherit active projects...</option>
-                  {filteredSuccessors.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.fullName} ({s.email}) — Workload: {s.activeWorkload} project(s) — Roles: {s.roles.join(', ')}
-                    </option>
-                  ))}
-                </NativeSelect>
+            {/* Candidate table */}
+            <div className="border border-[#DCE3EC] rounded-xl overflow-hidden">
+              <div className="px-3 py-2 bg-slate-50 border-b border-[#DCE3EC] text-xs font-bold text-[#17263A] flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-[#244A70] shrink-0" />
+                <span>Eligible Staff ({filteredSuccessors.length})</span>
               </div>
 
-              {designatedSuccessor && (
-                <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200 text-xs space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#17263A]">{designatedSuccessor.fullName}</span>
-                    <span className="text-[10px] font-bold text-[#244A70] bg-blue-100 px-2 py-0.5 rounded">
-                      Current Workload: {designatedSuccessor.activeWorkload} Projects
-                    </span>
+              {filteredSuccessors.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  No staff members match the selected criteria.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-left text-xs">
+                    <thead className="text-slate-600 font-semibold uppercase tracking-wider border-b border-[#DCE3EC]">
+                      <tr>
+                        <th scope="col" className="py-2 px-3">Staff Member</th>
+                        <th scope="col" className="py-2 px-2">Role</th>
+                        <th scope="col" className="py-2 px-2">Workload</th>
+                        <th scope="col" className="py-2 px-3 text-center">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {pagedSuccessors.map((staff) => {
+                        const isSelected = selectedSuccessorId === staff.id;
+                        const level = workloadLevel(staff.activeWorkload);
+                        const dot =
+                          staff.activeWorkload <= 1
+                            ? 'bg-emerald-500'
+                            : staff.activeWorkload <= 3
+                              ? 'bg-amber-500'
+                              : 'bg-rose-500';
+                        return (
+                          <tr
+                            key={staff.id}
+                            onClick={() => setSelectedSuccessorId(staff.id)}
+                            className={`cursor-pointer transition-colors ${isSelected ? 'bg-slate-50' : 'hover:bg-slate-50'}`}
+                          >
+                            <td className="py-2 px-3">
+                              <div className="min-w-0">
+                                <div className="font-semibold text-[#17263A] truncate" title={staff.fullName}>{staff.fullName}</div>
+                                <div className="text-slate-500 truncate" title={staff.email}>{staff.email}</div>
+                              </div>
+                            </td>
+                            <td className="py-2 px-2 text-slate-600">
+                              <span title={(staff.roles || []).join(', ')}>
+                                {formatRole((staff.roles || [])[0] || '')}
+                                {(staff.roles || []).length > 1 ? ` +${staff.roles.length - 1}` : ''}
+                              </span>
+                            </td>
+                            <td className="py-2 px-2 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} aria-hidden="true" />
+                                {staff.activeWorkload} active — {level.label.replace(/\s*load$/i, '')}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                              {isSelected ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary text-white rounded text-xs font-semibold">
+                                  <Check className="w-3 h-3" />
+                                  Selected
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-label={`Select ${staff.fullName}`}
+                                  onClick={() => setSelectedSuccessorId(staff.id)}
+                                  className="px-2.5 py-1 bg-white border border-[#DCE3EC] hover:border-primary text-[#17263A] rounded text-xs font-medium transition-colors cursor-pointer"
+                                >
+                                  Select
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {filteredSuccessors.length > successorPageSize && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t border-[#DCE3EC] text-xs text-slate-600">
+                  <span>
+                    {successorStart + 1}–{successorEnd} of {filteredSuccessors.length}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={safeSuccessorPage <= 1}
+                      onClick={() => setSuccessorPage((p) => Math.max(1, p - 1))}
+                      className="h-7 text-xs px-2"
+                    >
+                      Prev
+                    </Button>
+                    <span>{safeSuccessorPage} / {successorTotalPages}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={safeSuccessorPage >= successorTotalPages}
+                      onClick={() => setSuccessorPage((p) => Math.min(successorTotalPages, p + 1))}
+                      className="h-7 text-xs px-2"
+                    >
+                      Next
+                    </Button>
                   </div>
-                  <p className="text-[11px] text-slate-600">
-                    Assigned to inherit active projects and responsibilities.
-                  </p>
                 </div>
               )}
             </div>
+
+            {/* Selected profile */}
+            {designatedSuccessor ? (
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-[#DCE3EC] text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#17263A] truncate">{designatedSuccessor.fullName}</span>
+                  <span className="text-[11px] font-semibold text-slate-600 shrink-0">
+                    Workload: {designatedSuccessor.activeWorkload} → {designatedSuccessor.activeWorkload + assignedProjects.length} projects
+                  </span>
+                </div>
+                <div className="text-slate-500 truncate">{designatedSuccessor.email}</div>
+                <div className="flex flex-wrap gap-1">
+                  {(designatedSuccessor.roles || []).map((r) => (
+                    <span key={r} className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-[11px] font-medium">
+                      {formatRole(r)}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Inherits all projects below unless you pick another person for a specific project.
+                </p>
+              </div>
+            ) : (
+              <div className="py-4 text-center text-xs text-slate-500">
+                No successor selected. Choose a staff member from the table above.
+              </div>
+            )}
           </div>
 
           {/* Card 5: Transition Governance, Justification & Execution Confirmation */}
@@ -694,11 +894,11 @@ export const UserOffboardPage: React.FC = () => {
                 <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                   Offboarding Type *
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={offboardingType}
                   onChange={(e) => setOffboardingType(e.target.value as OffboardingType)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
+                  className="font-semibold"
                 >
                   {OFFBOARDING_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -712,11 +912,11 @@ export const UserOffboardPage: React.FC = () => {
                 <label className="text-[11px] font-bold text-[#8491A3] uppercase tracking-wider block mb-1">
                   Documentation Status
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={documentationStatus}
                   onChange={(e) => setDocumentationStatus(e.target.value as DocumentationStatus)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A] font-semibold"
+                  className="font-semibold"
                 >
                   <option value="Not Started">Not Started</option>
                   <option value="In Progress">In Progress</option>

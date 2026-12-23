@@ -118,11 +118,10 @@ export const ScheduleDemoModal: React.FC<ScheduleDemoModalProps> = ({
 
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Duration</label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(Number(e.target.value))}
               wrapperClassName="block w-full"
-              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value={30}>30 Minutes</option>
               <option value={45}>45 Minutes (Recommended)</option>

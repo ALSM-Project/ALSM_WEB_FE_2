@@ -201,7 +201,7 @@ export default function SalesTeamManagementPage() {
 
         {mode === 'existing' && <>
           {teams.data?.length ? <label className="block max-w-xl text-sm font-semibold">Sales Team
-            <NativeSelect aria-label="Sales Team" value={teamId} onChange={(event) => { setTeamId(event.target.value); setNewMemberIds([]); setSuccessMessage(''); save.reset(); }} wrapperClassName="mt-1 block w-full" className="rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
+            <NativeSelect variant="default" aria-label="Sales Team" value={teamId} onChange={(event) => { setTeamId(event.target.value); setNewMemberIds([]); setSuccessMessage(''); save.reset(); }} wrapperClassName="mt-1 block w-full" className="font-normal">
               <option value="">Select a team you manage</option>
               {teams.data.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
             </NativeSelect>
@@ -228,7 +228,7 @@ export default function SalesTeamManagementPage() {
             <input aria-label="Team name" value={teamName} onChange={(event) => { setTeamName(event.target.value); setCreationId(newCreationId()); setSuccessMessage(''); save.reset(); }} maxLength={120} className="mt-1 block w-full rounded-lg border border-slate-300 p-2.5 font-normal" placeholder="For example: ALSM Sales" />
           </label>
           <label className="block max-w-xl text-sm font-semibold">Team manager
-            <NativeSelect aria-label="Team manager" value={managerId} onChange={(event) => { setManagerId(event.target.value); setCreationId(newCreationId()); setSuccessMessage(''); save.reset(); }} wrapperClassName="mt-1 block w-full" className="rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
+            <NativeSelect variant="default" aria-label="Team manager" value={managerId} onChange={(event) => { setManagerId(event.target.value); setCreationId(newCreationId()); setSuccessMessage(''); save.reset(); }} wrapperClassName="mt-1 block w-full" className="font-normal">
               <option value="">Select a manager</option>
               {managerCandidates.map((member) => <option key={member.id} value={member.id}>{member.fullName} · {member.email}</option>)}
             </NativeSelect>

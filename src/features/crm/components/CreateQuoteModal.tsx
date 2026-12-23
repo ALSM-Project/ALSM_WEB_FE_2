@@ -104,11 +104,10 @@ export const CreateQuoteModal: React.FC<CreateQuoteModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block font-semibold text-[#17263A] mb-1">Modernization Plan</label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={plan}
               onChange={(e) => handlePlanChange(e.target.value)}
               wrapperClassName="block w-full"
-              className="text-xs py-2 px-2.5 rounded-xl border border-[#DCE3EC] bg-white text-[#17263A] focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <option value="Pilot Sandbox">Pilot Sandbox (25,000 VND)</option>
               <option value="Professional">Professional Tier (45,000 VND)</option>

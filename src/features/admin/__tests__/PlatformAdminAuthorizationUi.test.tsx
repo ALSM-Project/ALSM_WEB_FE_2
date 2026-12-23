@@ -46,7 +46,7 @@ describe('global administration UI follows the persisted-admin API boundary', ()
   it('hides global lifecycle actions from team leads while keeping View Details entry', async () => {
     render(<MemoryRouter><UserRolesPage /></MemoryRouter>);
     await screen.findByText('Target Staff');
-    expect(screen.getByRole('button', { name: 'View Details' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /details/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Offboard' })).not.toBeInTheDocument();
   });
@@ -55,7 +55,7 @@ describe('global administration UI follows the persisted-admin API boundary', ()
     authority.permissions = authority.permissions.filter((key) => key !== 'resources.transfer.confirm');
     render(<MemoryRouter><UserRolesPage /></MemoryRouter>);
     await screen.findByText('Target Staff');
-    expect(screen.getByRole('button', { name: 'View Details' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /details/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Offboard' })).not.toBeInTheDocument();
   });
   it('does not expose inline Unlock action or false unlock feedback in UserRolesPage list', async () => {

@@ -94,7 +94,7 @@ export function ConfirmMeetingModal({
           </label>
         </div>
         <label className="block text-sm font-medium text-[#17263A]">Meeting platform
-          <NativeSelect value={format} onChange={event => setFormat(event.target.value as MeetingFormat)} wrapperClassName="mt-1.5 block w-full" className={fieldControlClass}>
+          <NativeSelect variant="default" value={format} onChange={event => setFormat(event.target.value as MeetingFormat)} wrapperClassName="mt-1.5 block w-full" className={fieldControlClass}>
             <option value="GOOGLE_MEET">Google Meet</option>
             <option value="TEAMS">Microsoft Teams</option>
             <option value="ZOOM">Zoom</option>

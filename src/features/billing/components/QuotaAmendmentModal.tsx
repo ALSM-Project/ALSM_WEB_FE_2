@@ -96,11 +96,10 @@ export const QuotaAmendmentModal: React.FC<QuotaAmendmentModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Amendment Category *
             </label>
-            <NativeSelect
+            <NativeSelect variant="default"
               value={amendmentType}
               onChange={(e) => setAmendmentType(e.target.value as any)}
               wrapperClassName="block w-full"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
             >
               <option value="CAPACITY_UPGRADE">Capacity Upgrade (Additional Screens Bundle)</option>
               <option value="ADDITIONAL_SCREENS">Ad-hoc Screen Quota Expansion</option>

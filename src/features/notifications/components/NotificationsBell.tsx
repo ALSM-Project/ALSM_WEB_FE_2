@@ -335,13 +335,13 @@ export const NotificationsBell: React.FC = () => {
                 </button>
               </div>
 
-              <NativeSelect
+              <NativeSelect variant="compact"
                 aria-label="Filter notifications by category"
                 value={categoryFilter}
                 onChange={(e) =>
                   setCategoryFilter(e.target.value as 'ALL' | NotificationCategory)
                 }
-                className="h-7 pl-2.5 text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[#0F172A] outline-none focus:border-focus cursor-pointer"
+                className="pl-2.5 text-[11px] font-medium"
               >
                 {CATEGORY_FILTERS.map((opt) => (
                   <option key={opt.value} value={opt.value}>

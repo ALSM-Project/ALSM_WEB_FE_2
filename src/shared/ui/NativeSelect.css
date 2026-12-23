@@ -3,8 +3,39 @@
   appearance: none;
   padding-right: 36px;
   text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .alsm-native-select > select:disabled + svg {
   opacity: 0.5;
+}
+
+/*
+ * Content-sized trigger. Without an explicit width the closed control must not grow to the longest
+ * option (e.g. "Platform-Based Modernization" under an "All Types" label): it sizes to the selected
+ * label where the browser supports field-sizing, and is otherwise capped. The open list is drawn by
+ * the browser, stays at least as wide as the trigger and grows with its longest option.
+ */
+.alsm-native-select {
+  --alsm-select-max-width: 13rem;
+}
+
+.alsm-native-select[data-select-variant='compact'] {
+  --alsm-select-max-width: 11rem;
+}
+
+.alsm-native-select[data-select-sizing='content'] {
+  width: fit-content;
+  max-width: min(100%, var(--alsm-select-max-width));
+}
+
+.alsm-native-select[data-select-sizing='content'] > select {
+  width: auto;
+  min-width: 4.5rem;
+}
+
+@supports (field-sizing: content) {
+  .alsm-native-select[data-select-sizing='content'] > select {
+    field-sizing: content;
+  }
 }

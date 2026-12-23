@@ -63,11 +63,11 @@ export function ContractReceivables() {
     <form className="grid items-end gap-2 sm:grid-cols-3" onSubmit={event => { event.preventDefault(); void load(filters); }}>
       <label className="grid text-sm">Organization ID<input className={field} value={filters.organizationId} onChange={event => setFilters({ ...filters, organizationId: event.target.value })} /></label>
       <label className="grid text-sm">Contract ID<input className={field} value={filters.contractId} onChange={event => setFilters({ ...filters, contractId: event.target.value })} /></label>
-      <label className="grid text-sm">Contract type<NativeSelect className={field} value={filters.serviceMode} onChange={event => setFilters({ ...filters, serviceMode: event.target.value })}>
+      <label className="grid text-sm">Contract type<NativeSelect variant="default" className={field} value={filters.serviceMode} onChange={event => setFilters({ ...filters, serviceMode: event.target.value })}>
         <option value="">All types</option><option value="SELF_SERVICE_CONVERSION">Self-service</option><option value="WE_CONVERT_FOR_YOU">Managed</option><option value="HYBRID">Hybrid</option>
       </NativeSelect></label>
       <label className="grid text-sm">Assigned sales staff ID<input className={field} value={filters.assignedSalesId} onChange={event => setFilters({ ...filters, assignedSalesId: event.target.value })} /></label>
-      <label className="grid text-sm">Payment status<NativeSelect className={field} value={filters.state} onChange={event => setFilters({ ...filters, state: event.target.value })}>
+      <label className="grid text-sm">Payment status<NativeSelect variant="default" className={field} value={filters.state} onChange={event => setFilters({ ...filters, state: event.target.value })}>
         <option value="">All issued payments</option><option value="UPCOMING">Upcoming</option><option value="ISSUED">Unpaid</option><option value="PARTIALLY_PAID">Partially paid</option><option value="PAID">Paid</option><option value="OVERDUE">Overdue</option>
       </NativeSelect></label>
       <label className="grid text-sm">Due from<input className={field} type="date" value={filters.dueFrom} onChange={event => setFilters({ ...filters, dueFrom: event.target.value })} /></label>
@@ -114,7 +114,7 @@ export function ContractReceivables() {
     </>}
     {selected && <div role="dialog" aria-label="Confirm transfer reconciliation" className="space-y-2 rounded border border-slate-300 p-3 text-sm">
       <h3 className="font-semibold">Reconcile transfer {selected.providerId} · {money(selected.amountVnd)}</h3>
-      <label className="grid">Scheduled payment request<NativeSelect className={field} value={invoice} onChange={event => setInvoice(event.target.value)}>
+      <label className="grid">Scheduled payment request<NativeSelect variant="default" className={field} value={invoice} onChange={event => setInvoice(event.target.value)}>
         <option value="">Select a payment request</option>{page?.rows.filter(row => row.allocatedVnd < row.amountVnd).map(row =>
           <option value={row._id} key={row._id}>{row.invoiceNumber} · {row.organizationName} · {money(row.amountVnd - row.allocatedVnd)} remaining</option>)}
       </NativeSelect></label>

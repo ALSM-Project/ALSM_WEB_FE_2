@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { ScheduleCustomerConsultationModal, CustomerMeetingInfo } from '../components/ScheduleCustomerConsultationModal';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -578,27 +579,21 @@ export const AdminQuoteRequestsPage: React.FC = () => {
         </div>
       )}
       {(data?.pagination?.hasPreviousPage || data?.pagination?.hasNextPage) && (
-        <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>Showing {filteredItems.length} request(s)</span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!data?.pagination?.hasPreviousPage || !data?.pagination?.previousCursor || isFetching}
-              onClick={() => data?.pagination?.previousCursor && setCursor(data.pagination.previousCursor)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!data?.pagination?.hasNextPage || !data?.pagination?.nextCursor || isFetching}
-              onClick={() => data?.pagination?.nextCursor && setCursor(data.pagination.nextCursor)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <Pagination
+          page={1}
+          pageSize={10}
+          total={filteredItems.length}
+          onPageChange={() => {}}
+          loading={isFetching}
+          itemLabel="requests"
+          cursor={{
+            hasPrevious: Boolean(data?.pagination?.hasPreviousPage && data?.pagination?.previousCursor),
+            hasNext: Boolean(data?.pagination?.hasNextPage && data?.pagination?.nextCursor),
+            onPrevious: () => data?.pagination?.previousCursor && setCursor(data.pagination.previousCursor),
+            onNext: () => data?.pagination?.nextCursor && setCursor(data.pagination.nextCursor),
+          }}
+          className="rounded-lg border border-[#DCE3EC]"
+        />
       )}
       <ScheduleCustomerConsultationModal
         isOpen={Boolean(selectedQuoteForMeeting)}

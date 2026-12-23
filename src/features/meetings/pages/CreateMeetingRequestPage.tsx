@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -12,8 +13,6 @@ import {
   AlertCircle,
   Search,
   X,
-  ChevronLeft,
-  ChevronRight,
   Check,
   Sparkles,
   UserCheck,
@@ -320,7 +319,6 @@ export const CreateMeetingRequestPage: React.FC = () => {
     setAccountPage(1);
   }, [accountSearchTerm, relationshipTypeFilter, accountPageSize]);
 
-  const totalAccountPages = Math.max(1, Math.ceil(filteredAccounts.length / accountPageSize));
   const accountStartIndex = (accountPage - 1) * accountPageSize;
   const accountEndIndex = Math.min(accountStartIndex + accountPageSize, filteredAccounts.length);
   const paginatedAccounts = filteredAccounts.slice(accountStartIndex, accountEndIndex);
@@ -489,13 +487,13 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
                   {/* Accessible Select / Combobox for Fast Access & Automation */}
                   <div>
-                    <NativeSelect
+                    <NativeSelect variant="default"
                       id="customer-relationship-select"
                       aria-label="Customer Relationship Type"
                       value={customerType}
                       onChange={(e) => setCustomerType(e.target.value as CustomerType)}
                       wrapperClassName="block w-full"
-                      className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus focus:ring-1 focus:ring-focus text-[#17263A] font-medium"
+                      className="font-medium"
                     >
                       <option value="PROSPECT">New Prospect (Lead Qualification & Discovery)</option>
                       <option value="EXISTING_CUSTOMER">Existing Enterprise Customer (Active Production Client)</option>
@@ -600,11 +598,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
                       {/* Relationship Type Filter */}
                       <div>
-                        <NativeSelect
+                        <NativeSelect variant="default"
                           value={relationshipTypeFilter}
                           onChange={(e) => setRelationshipTypeFilter(e.target.value)}
                           wrapperClassName="block w-full sm:w-auto sm:inline-grid"
-                          className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg outline-none text-[#17263A]"
                         >
                           <option value="ALL">All Relationship Types</option>
                           <option value="PROSPECT">Prospects / Leads</option>
@@ -734,52 +731,16 @@ export const CreateMeetingRequestPage: React.FC = () => {
 
                       {/* Pagination Bar */}
                       {filteredAccounts.length > 0 && (
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-3 py-2 border-t border-[#DCE3EC] bg-[#F8FAFC] text-xs">
-                          <div className="flex items-center gap-2 text-[11px] text-[#8491A3]">
-                            <span>Rows:</span>
-                            <NativeSelect
-                              value={accountPageSize}
-                              onChange={(e) => setAccountPageSize(Number(e.target.value))}
-                              className="bg-white border border-slate-200 rounded px-1 py-0.5 text-[11px] text-slate-700 outline-none"
-                            >
-                              <option value={5}>5</option>
-                              <option value={10}>10</option>
-                              <option value={20}>20</option>
-                            </NativeSelect>
-                            <span>|</span>
-                            <span>
-                              Showing {accountStartIndex + 1} to {accountEndIndex} of {filteredAccounts.length} accounts
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            <span className="text-[11px] text-[#8491A3] mr-1.5">
-                              Page {accountPage} of {totalAccountPages}
-                            </span>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={accountPage <= 1}
-                              onClick={() => setAccountPage((p) => Math.max(1, p - 1))}
-                              className="h-6 text-[11px] px-1.5"
-                            >
-                              <ChevronLeft className="w-3 h-3 shrink-0" />
-                              <span>Prev</span>
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={accountPage >= totalAccountPages}
-                              onClick={() => setAccountPage((p) => Math.min(totalAccountPages, p + 1))}
-                              className="h-6 text-[11px] px-1.5"
-                            >
-                              <span>Next</span>
-                              <ChevronRight className="w-3 h-3 shrink-0" />
-                            </Button>
-                          </div>
-                        </div>
+                        <Pagination
+                          page={accountPage}
+                          pageSize={accountPageSize}
+                          total={filteredAccounts.length}
+                          onPageChange={setAccountPage}
+                          onPageSizeChange={setAccountPageSize}
+                          pageSizeOptions={[5, 10, 20]}
+                          itemLabel="accounts"
+                          className="rounded-b-lg"
+                        />
                       )}
                     </div>
 
@@ -981,11 +942,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Consultation Type
                     </label>
-                    <NativeSelect
+                    <NativeSelect variant="default"
                       value={consultationType}
                       onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
                       wrapperClassName="block w-full"
-                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="SALES_SERVICE">Sales & Service Consultation</option>
                       <option value="LEGACY_MODERNIZATION">Legacy System Modernization Consultation</option>
@@ -1000,11 +960,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Urgency / Priority
                     </label>
-                    <NativeSelect
+                    <NativeSelect variant="default"
                       value={priority}
                       onChange={(e) => setPriority(e.target.value as MeetingPriority)}
                       wrapperClassName="block w-full"
-                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="LOW">Low (Standard Cadence)</option>
                       <option value="MEDIUM">Medium (Normal SLA 24h)</option>
@@ -1062,11 +1021,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Legacy Architecture
                     </label>
-                    <NativeSelect
+                    <NativeSelect variant="default"
                       value={legacySystemType}
                       onChange={(e) => setLegacySystemType(e.target.value)}
                       wrapperClassName="block w-full"
-                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="IBM 3270 BMS">IBM 3270 BMS</option>
                       <option value="AS/400 DSPF">AS/400 DSPF (IBM i)</option>
@@ -1104,11 +1062,10 @@ export const CreateMeetingRequestPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-[#17263A] mb-1.5">
                       Project Scale
                     </label>
-                    <NativeSelect
+                    <NativeSelect variant="default"
                       value={estimatedProjectScale}
                       onChange={(e) => setEstimatedProjectScale(e.target.value as any)}
                       wrapperClassName="block w-full"
-                      className="px-3 py-2 text-xs bg-white border border-[#DCE3EC] rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-focus"
                     >
                       <option value="SMALL">Small (1-20 screens)</option>
                       <option value="MEDIUM">Medium (20-100 screens)</option>

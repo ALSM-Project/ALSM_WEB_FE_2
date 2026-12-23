@@ -546,13 +546,12 @@ export const RequestTemporaryRoleView: React.FC<RequestTemporaryRoleViewProps> =
             </label>
 
             {/* Standard Accessible Select with Options */}
-            <NativeSelect
+            <NativeSelect variant="default"
               id="elevation-role-select"
               value={selectedRoleCode}
               onChange={(e) => setSelectedRoleCode(e.target.value.toLowerCase())}
               disabled={!!myActiveRole || userHasPendingRequest}
               wrapperClassName="block w-full"
-              className="px-3.5 py-2.5 text-xs bg-[#F8FAFC] border border-[#DCE3EC] rounded-xl outline-none focus:bg-white focus:border-focus text-[#17263A]"
             >
               {safeCatalog.map((r) => (
                 <option key={r.id} value={r.code.toLowerCase()}>

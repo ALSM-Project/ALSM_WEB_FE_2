@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { NativeSelect } from '@/shared/ui/NativeSelect';
 import React, { useState } from 'react';
 import {
@@ -11,8 +12,6 @@ import {
   Star,
   Ban,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   RotateCcw,
 } from 'lucide-react';
@@ -107,10 +106,10 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
           </div>
 
           {/* Status Filter */}
-          <NativeSelect
+          <NativeSelect variant="compact"
             value={queryParams.status || 'all'}
             onChange={(e) => onQueryChange({ status: e.target.value as any, cursor: undefined })}
-            className="px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus"
+            className="sm:text-sm"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
@@ -118,10 +117,10 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
           </NativeSelect>
 
           {/* Currency Filter */}
-          <NativeSelect
+          <NativeSelect variant="compact"
             value={queryParams.currency || ''}
             onChange={(e) => onQueryChange({ currency: e.target.value || undefined, cursor: undefined })}
-            className="px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-[#DCE3EC] rounded-md focus:outline-none focus:border-focus"
+            className="sm:text-sm"
           >
             <option value="">All Currencies</option>
             <option value="VND">VND</option>
@@ -412,51 +411,22 @@ export const BankAccountsTable: React.FC<BankAccountsTableProps> = ({
 
       {/* Pagination Footer */}
       {accounts.length > 0 && (
-        <div className="px-4 py-3 bg-[#F8FAFC] border-t border-[#EEF1F6] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-          <div className="flex items-center gap-3">
-            <span>
-              Showing <span className="font-semibold text-[#17263A]">{accounts.length}</span> account(s)
-            </span>
-
-            {/* Page Size Selector */}
-            <div className="flex items-center gap-1.5 ml-2 border-l border-slate-200 pl-3">
-              <span className="text-slate-500">Per page:</span>
-              <NativeSelect
-                value={pagination.limit}
-                onChange={(e) => onQueryChange({ limit: Number(e.target.value), cursor: undefined })}
-                className="bg-white border border-[#DCE3EC] rounded px-2 py-0.5 text-xs text-[#17263A] focus:outline-none focus:ring-1 focus:ring-focus"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </NativeSelect>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={!pagination.hasPreviousPage || !pagination.previousCursor}
-              onClick={() => pagination.previousCursor && onQueryChange({ cursor: pagination.previousCursor })}
-              className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium flex items-center gap-1"
-              title="Previous page"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Prev</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={!pagination.hasNextPage || !pagination.nextCursor}
-              onClick={() => pagination.nextCursor && onQueryChange({ cursor: pagination.nextCursor })}
-              className="px-2.5 py-1 rounded border border-[#DCE3EC] bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium flex items-center gap-1"
-              title="Next page"
-            >
-              <span>Next</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={1}
+          pageSize={pagination.limit}
+          total={accounts.length}
+          onPageChange={() => {}}
+          onPageSizeChange={(limit) => onQueryChange({ limit, cursor: undefined })}
+          pageSizeOptions={[10, 20, 50]}
+          itemLabel="accounts"
+          cursor={{
+            hasPrevious: pagination.hasPreviousPage && Boolean(pagination.previousCursor),
+            hasNext: pagination.hasNextPage && Boolean(pagination.nextCursor),
+            onPrevious: () => pagination.previousCursor && onQueryChange({ cursor: pagination.previousCursor }),
+            onNext: () => pagination.nextCursor && onQueryChange({ cursor: pagination.nextCursor }),
+          }}
+          className="rounded-b-lg"
+        />
       )}
     </div>
   );

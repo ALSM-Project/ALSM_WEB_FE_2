@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LiveTsxRenderer } from './LiveTsxRenderer';
 
@@ -59,5 +59,63 @@ describe('LiveTsxRenderer (FE2)', () => {
     expect(input).not.toBeNull();
     expect(input.style.gridRow).toBe('5');
     expect(input.style.gridColumn).toBe('12 / span 10');
+  });
+
+  it('always draws a fixed 24x80 terminal and ignores items outside it (DSPF like BMS)', () => {
+    const dspfTsx = `
+      export default function ART201D() {
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(132, 0.75rem)', gridTemplateRows: 'repeat(27, 1.75rem)' }}>
+            <GridItem col={100328} row={20161201}>
+              <label></label>
+            </GridItem>
+            <GridItem col={4} row={2}>
+              <label>Type options, press Enter.</label>
+            </GridItem>
+          </div>
+        );
+      }
+    `;
+
+    render(<LiveTsxRenderer tsxCode={dspfTsx} screenName="ART201D.dspf" />);
+
+    expect(screen.getByText('80x24 Terminal Grid')).not.toBeNull();
+    expect(screen.queryByText(/20161201/)).toBeNull();
+    expect(screen.getByText('Type options, press Enter.')).not.toBeNull();
+  });
+
+  it('shows one DSPF record format at a time and switches with the tabs instead of overlapping them', () => {
+    const dspfTsx = `
+      export default function ART200D() {
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(80, 0.75rem)', gridTemplateRows: 'repeat(24, 1.75rem)' }}>
+            <GridItem col={32} row={1} record="CTL01">
+              <label>Work with Articles</label>
+            </GridItem>
+            <GridItem col={3} row={23} record="CTL01">
+              <label>F3=Exit</label>
+            </GridItem>
+            <GridItem col={32} row={1} record="FMT02">
+              <label>Article definition</label>
+            </GridItem>
+            <GridItem col={3} row={23} record="FMT02">
+              <label>F12=Cancel</label>
+            </GridItem>
+          </div>
+        );
+      }
+    `;
+
+    render(<LiveTsxRenderer tsxCode={dspfTsx} screenName="ART200D.dspf" />);
+
+    expect(screen.getByText('Work with Articles')).not.toBeNull();
+    expect(screen.queryByText('Article definition')).toBeNull();
+    expect(screen.queryByText('F12=Cancel')).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'FMT02' }));
+
+    expect(screen.getByText('Article definition')).not.toBeNull();
+    expect(screen.getByText('F12=Cancel')).not.toBeNull();
+    expect(screen.queryByText('Work with Articles')).toBeNull();
   });
 });

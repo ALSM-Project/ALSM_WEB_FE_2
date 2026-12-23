@@ -109,12 +109,12 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = ({
             <Shield className="w-3.5 h-3.5 text-[#244A70]" />
             <span>Assigned Team Lead (Supervision & Quality Sign-Off) *</span>
           </label>
-          <NativeSelect
+          <NativeSelect variant="compact"
             value={selectedLeadId}
             onChange={(e) => setSelectedLeadId(e.target.value)}
             disabled={loadingRoster}
             wrapperClassName="block w-full"
-            className="h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
+            className="h-9"
           >
             {teamLeads.map((lead) => (
               <option key={lead.id} value={lead.id}>
@@ -130,12 +130,12 @@ export const AssignStaffModal: React.FC<AssignStaffModalProps> = ({
             <Users className="w-3.5 h-3.5 text-[#244A70]" />
             <span>Assigned Conversion Staff (AST Parser & Mapping Specialist) *</span>
           </label>
-          <NativeSelect
+          <NativeSelect variant="compact"
             value={selectedStaffId}
             onChange={(e) => setSelectedStaffId(e.target.value)}
             disabled={loadingRoster}
             wrapperClassName="block w-full"
-            className="h-9 px-3 py-1.5 text-xs bg-white border border-[#DCE3EC] rounded-lg text-[#17263A] outline-none focus:ring-2 focus:ring-focus/20 focus:border-focus"
+            className="h-9"
           >
             {conversionStaff.map((staff) => (
               <option key={staff.id} value={staff.id}>

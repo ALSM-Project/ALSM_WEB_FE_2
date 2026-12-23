@@ -15,6 +15,16 @@ export interface PaginationProps {
   loading?: boolean;
   itemLabel?: string;
   className?: string;
+  /**
+   * Cursor-based lists know neither the total nor the page count. Pass this to render the same
+   * footer with Previous/Next only; `total` is then the number of items currently shown.
+   */
+  cursor?: {
+    hasPrevious: boolean;
+    hasNext: boolean;
+    onPrevious: () => void;
+    onNext: () => void;
+  };
 }
 
 export const Pagination: React.FC<PaginationProps> = ({
@@ -28,6 +38,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   loading = false,
   itemLabel = 'records',
   className = '',
+  cursor,
 }) => {
   const safeTotal = Math.max(0, Number.isFinite(total) ? Math.floor(total) : 0);
   const safePageSize = Math.max(1, Number.isFinite(pageSize) ? Math.floor(pageSize) : 10);
@@ -115,7 +126,9 @@ export const Pagination: React.FC<PaginationProps> = ({
                   onPageSizeChange(next);
                 }
               }}
-              className="h-8 px-2 rounded-lg border border-slate-300 bg-white text-slate-800 font-medium text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:opacity-50 cursor-pointer"
+              variant="compact"
+              wrapperClassName="w-[72px]"
+              className="font-medium"
             >
               {sizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -127,7 +140,11 @@ export const Pagination: React.FC<PaginationProps> = ({
         )}
 
         <span className="text-slate-600 whitespace-nowrap" data-testid="pagination-summary">
-          {safeTotal === 0 ? (
+          {cursor ? (
+            <>
+              Showing <strong className="font-semibold text-slate-800">{safeTotal.toLocaleString()}</strong> {itemLabel}
+            </>
+          ) : safeTotal === 0 ? (
             <>Showing 0 of 0 {itemLabel}</>
           ) : (
             <>
@@ -138,6 +155,31 @@ export const Pagination: React.FC<PaginationProps> = ({
         </span>
       </div>
 
+      {cursor ? (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={cursor.onPrevious}
+            disabled={loading || !cursor.hasPrevious}
+            title="Previous page"
+            aria-label="Previous page"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={cursor.onNext}
+            disabled={loading || !cursor.hasNext}
+            title="Next page"
+            aria-label="Next page"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+      <>
       {/* Right: [First] [Previous] Page [input] of N [Next] [Last] */}
       <div className="flex flex-col items-end gap-1 max-w-full">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -221,6 +263,8 @@ export const Pagination: React.FC<PaginationProps> = ({
           </p>
         )}
       </div>
+      </>
+      )}
     </nav>
   );
 };

@@ -157,11 +157,10 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Customer Relationship Type
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={customerType}
                   onChange={(e) => setCustomerType(e.target.value as CustomerType)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="PROSPECT">New Prospect (Lead Qualification)</option>
                   <option value="EXISTING_CUSTOMER">Existing Enterprise Customer</option>
@@ -195,11 +194,10 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Consultation Type
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={consultationType}
                   onChange={(e) => setConsultationType(e.target.value as ConsultationType)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="SALES_SERVICE">Sales & Service Consultation</option>
                   <option value="LEGACY_MODERNIZATION">Legacy System Modernization Consultation</option>
@@ -214,11 +212,10 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Priority
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as MeetingPriority)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="LOW">Low</option>
                   <option value="MEDIUM">Medium</option>
@@ -239,11 +236,10 @@ export const NewMeetingRequestModal: React.FC<NewMeetingRequestModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Legacy Architecture
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={legacySystemType}
                   onChange={(e) => setLegacySystemType(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-focus"
                 >
                   <option value="IBM 3270 BMS">IBM 3270 BMS</option>
                   <option value="AS/400 DSPF">AS/400 DSPF</option>

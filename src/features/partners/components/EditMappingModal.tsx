@@ -109,11 +109,10 @@ export const EditMappingModal: React.FC<EditMappingModalProps> = ({
               <div className="grid grid-cols-12 gap-2 items-center pt-1 border-t border-[#DCE3EC]">
                 <div className="col-span-4">
                   <label className="block text-[10px] text-[#8491A3]">Data Type</label>
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     value={mapping.dataType}
                     onChange={(e) => handleFieldChange(index, 'dataType', e.target.value)}
                     wrapperClassName="block w-full"
-                    className="px-2 py-1 bg-white border border-[#DCE3EC] rounded text-xs"
                   >
                     <option value="string">string</option>
                     <option value="number">number</option>

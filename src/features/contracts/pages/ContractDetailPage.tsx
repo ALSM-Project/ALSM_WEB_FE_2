@@ -747,11 +747,10 @@ export const ContractDetailPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-1">Signatory Role</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={signerRole}
                 onChange={(e) => setSignerRole(e.target.value as any)}
                 wrapperClassName="block w-full"
-                className="text-xs border border-[#DCE3EC] rounded-lg px-3 py-2 bg-white"
               >
                 <option value="ALSM_PROVIDER">Party A (ALSM Platform Representative)</option>
                 <option value="CUSTOMER">Party B (Customer Authorized Representative)</option>
@@ -824,11 +823,11 @@ export const ContractDetailPage: React.FC = () => {
           <div className="space-y-4 text-xs">
             <div>
               <label className="block text-xs font-semibold text-[#17263A] mb-1">Review Decision *</label>
-              <NativeSelect
+              <NativeSelect variant="default"
                 value={reviewAction}
                 onChange={(e) => setReviewAction(e.target.value as any)}
                 wrapperClassName="block w-full"
-                className="text-xs border border-[#DCE3EC] rounded-lg px-3 py-2 bg-white font-bold"
+                className="font-bold"
               >
                 <option value="APPROVE">APPROVE (Advance to Ready for Signature)</option>
                 <option value="REQUEST_CHANGES">REQUEST CHANGES (Return to Sales / Draft)</option>

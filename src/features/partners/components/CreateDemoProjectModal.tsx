@@ -288,11 +288,10 @@ export const CreateDemoProjectModal: React.FC<CreateDemoProjectModalProps> = ({
                 <label className="block text-xs font-semibold text-[#17263A] mb-1">
                   Target Framework Stack
                 </label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={targetFramework}
                   onChange={(e) => setTargetFramework(e.target.value)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   <option value="React 19 + Java / Spring Boot">Full Stack (React 19 Frontend + Spring Boot 3.3 Backend)</option>
                   <option value="React 19 + Tailwind CSS">Frontend Only (BMS/DSPF to Modern React)</option>

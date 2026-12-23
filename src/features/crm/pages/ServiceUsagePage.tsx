@@ -195,10 +195,9 @@ export const ServiceUsagePage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-slate-600">Capacity Filter:</span>
-          <NativeSelect
+          <NativeSelect variant="compact"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 px-2.5 text-xs border border-slate-200 rounded-md bg-white outline-none focus:border-focus"
           >
             <option value="ALL">All Organizations</option>
             <option value="ACTIVE">Normal Capacity</option>

@@ -84,8 +84,8 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
     // Table headers and projects
     expect(await screen.findByText('General Ledger COBOL Migration')).toBeInTheDocument();
     expect(screen.getByText('Project & Category')).toBeInTheDocument();
-    expect(screen.getByText('Team Lead')).toBeInTheDocument();
-    expect(screen.getByText('Allocated Staff')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Team Lead' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
   });
 
   it('filters projects by Allocation status (All, Awaiting Lead, Assigned)', async () => {
@@ -93,12 +93,13 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
 
     expect(await screen.findByText('General Ledger COBOL Migration')).toBeInTheDocument();
 
-    const awaitingButton = screen.getByRole('button', { name: /Awaiting Lead/i });
-    expect(awaitingButton).toBeInTheDocument();
-    fireEvent.click(awaitingButton);
+    const leadFilter = screen.getByRole('combobox', { name: 'Filter by Team Lead' });
+    fireEvent.change(leadFilter, { target: { value: '__UNASSIGNED__' } });
+    expect(leadFilter).toHaveValue('__UNASSIGNED__');
+    expect(screen.getByText('General Ledger COBOL Migration')).toBeInTheDocument();
 
-    // Verify filter button active state
-    expect(awaitingButton).toHaveClass('bg-amber-500');
+    fireEvent.change(leadFilter, { target: { value: '__ASSIGNED__' } });
+    expect(screen.queryByText('General Ledger COBOL Migration')).not.toBeInTheDocument();
   });
 
   it('navigates to dedicated assign lead page when clicking Assign Lead', async () => {
@@ -124,7 +125,7 @@ describe('AdminProjectsPage - Platform Project Allocation (UC-3.13.3)', () => {
     expect(nameEl).toHaveAttribute('title', 'General Ledger COBOL Migration');
 
     // Tier 2: Category badge with Unicode arrow
-    const badge = screen.getByText('COBOL → Java');
+    const badge = screen.getAllByText('COBOL → Java').find((el) => el.tagName === 'SPAN')!;
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveClass('whitespace-nowrap');
 

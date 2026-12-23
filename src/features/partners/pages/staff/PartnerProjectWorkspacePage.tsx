@@ -1,5 +1,5 @@
 import { NativeSelect } from '@/shared/ui/NativeSelect';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   Play,
@@ -50,6 +50,9 @@ import { UnsupportedProjectState } from '../../components/UnsupportedProjectStat
 
 /** Refresh cadence while any item of a server project is still converting. */
 export const WORKSPACE_POLL_INTERVAL_MS = 3000;
+/** Above this many items the refresh is slower: every refresh moves the whole list. */
+export const LARGE_WORKSPACE_ITEMS = 200;
+export const LARGE_WORKSPACE_POLL_INTERVAL_MS = 10000;
 
 function safeMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -199,16 +202,46 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
 
   // Live progress: queued/processing jobs finish in the background worker
   const hasInFlight = items.some((i) => i.status === 'PROCESSING');
+  const itemCountRef = useRef(0);
+  itemCountRef.current = items.length;
   useEffect(() => {
     if (!projectId || !hasInFlight || !isServerProject(projectId)) return;
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      partnersApi
-        .getProjectItems(projectId)
-        .then((list) => setItems(list))
-        .catch(() => undefined);
-    }, WORKSPACE_POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+    let stopped = false;
+    let timer: number | undefined;
+    // The next refresh is scheduled once the previous one has finished (slow answers never pile up), nothing
+    // is asked while the tab is hidden, and a long list is refreshed less often.
+    const schedule = () => {
+      if (stopped) return;
+      const interval =
+        itemCountRef.current > LARGE_WORKSPACE_ITEMS
+          ? LARGE_WORKSPACE_POLL_INTERVAL_MS
+          : WORKSPACE_POLL_INTERVAL_MS;
+      timer = window.setTimeout(() => void run(), interval);
+    };
+    const run = async () => {
+      if (stopped) return;
+      if (!document.hidden) {
+        try {
+          const list = await partnersApi.getProjectItems(projectId);
+          if (!stopped) setItems(list);
+        } catch {
+          // the next refresh tries again
+        }
+      }
+      schedule();
+    };
+    const onVisible = () => {
+      if (document.hidden || stopped) return;
+      window.clearTimeout(timer);
+      void run();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    schedule();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [projectId, hasInFlight]);
 
   const handleRunAll = async () => {
@@ -837,11 +870,11 @@ export const PartnerProjectWorkspacePage: React.FC = () => {
             </div>
 
             <div className="flex items-center space-x-3 w-full sm:w-auto">
-              <NativeSelect
+              <NativeSelect variant="compact"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 wrapperClassName="block w-full sm:w-auto sm:inline-grid"
-                className="h-8 bg-[#F8FAFC] border border-[#DCE3EC] text-[#17263A] text-xs font-semibold rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-focus"
+                className="font-semibold"
               >
                 <option value="ALL">Status: All</option>
                 <option value="READY">Ready / Pending</option>
@@ -1562,11 +1595,10 @@ PROCEDURE DIVISION.
 
               <div>
                 <label className="text-xs font-bold text-[#17263A] block mb-1">File Classification</label>
-                <NativeSelect
+                <NativeSelect variant="default"
                   value={wfCategory}
                   onChange={(e) => setWfCategory(e.target.value as any)}
                   wrapperClassName="block w-full"
-                  className="px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
                 >
                   <option value="WORKING_DRAFT">Working Draft</option>
                   <option value="INTERMEDIATE_CODE">Intermediate Code / Conversion Script</option>
@@ -1668,11 +1700,10 @@ PROCEDURE DIVISION.
 
                 <div>
                   <label className="text-xs font-bold text-[#17263A] block mb-1">Package Type</label>
-                  <NativeSelect
+                  <NativeSelect variant="default"
                     value={delivPackageType}
                     onChange={(e) => setDelivPackageType(e.target.value)}
                     wrapperClassName="block w-full"
-                    className="px-3 py-2 text-xs border border-[#DCE3EC] rounded-xl focus:outline-none focus:ring-1 focus:ring-focus bg-white"
                   >
                     <option value="FULL_MODERNIZATION_PACKAGE">Full Modernization Package</option>
                     <option value="DATA_MIGRATION_PACKAGE">Full Modernization Bundle (Source, Schema &amp; Data)</option>
